@@ -32,8 +32,7 @@ public class UnderstandingTests
     [Fact]
     public void AWreckKnowsNothingButWhatItsPodMakesForNothingAndItsFirstWallsComeAtTheFirstChunk()
     {
-        // A new player, unpaired: a paired one would learn the alarms from the wreck's emergency lamps (drone-lessons).
-        var w = new Scenario(Registry.Wreck) { Unpaired = true }.Run();
+        var w = new Scenario(Registry.Wreck).Run();
         Assert.Empty(w.M.Knowledge.KnownIds(0));
         w.Do(new Enter(w.M.Crew.Spawn)).Run();
         Assert.Equal(["helmet", "screwdriver", "suit"], w.M.Knowledge.KnownIds(0).Order(StringComparer.Ordinal));
@@ -187,7 +186,7 @@ public class UnderstandingTests
     private static bool Allowed(Scenario w, Recipe recipe, HashSet<string> blueprints)
     {
         if (Content.Research.Node(recipe.Id) is { Tab: Content.Research.Market }) return false;
-        // A part every hero comes aboard with, the drone's core, waits for nothing.
+        // A part every hero comes aboard with waits for nothing.
         if (recipe.Cost.Any(c => !w.M.Knowledge.HasFound(0, c.Item) && !Inventory.Kit.Any(k => k.Item == c.Item))) return false;
         return blueprints.Contains(recipe.Id) || Stations.All.Any(s => s.Rows.Any(r => r.Contains(recipe.Id)) && w.M.Grid.MachinesOf(s.Machine).Count > 0);
     }

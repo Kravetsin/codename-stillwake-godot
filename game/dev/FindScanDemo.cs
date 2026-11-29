@@ -5,7 +5,7 @@ using Stillwake.Sim;
 namespace Stillwake.Game.Dev;
 
 /// <summary>
-/// <c>-- --find-scan</c>: the drone scanning each find over the hero's head (find-scan), over and over for a player to watch: a find at 3 s, three found
+/// <c>-- --find-scan</c>: each find scanned over the hero's head (find-scan), over and over for a player to watch: a find at 3 s, three found
 /// together at 7 s, one more at 11 s, then again every 12 s. Each find is printed with its time.
 /// </summary>
 public partial class FindScanDemo(Func<Registry> m) : Node
