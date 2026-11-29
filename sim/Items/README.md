@@ -20,7 +20,7 @@
 
 Every stack of items (0008).
 
-- **Depends on:** `Grid` (machines, floors), `Rooms` (space, open cells), `Knowledge` (`Obtain`, `Knows`, `Find`), `Players` (`HasDrone`).
+- **Depends on:** `Grid` (machines, floors), `Rooms` (space, open cells), `Knowledge` (`Obtain`, `Knows`, `Find`).
 - **State** (saved, sorted lists; derived only `Gains`): `Inventories` by peer, once changed; `Crates` holding something,
   by id; `Creative` peers; `Floor` (`FloorStack`, id order), `NextFloorId`; `Ticks`; `Kept` (0062); `Running`, a `Runner` a
   peer (0055); `Fitted` by machine, module (0086) and `Hands` (tool-in-hand), saved only when set.
@@ -30,7 +30,7 @@ Every stack of items (0008).
 
 - **Slots:** an inventory is `Inventory.Slots`, then one equipment slot per `Inventory.Equipment` kind (0047), then the
   trash (trash-slot); `SlotOpen` says which are open. A `Stack`: `Item`, `Count`, `Charge`, `Module`. The first row is the hotbar.
-- **Own slots** (drone-companion): unpaired (`HasDrone`) the hotbar; paired `Inventory.Start` and the bag upgrades it `Knows`.
+- **Own slots:** `Inventory.Start` and the bag upgrades its peer `Knows`; creative, all.
   A shut slot keeps its stack, unseen by give, take, sort, stash.
 - **Finds** (own-knowledge): before research walks, each non-creative peer's slots in order `Find` an item first held.
 - **Per-item values** (0053, 0098): `Charge` (thousandths of a power-tick) and `Module` (a module on a

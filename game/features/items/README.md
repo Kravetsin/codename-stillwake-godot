@@ -64,10 +64,8 @@ The wrist's metal, screens, keys and gauge (0074, 0081) are `game/shared/`'s (`W
 - **Equipment** (0047, 0058, gear-doll): crew's hero (`Doll`), slots by what they dress (`DollLayout`), lined to
   them, no captions; the screen ends past the last open belt. A carried stack lights slots that would wear it, dims the
   rest, and turns `GearTabs` from **Appearance** to the gear.
-- **No bag before the pairing** (drone-companion): none of it open, its window hidden (`Hotbar.InBag`).
-- **Look** (0074): hotbar, equipment in the wrist's metal; the paired bag the drone's hologram (`HoloWindow`, drone-frame),
-  opening at once; a machine's window a hologram in its station's tone (machine-holograms), traced by pens, trailing
-  the hero (`HoloPen`, `HoloSway`, drone-frame).
+- **Look** (0074): hotbar, bag, equipment in the wrist's metal, content fading in, open from the start (inventor-toys);
+  a machine's window a hologram in its station's tone (machine-holograms), traced by pens, trailing the hero (`HoloPen`, `HoloSway`, drone-frame).
 - **One machine frame** (0058): name, and for a powered one a bolt with its power (`IPowerQueries.Draw`, modules in),
   lit while it works. Furnace and burner generator say why they stand (`furnace.*`, from `At`); smelter, grow capsule
   and charger panels follow 0057, 0060, 0053. Too cold: the mark turns blue, its tip names a station hot enough (0057).

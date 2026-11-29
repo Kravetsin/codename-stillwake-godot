@@ -5,7 +5,7 @@ namespace Stillwake.Game.Shared;
 
 /// <summary>
 /// A hologram window's frame once open: a thin line with a soft glow, each edge buzzing on its own (<see cref="HoloLook"/>), drawn on
-/// a canvas item that adds its light. A machine's window (<see cref="MachineHolo"/>) and the drone's bag (<see cref="HoloWindow"/>).
+/// a canvas item that adds its light. A machine's window (<see cref="MachineHolo"/>).
 /// </summary>
 public static class HoloFrame
 {
