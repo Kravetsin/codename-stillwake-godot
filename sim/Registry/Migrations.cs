@@ -476,7 +476,49 @@ public static class Migrations
                 }
             return root;
         },
+        // 74 → 75 (inventor-toys): the companion is gone. The pairings, the cores, the heroes' light and meeting, the lost core, the
+        // lessons' slice, the deeds, the alien core and every light drone are dropped, nothing converted (saves break at release).
+        root =>
+        {
+            if (root["slices"]!["players"] is JsonObject players)
+                foreach (var key in new[] { "drones", "cores" }) players.Remove(key);
+            foreach (var learner in root["slices"]!["knowledge"]?["learners"]?.AsArray() ?? []) learner!.AsObject().Remove("deeds");
+            foreach (var slices in new[] { root["slices"]! }.Concat((root["surfaces"]?.AsArray() ?? []).Select(s => s!["slices"]).OfType<JsonNode>()))
+            {
+                slices.AsObject().Remove("lessons");
+                if (slices["crew"] is JsonObject crew)
+                {
+                    crew.Remove("coreLost");
+                    foreach (var hero in crew["heroes"]?.AsArray() ?? [])
+                        foreach (var key in new[] { "shining", "meets" }) hero!.AsObject().Remove(key);
+                }
+                if (slices["grid"]?["machines"] is JsonArray machines)
+                    foreach (var core in machines.Where(m => m!["kind"]!.GetValue<string>() == "alienCore").ToList()) machines.Remove(core);
+                Dropped75(slices);
+            }
+            return root;
+        },
     ];
+
+    /// <summary>Every <c>lightDrone</c> stack in <paramref name="node"/>, however deep, gone: a slot left empty, any other list's entry removed.</summary>
+    private static void Dropped75(JsonNode? node, bool slots = false)
+    {
+        static bool Drone(JsonNode? n) => n is JsonObject o && o.ContainsKey("count") && o["item"] is JsonValue v && v.TryGetValue(out string? item) && item == "lightDrone";
+        switch (node)
+        {
+            case JsonObject o:
+                foreach (var key in o.Select(p => p.Key).ToList()) Dropped75(o[key], key == "slots");
+                break;
+            case JsonArray a:
+                for (int i = a.Count - 1; i >= 0; i--)
+                {
+                    if (!Drone(a[i])) Dropped75(a[i]);
+                    else if (slots) a[i] = null;
+                    else a.RemoveAt(i);
+                }
+                break;
+        }
+    }
 
     /// <summary>Format 69's mount slot: the seventh equipment slot after 38 own ones, the cape and the trash after it.</summary>
     private const int Mount70 = 44;
