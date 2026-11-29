@@ -29,17 +29,13 @@ public partial class AsteroidDemo : CanvasLayer
     /// <summary>The asteroids, by id: thousandths of a cell right of the hero's middle (left when negative), and up from its cell's top, to their middles.</summary>
     private static readonly (int Id, int Right, int Up)[] Rocks = [(1, 4_100, 600), (2, -4_100, 600)];
 
-    /// <summary>With <c>--scanner</c>, a big asteroid on the right and an engine block on the left, far enough to clear the hero (the-scanner).</summary>
-    private static readonly (int Id, int Right, int Up)[] Wrecks = [(1, 7_000, 600), (2, -7_000, 600)];
-
     /// <summary>
     /// <paramref name="world"/>, read through <paramref name="m"/>: peer 0 out at <see cref="FarDemo.StartOf"/> with the
     /// drill (<paramref name="module"/> fitted into it with <c>--arc-drill</c>, 0098; <paramref name="held"/> in its place with <c>--held</c>, the module fitted into it instead, a comma list putting the rest on the slots after the axe), the axe, canisters, a jetpack and a battery, and the two asteroids beside it, put in through its save.
     /// With <paramref name="fullBelt"/> (<c>--belt</c>, energy-ring) all three belt slots are open and worn: a battery near flat, a full one and an
-    /// accumulator half full, with the grinder and a spare battery on the hotbar. With <paramref name="scanner"/> (<c>--scanner</c>) the light drone is paired, its scanner
-    /// mode known (F switches to it), and the rocks are <see cref="Wrecks"/>.
+    /// accumulator half full, with the grinder and a spare battery on the hotbar.
     /// </summary>
-    public static World Seed(World world, Registry m, Func<IReadOnlyList<Module>> modules, string? module = null, string? held = null, bool fullBelt = false, bool scanner = false)
+    public static World Seed(World world, Registry m, Func<IReadOnlyList<Module>> modules, string? module = null, string? held = null, bool fullBelt = false)
     {
         var root = JsonNode.Parse(world.Save())!;
         int belt = Spec.Inventory.Slots + Spec.Inventory.Equipment.ToList().IndexOf(Spec.Charge.Belt);
@@ -62,14 +58,10 @@ public partial class AsteroidDemo : CanvasLayer
                 : fullBelt && i == 3 ? new JsonObject { ["item"] = "battery", ["count"] = 1, ["charge"] = Spec.Charge.Battery }
                 : null);
         root["slices"]!["items"]!["inventories"] = new JsonArray(new JsonObject { ["id"] = 0, ["slots"] = slots });
-        if (scanner) root["slices"]!["players"]!["drones"] = new JsonArray(0);
-        if (fullBelt || scanner)
+        if (fullBelt)
         {
             var granted = root["slices"]!["knowledge"]!["granted"]!.AsArray();
-            var more = new List<string>();
-            if (fullBelt) more.AddRange(["belt1", "belt2"]);
-            if (scanner) more.Add(Spec.LightDrone.ScannerMode);
-            var ids = granted.Select(g => (string)g!).Union(more).Order(StringComparer.Ordinal).ToList();
+            var ids = granted.Select(g => (string)g!).Union(["belt1", "belt2"]).Order(StringComparer.Ordinal).ToList();
             root["slices"]!["knowledge"]!["granted"] = new JsonArray([.. ids.Select(id => (JsonNode)id)]);
         }
         int start = FarDemo.StartOf(m), sx = start % m.Grid.Width, sy = start / m.Grid.Width;
@@ -87,14 +79,14 @@ public partial class AsteroidDemo : CanvasLayer
         var debris = root["slices"]!["debris"]!;
         var list = debris["pieces"]!.AsArray();
         int next = (int)debris["nextId"]!;
-        foreach (var (id, right, up) in scanner ? Wrecks : Rocks)
+        foreach (var (_, right, up) in Rocks)
         {
             int x = sx * 1000 + 500 + right;
             list.Add(new JsonObject
             {
                 ["id"] = next++,
                 ["zone"] = Spec.Debris.Asteroids.Id,
-                ["item"] = scanner ? (id == 1 ? "asteroidLarge" : "engineBlock") : "asteroid",
+                ["item"] = "asteroid",
                 ["x"] = x,
                 ["y"] = sy * 1000 - up,
                 // Still, so the script's hands stay on them through a recording.

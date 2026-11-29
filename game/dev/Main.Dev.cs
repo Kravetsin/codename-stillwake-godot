@@ -93,12 +93,6 @@ public partial class Main
             hero.Start = m => m.Grid.Height / 2 * m.Grid.Width + Math.Max(0, m.Grid.Zone.Left - Content.Field.Margin - int.Parse(edge));
         else if (_scenarios.Select(s => s.Start).FirstOrDefault(s => s != null) is { } start) hero.Start = start;
         hero.Arrive = _scenarios.Select(s => s.Arrive).FirstOrDefault(a => a != null);
-        // --meeting[=s]: the drone's meeting on this hero, standing two cells right of the core on its floor (drone-meeting).
-        if (_dev.Given("--meeting") is { } meeting)
-        {
-            hero.MeetAt = meeting == "" ? 0 : double.Parse(meeting, System.Globalization.CultureInfo.InvariantCulture);
-            hero.Start = m => m.Grid.MachinesWith(Content.MachineTrait.Wakes) is [var core, ..] ? core.Cell + m.Grid.Width + 2 : m.Crew.Spawn;
-        }
     }
 
     /// <summary>The scenarios' nodes, made last, over every panel and menu they work, and the measuring tools.</summary>
@@ -137,8 +131,6 @@ public partial class Main
         }
         // F8 tries every helmet turning each way (helmets-fit-the-suit).
         if (!_dev.None) AddChild(new Dev.HelmetTurnKey());
-        // F10 the drone's threads to its windows' corners, in the plain game too (drone-windows).
-        AddChild(new Dev.DroneThreadsKey());
         if (Has("--fx-bench")) AddChild(new Dev.FxBench());
         if (Has("--frames") || Has("--frames=vsync")) AddChild(_frameLog = new Dev.FrameLog(vsync: Has("--frames=vsync")));
         if (_dev.Given("--ablate") is { } ablate) AddChild(new Dev.ProcessAblation(ablate == "" ? null : ablate));

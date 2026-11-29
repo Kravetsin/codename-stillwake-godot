@@ -17,7 +17,7 @@ public readonly record struct ThrowHands(string? Wielded, bool Free, bool Held, 
 public enum ThrowLeg { None, Raised, Out, Home }
 
 /// <summary>
-/// An item thrown and hauled back on the drone's thread (companion-fights), the thrower's client's word as a swing is. It has weight:
+/// An item thrown and hauled back on a thread (companion-fights), the thrower's client's word as a swing is. It has weight:
 /// it leaves with its hero's own speed, slows to a stop at its range or is knocked back by the first cell that stops a ray, and the
 /// thread, caught, has to turn it and bring it up to speed. Cells are struck out only, and nothing past a solid cell home; each
 /// target once a throw, or once each way for one that strikes twice. In thousandths of a cell, seconds and frames of milliseconds.

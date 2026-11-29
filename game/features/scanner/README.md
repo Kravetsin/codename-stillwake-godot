@@ -1,7 +1,6 @@
 # scanner (client): a wreck's hit points as numbers
 
-The scanner is a form of the light drone a player paired with ([the-scanner](../../../docs/decisions/2026-11-07-the-scanner.md), drone-companion),
-learned from ten wreck pieces broken ([drone-lessons](../../../docs/decisions/2026-11-21-drone-lessons.md)). While this player scans, a row of
+The scanner ([the-scanner](../../../docs/decisions/2026-11-07-the-scanner.md)): while this player scans, a row of
 ember dots over the wreck under the pointer shows what is left of its hit points. The sim knows
 the item only as gear; the readout is the client's, read from the debris module's pieces.
 
@@ -15,8 +14,8 @@ the item only as gear; the readout is the client's, read from the debris module'
 
 ## Rules
 
-- **Only while scanning**: this player's paired light drone in its scanner mode (`HeroView.Scanning`, light-drone); a friend's
-  scan shows nothing here.
+- **Only while scanning** (`HeroView.Scanning`): nothing turns it on now, the scanner toy brings it back (inventor-toys); a
+  friend's scan shows nothing here.
 - **Over a pile** in the hold, failing a wreck (`Scan.OfPile`): its `Hp` less its crack, over the middle of its top
   (2026-11-07-pile-hit-points); a pile's readout id is `-1 - cell`, a wreck's its piece's.
 - **Over a wreck**, by the box the hands aim by (`game/shared/logic/WreckAim.cs`: its picture and half a cell), the
@@ -28,7 +27,7 @@ the item only as gear; the readout is the client's, read from the debris module'
   ([drone-colour](../../../docs/decisions/2026-11-22-drone-colour.md)): 26 over the wreck, dot j lit
   `clamp(left / (max / 26) - j, 0, 1)` (`ScanDots`). Each is the spark of one of the reticle's 26 marks: it leaves its mark for the
   row, hops from wreck to wreck without coming back, and comes home when the pointer leaves, its mark dim while it is out (with no
-  drone the dots come and go in place); lost ones burst off as falling embers; red with the drone's alarm; none at `max <= 0`. On a layer that
+  reticle the dots come and go in place); lost ones burst off as falling embers; none at `max <= 0`. On a layer that
   follows the camera, unlit by its lights, whole screen pixels (`Phosphor.Scale`).
 - **Worn**, the crest along the helmet's crown, its dots running down its glass: `crew`'s `Figure` draws it from
   `tools/anime-art/subjects/scanner.js`'s pictures, placed by the generated `game/shared/logic/ScannerInk.cs`. Others see it too.

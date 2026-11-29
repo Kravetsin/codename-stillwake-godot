@@ -241,60 +241,8 @@ public partial class HeroView : Node2D
     private readonly Wheel<Gesture> _wheel = new(Gestures.WheelSides);
     private readonly WheelView _wheelView = new();
     private readonly GesturePlay _gesture = new();
-    /// <summary>
-    /// The drone key and its wheel of the paired drone's actives and modes (light-drone, drone-abilities), drawn, and what is chosen: the
-    /// client's, never saved. A mode opens with its node, known to the crew or to a hero in creative mode.
-    /// </summary>
-    private readonly Wheel<DroneSide> _droneWheel = new([]);
-    private readonly WheelView _droneWheelView = new();
-    private readonly DroneWheel _drone = new();
-    private readonly Func<string, bool> _knows;
-    private readonly Func<DroneMode, bool> _droneOpen;
-
-    /// <summary>Whether this player knows <paramref name="node"/>; a drone's form only once its lesson has played (<see cref="FormsOpen"/>).</summary>
-    private bool Knows(string node) => _m != null && _client != null && _m.Research.Knows(_client.Id, node)
-        && (!Stillwake.Content.Lessons.Forms.Contains(node) || _forms.Opened(node));
-
-    private readonly FormsOpen _forms = new();
-
-    /// <summary>Whether a lesson of a drone's form is still to play or playing, as the research key shows it (drone-lessons); none: never.</summary>
-    public Func<string, bool>? FormHeld { private get; set; }
-
-    private bool DroneOpen(DroneMode mode) => DroneModes.Opened(mode, _knows);
-
-    /// <summary>
-    /// Whether this hero's drone scans as last drawn: worn, in the scanner mode (light-drone); the scanner's readout shows. Not in a form's
-    /// vision (form-vision), whose gauge is the vision's own.
-    /// </summary>
-    public bool Scanning => _figure.Scanner && !_figure.Projects && _vision == null;
-
-    /// <summary>
-    /// This hero's drone's reticle marks, where the gauge's dots leave and come home, its eye and how red it burns (light-drone); none while it is
-    /// away. In a form's vision, the vision's drone's.
-    /// </summary>
-    public ((float X, float Y)[] Seats, Vector2 Eye, float Tint)? DroneScan => _vision is { } vision ? vision.View.DroneScan : _figure.DroneScan;
-
-    /// <summary>What the scanner's gauge does now, after its frame: whether it reads a thing, how far each dot is out from its mark on the drone's reticle.</summary>
-    public void DroneGauge(bool reads, ReadOnlySpan<float> away) => _figure.DroneGauge(reads, away);
-
-    /// <summary>A point of the world this hero's drone keeps its eye on: a find it scans over the head; null for none.</summary>
-    public Vector2? DroneStare
-    {
-        set
-        {
-            _figure.DroneStare = value;
-            _droneFinds = value != null;
-        }
-    }
-    /// <summary>A point of the world this hero's drone flies to: over a machine it learns a form from (drone-lessons); null for none.</summary>
-    public Vector2? DroneVisit
-    {
-        set
-        {
-            _figure.DroneVisit = value;
-            _droneVisits = value != null;
-        }
-    }
+    /// <summary>Whether this hero's scanner reads as last drawn: its readout shows.</summary>
+    public bool Scanning => _figure.Scanner;
     /// <summary>The spot this player last pinged with a tap of the gesture key, and every ping shown, this one's and friends'.</summary>
     private readonly Ping _ping = new();
     private readonly PingView _pingView = new() { ZIndex = Layers.Glows };
@@ -321,7 +269,6 @@ public partial class HeroView : Node2D
     public HeroView(Ui ui, WorldButtons mouse, HeroAutopilot? autopilot = null)
     {
         _ui = ui;
-        FormVisionView.Load();
         _glyph = new ModeGlyph(ui);
         _bodies = new BodyView(ui);
         // Plans placed: the planner in the hero's hand beams them in, cell by cell; the others see it beam at the first.
@@ -344,10 +291,6 @@ public partial class HeroView : Node2D
         AddChild(_outline);
         AddChild(_glyph);
         AddChild(_wheelView);
-        AddChild(_droneWheelView);
-        _knows = Knows;
-        _droneOpen = DroneOpen;
-        _droneWheel.Opens = side => side.Mode is not { } mode || DroneOpen(mode);
         AddChild(_pingView);
         AddChild(_prompt);
         AddChild(_act);
@@ -496,25 +439,9 @@ public partial class HeroView : Node2D
 
     private readonly List<(Vector2 At, Vector2 Toward)> _headLamps = [];
 
-    /// <summary>
-    /// The drone's light told to the sim, which draws it from the core (drone-abilities, a try): sent on a change, and again a second on
-    /// while the sim has not heard it (a hero entering anew shines nothing).
-    /// </summary>
-    private void Shine(Client client, Registry m)
-    {
-        string? form = _figure.Scanner ? Content.LightDrone.ScannerMode : _figure.HeadLamp ? Content.LightDrone.LampMode : null;
-        if (m.Crew.HeroOf(client.Id) is not { } hero || hero.Shining == form) return;
-        if (form == _shineSent && client.World.Tick < _shineAt + Sim.World.TicksPerSecond) return;
-        client.Send(new Sim.Crew.Shine(form));
-        (_shineSent, _shineAt) = (form, client.World.Tick);
-    }
-
-    private string? _shineSent;
-    private long _shineAt = long.MinValue / 2;
-
     private Func<double, double, bool>? _stopsLight;
 
-    /// <summary>Whether a point of this surface, as this peer shows it, stops light: what keeps a drone and its light in the open air.</summary>
+    /// <summary>Whether a point of this surface, as this peer shows it, stops light: what keeps a head lamp's light in the open air.</summary>
     private bool StopsLight(double x, double y) =>
         _ship is { } ship && Shared.OpenAir.Blocks(ship.StructureAt, ship.Width, ship.Height, ShipCamera.Cell, x, y);
 
@@ -538,10 +465,6 @@ public partial class HeroView : Node2D
         var ship = _ship = Ship.Of(grid, m.Rooms, cell => shown.StructureAt(grid, cell), m.Rules, m.Liquids.AmountAt);
         var known = m.Crew.HeroOf(client.Id);
         bool passedOut = (known?.Out ?? 0) > 0;
-        _forms.Step(client.World, form => m.Research.Knows(client.Id, form), form => FormHeld?.Invoke(form) ?? false, m.Items.Creative(client.Id), elapsedMs);
-        // Meeting its drone, the hero stands where it pressed E, held still as if seated till it ends (drone-meeting); in a form's vision, held where it is (form-vision).
-        Envision(client, m, known, elapsedMs);
-        _locked = _meetings.ContainsKey(client.Id) || _vision != null;
         // Sitting in a drop pod, the hero keeps to its seat, takes no orders but E's, and is drawn behind its porthole (SeatedHeroes).
         int? seat = Seating.SeatOf(m, client.Id);
         InPod = Seating.InPod(m, client.Id);
@@ -580,13 +503,11 @@ public partial class HeroView : Node2D
             _snap = true;
         }
         bool woke = _wasOut && !passedOut;
-        HoldVision(moved || woke || (passedOut && !_wasOut));
         _wasOut = passedOut;
         // The body (body-temperature), from the degrees the sim says it feels where it stands; at either death the sim is told once.
         // Out, it stays as it was, so one frozen to death lies frosted over; it is well again on waking.
         if (known == null || woke || m.Items.Creative(client.Id)) _body.Reset();
-        // Spared by its drone's meeting, the body holds as it is till it ends (drone-meeting).
-        else if (!passedOut && !_body.Gone && !m.Crew.Spared(client.Id)
+        else if (!passedOut && !_body.Gone
             && _body.Step(elapsedMs / 1000, m.Crew.Felt(client.Id, _current.BodyCell(grid.Width)), m.Crew.Heat(client.Id, _current.BodyCell(grid.Width))))
             client.Send(new Sim.Crew.Succumb());
         // The hero faces the pointer's side and looks at it, read where the camera was last frame.
@@ -622,7 +543,7 @@ public partial class HeroView : Node2D
                 ? Hero.ThrustToward(taken.X, taken.Y, _current.Middle, pointed)
                 : null;
             if (thrust != null) _thrust = thrust;
-            var input = passedOut || seat != null || _locked
+            var input = passedOut || seat != null
                 ? new HeroInput(0, 0, false, Jetpack: jetpack)
                 : taken with
                 {
@@ -646,7 +567,6 @@ public partial class HeroView : Node2D
             Fogged(ship, seated: seat != null);
         }
         if (seat is int seatCell) _previous = _current = Hero.At(ship, seatCell) with { Facing = _current.Facing };
-        if (_vision is { } held) _previous = _current = held.Held;
         double ownLook = passedOut ? 0 : Poses.LookOf(_current, pointed);
         // Passed out it reports no cell: one landing after it wakes at the pod would put it back out there.
         int tick = client.World.Tick;
@@ -675,9 +595,9 @@ public partial class HeroView : Node2D
         if (Report.ThrustOf(m.Crew, client.Id, _venting) is { } thrusts) client.Send(thrusts);
         HearThrust(elapsedMs);
         for (int burnt = _burns.Due(elapsedMs, Burns(m, known), 1 / S.LavaBurnEveryS); burnt > 0; burnt--) _burn.Play();
-        if (_breathe && !passedOut && !_locked) Breathe(client, m);
+        if (_breathe && !passedOut) Breathe(client, m);
         _breathe = false;
-        if (_eat is { } food && !passedOut && !_locked) Eat(client, m, food);
+        if (_eat is { } food && !passedOut) Eat(client, m, food);
         _eat = null;
         if (m.Crew.HeroOf(client.Id) is { } sick && Purged(client.Id, sick.Purges))
         {
@@ -692,9 +612,7 @@ public partial class HeroView : Node2D
         _switchSuit = false;
 
         // Others' heroes in, this one out once its hands are known: through the host, never through the simulation.
-        bool holdsPlan = HoldsPlan && !passedOut && !_locked;
-        // A drone window open, friends see the drone project it before the hero (drone-holo).
-        bool projects = _ui.DroneWindow.Open && !passedOut && !_locked;
+        bool holdsPlan = HoldsPlan && !passedOut;
         _clockMs += elapsedMs;
         _beamLeftMs = Math.Max(0, _beamLeftMs - elapsedMs);
         _sendTo = client;
@@ -723,13 +641,8 @@ public partial class HeroView : Node2D
         bool inSpace = Floats = ship.Space(drawn.BodyCell(ship.Width));
         // Gliding in a planet's fog it floats as in space (fog-edges), though nothing there is space; in water it swims so.
         var pose = Poses.PoseOf(drawn, inSpace || drawn.Gliding || ship.Wet(drawn.BodyCell(ship.Width)), passedOut);
-        if (MeetAt is double meetAt)
-        {
-            MeetAt = null;
-            MeetHere(client, m, meetAt);
-        }
         // The hands first, so the frame a hit goes draws the blade meeting the wreck; a swing begun turns the hero.
-        UseHands(client, m, shown, pointer, passedOut || _locked, pose, elapsedMs, handFree: !HoldsPlan);
+        UseHands(client, m, shown, pointer, passedOut, pose, elapsedMs, handFree: !HoldsPlan);
         // Come into a room, the hero lets its line go (debris-physics), once; the sim would drop it a tick later too.
         if (!inSpace && m.Debris.LineOf(client.Id) != null && !LetGoInFlight()) client.Send(new LetGo());
         _ui.Driven = [.. _shownOthers.Values.Select(o => o.Driver).Append(_driverHeard).Where(d => d.Hum.Quiets).Select(d => (d.At.X, d.At.Y))];
@@ -742,25 +655,6 @@ public partial class HeroView : Node2D
         _figure.Suit = SuitGlow.Of(m.Crew, m.Items, client.Id, client.World.Tick);
         _figure.Signal = m.Crew.SignalOf(client.Id);
         _figure.Jetpack = jetpack;
-        _figure.Paired = m.Players.HasDrone(client.Id);
-        _figure.Charged = (m.Players.ChargeOf(client.Id), Stillwake.Content.Abilities.Full);
-        (_figure.HeadLamp, _figure.Scanner) = DroneModes.Shown(_figure.Paired, _drone.Mode, _knows);
-        Shine(client, m);
-        _figure.DroneWindow = _ui.DroneWindow;
-        _figure.Senses = DroneSensesOf(m, client.Id, _surface) with
-        {
-            Own = true,
-            Alarms = _knows(Stillwake.Content.LightDrone.AlarmsMode),
-            Body = _body.Degrees,
-            Flare = m.Hazards.FlareComing,
-            Wonder = DroneWonderOf(m, known, elapsedMs),
-            Icon = _vision != null,
-            Finding = _droneFinds && !_droneVisits,
-            Proud = DroneProud(),
-            Woke = woke,
-            Quiet = _locked || seat != null,
-        };
-        _ui.DroneAt = _figure.DroneLens is { } droneLens ? (droneLens.GetCenter().X, droneLens.GetCenter().Y) : null;
         _figure.LampAim = pointer is { } aim ? new Vector2((float)(aim.X * Rig.Cell), (float)(aim.Y * Rig.Cell)) : null;
         _figure.CapeWorn = cape;
         _figure.EffectSkin = SkinEffects.Of(effect);
@@ -772,14 +666,8 @@ public partial class HeroView : Node2D
         _figure.Footing = FootingOf(m, drawn, _figure.Footing);
         _figure.InWater = ship.Wading(drawn.FeetCell(ship.Width));
         _figure.Ledge = LedgeOf(ship, drawn);
-        (pose, look) = InMeeting(client.Id, _figure, drawn, pose, look);
-        (pose, look) = InVision(_figure, drawn, pose, look);
         _figure.Show(drawn, pose, look, holdsPlan, elapsedMs);
-        ShowMeeting(client.Id, _figure, m);
-        HoldCore(client.Id);
-        ShowVision(_figure, drawn, elapsedMs);
         _figure.Visible = seat == null;
-        _ui.DroneLens = _figure.Visible && !passedOut && _figure.DroneLens is { } lens ? (lens.Position.X, lens.Position.Y, lens.Size.X, lens.Size.Y) : null;
         // Its own thrust shows at once (0014); others' as the sim says.
         Plume(client.Id, _figure, _venting && _thrust is { } own ? (own.X, own.Y) : null, elapsedMs);
         var shownHero = drawn;
@@ -795,7 +683,7 @@ public partial class HeroView : Node2D
         ShowHarpoon(elapsedMs);
         _tether = Tie(_tether, 0, _current.Anchor, Tether.ClipOf(x, y), elapsedMs);
         // Stamped with its step's time, so others place it by when it was there, not when it came.
-        _sender.Step(elapsedMs, new Seen(_current, ownLook, holdsPlan, _wields, _busy, _harpoon.Seen, _ping.Sent, DroneModes.Sent(_drone.Mode), projects), _steps * Hero.StepMs);
+        _sender.Step(elapsedMs, new Seen(_current, ownLook, holdsPlan, _wields, _busy, _harpoon.Seen, _ping.Sent), _steps * Hero.StepMs);
         ShowPings(m);
         _tethers.QueueRedraw();
         _lines.QueueRedraw();
@@ -827,7 +715,7 @@ public partial class HeroView : Node2D
     private void Rammed(Client client, Registry m)
     {
         int tick = client.World.Tick;
-        if (!_ramGuard.Open(tick) || Rams.RamOf(m, client.Id, _current) is not { } c) return;
+        if (!_ramGuard.Open(tick) || Rams.Contact(m.Creatures.Creatures, _current) is not { } c || m.Creatures.HitByProblem(c.Id) != null) return;
         client.Send(new Stillwake.Sim.Creatures.HitBy(c.Id));
         _ramGuard.Sent(tick);
         int away = Rams.Away(c, _current);
@@ -853,7 +741,7 @@ public partial class HeroView : Node2D
         _arcsSeen.RemoveWhere(id => !arcs.Any(a => a.Id == id));
         foreach (var arc in arcs)
         {
-            if (!Rams.Bolts(m, client.Id, arc, _current, _arcsSeen)) continue;
+            if (!Rams.Hits(arc, _current, _arcsSeen) || m.Creatures.BoltedProblem(client.Id, arc.Id) != null) continue;
             client.Send(new Stillwake.Sim.Creatures.Bolted(arc.Id));
             int away = arc.X1 >= arc.X0 ? 1 : -1;
             _current = Rams.Knocked(_current, away, Content.Shots.DamageOf(null, arc.Projectile));

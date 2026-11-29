@@ -21,8 +21,8 @@ public partial class HeroView
     /// so a door opens with a card or a cable out; the left button held works plans with the screwdriver in
     /// hand (0107); the left button grabs only with a free hand, as it is the card's otherwise, and held
     /// or clicked swings the fire axe toward the pointer while the hand wields it (<see cref="AxeSwing"/>),
-    /// unless the click grabbed a piece, hitting what its fan of rays from the shoulder meets (tool-reach); the right button, with a
-    /// drone paired, throws what has a throw (<see cref="WeaponThrow"/>, companion-fights).
+    /// unless the click grabbed a piece, hitting what its fan of rays from the shoulder meets (tool-reach). Nothing triggers a throw
+    /// (<see cref="WeaponThrow"/>) now: the reel brings it back (inventor-toys).
     /// Passed out, the hands do nothing: a press is spent, a hold works no plan and swings no axe.
     /// </summary>
     private void UseHands(Client client, Registry m, ShownGrid shown, (double X, double Y)? pointer, bool passedOut, Pose pose,
@@ -73,20 +73,11 @@ public partial class HeroView
         // The gesture key: a tap points, held its wheel opens by the arrow (gestures-for-words); clicks meanwhile use nothing.
         float wheelScale = _ui.Slot / (float)Slots.Base;
         bool typing = GetViewport().GuiGetFocusOwner() is LineEdit;
-        bool wheelKey = pointer != null && BindKeys.Held(Bind.Gesture) && !typing && !_locked;
+        bool wheelKey = pointer != null && BindKeys.Held(Bind.Gesture) && !typing;
         var mouse = GetViewport().GetMousePosition();
         var asked = _wheel.Step(wheelKey, elapsedMs, (mouse.X, mouse.Y), Wheel.Middle * wheelScale, Gesture.Point);
         _wheelView.Show(_wheel, wheelScale, Gestures.IconOf, drone: false);
-        // The drone key, once paired with the drone: a tap goes on to its next open mode, held its wheel opens (light-drone) on the branch
-        // used last, the right button switching it between actives and modes (drone-abilities).
         bool rightClicked = _mouse.Buttons.TakeRightClick();
-        if (rightClicked && _droneWheel.Open) _drone.Switch();
-        _droneWheel.Sides = _drone.SidesOf(_ => false);
-        if (!DroneOpen(_drone.Mode) && DroneModes.Next(_drone.Mode, _droneOpen) is { } otherMode) _drone.Mode = otherMode;
-        bool droneKey = pointer != null && m.Players.HasDrone(client.Id) && BindKeys.Held(Bind.Drone) && !typing && !_locked;
-        var tapped = DroneModes.Next(_drone.Mode, _droneOpen) is { } next ? DroneSide.Of(next) : (DroneSide?)null;
-        if (_droneWheel.Step(droneKey, elapsedMs, (mouse.X, mouse.Y), Wheel.Middle * wheelScale, tapped) is { } picked) _drone.Pick(picked);
-        _droneWheelView.Show(_droneWheel, wheelScale, DroneWheel.IconOf, drone: true, DroneWheel.RightButton, _drone.Chosen);
         // A tap pings the spot for the crew, whatever the hands are doing; the point is played only if they are free.
         if (asked == Gesture.Point && pointer is { } pinged && !passedOut) _ping.Place(Aiming.PointOf(pinged));
         _ping.Step(elapsedMs);
@@ -95,7 +86,7 @@ public partial class HeroView
         // With the harpoon's rod out of the gun, a click is the gun's: hooked, it reels, even on a piece in reach.
         bool grab = clicked && aim?.Piece != null && !(gun && _harpoon.Rod != Rod.Seated);
         // Seated or flying, what is in hand works nothing: no swing, run, shot or canister's breath (Seating.Held).
-        bool acts = !passedOut && !Seating.Held(m, client.Id) && handFree && !_wheel.Open && !_droneWheel.Open;
+        bool acts = !passedOut && !Seating.Held(m, client.Id) && handFree && !_wheel.Open;
         bool builds = acts && driver != null && _mouse.Buttons.HoldsLeft;
         if (seated && pressed && !passedOut)
         {
@@ -107,8 +98,6 @@ public partial class HeroView
         var uses = Aiming.UsesOf(aim, !passedOut && pressed || acts && grab, builds, client.World.Tick, _workedOnTick, pace, targets, budget);
         _workedOnTick = uses.WorkedOnTick;
         foreach (var command in uses.Commands) client.Send(command);
-        // E on the core: the drone's meeting plays from the press, the sim pairing them meanwhile (drone-meeting).
-        if (uses.Commands.Any(c => c is Sim.Crew.PairDrone) && !m.Players.HasDrone(client.Id) && !m.Crew.CoreLost()) MeetHere(client, m);
         if (uses.Open != null || uses.Commands.Any(c => c is Sim.Debris.Grab)) _act.Play(Floats);
         // Held on a plan it can work, the hero turns its screwdriver at it; on a square, while any of its plans can be worked.
         bool working = builds && (targets != null ? targets.Any(t => t.Problem == null) : aim is { InReach: true, Work.Problem: null });
@@ -127,12 +116,6 @@ public partial class HeroView
         _throw.Wait(elapsedMs);
         _throw.Keep(throwing);
         double slow = AxeSwing.SlowOf(BodyHeat.SpeedOf(Body));
-        if (rightClicked && swings && pointer != null && !_ui.DroneWindow.Open && m.Players.HasDrone(client.Id) && _drone.Active == DroneActive.Throw)
-        {
-            // The throw draws on the drone's core (drone-abilities, a try): too tired, a dry click and no throw.
-            if (_throw.Leg == ThrowLeg.None && m.Crew.CastProblem(client.Id, Content.Abilities.Throwing) != null) _dryClick.Play();
-            else if (_throw.Begin(throwing, stroke!.PaceMs * slow)) client.Send(new Sim.Crew.Cast(Content.Abilities.Throwing));
-        }
         if (_throw.Leg == ThrowLeg.Raised && (!swings || pointer == null)) _throw.Cancel();
         ThrowFlies(client, m, elapsedMs);
         if (!swings) _swing.Stop();
@@ -253,11 +236,11 @@ public partial class HeroView
         _driverHeard.Step(drives && working, _busy is { Work: Handwork.Work, At: var worked } ? Pixels(worked) : null, elapsedMs / 1000);
         _figure.Thrown = _throw.Flying ? (Pixels(_throw.At), _throw.Count, _throw.Hauled) : null;
         ShowHands(_figure, _wields, Fittings.Of(m.Items, client.Id, _wields), _busy, _swing, _gesture);
-        // The computer opens its own window; every other machine its slots under the inventory, the station's own, paired or not.
+        // The computer opens its own window; every other machine its slots under the inventory.
         if (uses.Open is int open && m.Grid.MachineById(open) is { } machine)
         {
             if (Content.Machines.Is(machine.Kind, Content.MachineTrait.Computer)) _ui.OpenComputer.Set(open);
-            else if (DroneWindows.Opens(DroneWindowKind.Station, m.Players.HasDrone(client.Id))) _ui.OpenCrate.Set(open);
+            else _ui.OpenCrate.Set(open);
         }
         // A crate or a computer stays open while the hero can reach it, awake.
         if (_ui.OpenCrate.Get() is int opened && (passedOut || !Aiming.CrateInReach(m.Grid, _current, opened))) _ui.OpenCrate.Set(null);

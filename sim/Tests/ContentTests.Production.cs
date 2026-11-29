@@ -165,8 +165,8 @@ public partial class ContentTests
     // Crafts and stations
 
     /// <summary>
-    /// Every craft is made at some queued station (0057): the pod gives what a castaway is given, the suit, the
-    /// screwdriver (0046, 0107) and the light drone, for scrap (drone-companion); the workbench the basic parts and what is assembled, the jetpack, the drill and the cape
+    /// Every craft is made at some queued station (0057): the pod gives what a castaway is given, the suit and the
+    /// screwdriver (0046, 0107); the workbench the basic parts and what is assembled, the jetpack, the drill and the cape
     /// among them (2026-10-27-the-cape-is-worn), and the battery, which the assembler makes too (battery-workbench); the Former those parts again, and alone frames, soil (0060), the motor of a
     /// planet's copper and the nozzle; the electronics, circuits, solar cells and the deck drive, and the fuel pump, the circuit
     /// assembler alone; the arc crafts the arc bench (0099, 2026-10-27-the-railgun); the dishes the galley (food-and-the-body).
@@ -285,7 +285,7 @@ public partial class ContentTests
     [Fact]
     public void EveryItemACostNamesIsCaughtSmeltedOrCrafted()
     {
-        // What every hero comes aboard with, the drone's core among it, besides.
+        // What every hero comes aboard with, besides.
         var had = new HashSet<string>(Inventory.Kit.Select(k => k.Item), StringComparer.Ordinal);
         // Every zone's: rock, which soil costs, is broken out of the band's asteroids, not the ship's stream.
         foreach (var (item, _) in DebrisSpec.Zones.SelectMany(z => z.Tiers).SelectMany(t => t.Kinds))
@@ -353,7 +353,7 @@ public partial class ContentTests
     /// <summary>The walk of <see cref="Reachable(IReadOnlyList{Station}, bool, string[])"/>; without <paramref name="bought"/>, nothing the market sells is had.</summary>
     private static (HashSet<string> Items, HashSet<string> Known) Walk(IReadOnlyList<Station> stations, bool planet, bool bought, string[] never)
     {
-        // And what every hero comes aboard with: the screwdriver, the drone's core.
+        // And what every hero comes aboard with: the screwdriver.
         var had = new HashSet<string>(WrecksOwn.Concat(Inventory.Kit.Select(k => k.Item)), StringComparer.Ordinal);
         if (planet)
         {
@@ -455,7 +455,7 @@ public partial class ContentTests
     }
 
     /// <summary>What no one buys: wreckage whole, tools, what is worn, what stores or flies by itself, the arc's, the photosensitive panel nothing makes.</summary>
-    private static readonly string[] Unpriced = ["arcShard", "arcModule", "supplyPod", "fridge", "cargoCrate", "hullSection", "cargoContainer", "machineBlock", "cableRack", "tankCluster", "shieldSlab", "fuelDrum", "soilClod", "asteroid", "asteroidSmall", "asteroidLarge", "asteroidRich", "engineBlock", "cargoHold", "podCluster", "parcel", "deliveryCrate", "confiscated", "iceBlock", "contrabandCrate", "photoPanel", "drone", "salvageDrone", "screwdriver", "fireAxe", "harpoon", "grapple", "nailer", "railgun", "drill", "powerDriver", "grinder", "plasmaCutter", "spear", "sledgehammer", "pickaxe", "jetpack", "lightDrone", "dormantCore", "scanner", "battery", "accumulator", "helmet", "suit", "heavyHelmet", "heatedHelmet", "heatHelmet", "regenSuit", "heatSuit", "cape"];
+    private static readonly string[] Unpriced = ["arcShard", "arcModule", "supplyPod", "fridge", "cargoCrate", "hullSection", "cargoContainer", "machineBlock", "cableRack", "tankCluster", "shieldSlab", "fuelDrum", "soilClod", "asteroid", "asteroidSmall", "asteroidLarge", "asteroidRich", "engineBlock", "cargoHold", "podCluster", "parcel", "deliveryCrate", "confiscated", "iceBlock", "contrabandCrate", "photoPanel", "drone", "salvageDrone", "screwdriver", "fireAxe", "harpoon", "grapple", "nailer", "railgun", "drill", "powerDriver", "grinder", "plasmaCutter", "spear", "sledgehammer", "pickaxe", "jetpack", "dormantCore", "scanner", "battery", "accumulator", "helmet", "suit", "heavyHelmet", "heatedHelmet", "heatHelmet", "regenSuit", "heatSuit", "cape"];
 
     /// <summary>Everything is priced or named here as what no one buys; raw salvage is, so the first credits need nothing made.</summary>
     [Fact]
@@ -512,8 +512,7 @@ public partial class ContentTests
     public void EveryItemIsReachableFromTheWreck()
     {
         var (had, _) = Reachable(Stations.All, planet: true);
-        // The drone is never had: a shard of the alien core, its item the companion's card (drone-companion).
-        Assert.Equal([], Content.Items.All.Select(i => i.Id).Where(id => !had.Contains(id) && id != Content.LightDrone.Item).ToArray());
+        Assert.Equal([], Content.Items.All.Select(i => i.Id).Where(id => !had.Contains(id)).ToArray());
     }
 
     /// <summary>

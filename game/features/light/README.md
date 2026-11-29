@@ -74,9 +74,9 @@ the reaches of fire, particles, screens.
   × `OreShine`, its brightness and the atlas's specular mask (`OreMask`, a vein less its host).
   `CanvasModulate` of `Light.Ambient` tints only what is drawn without `Lit`, not unshaded things.
 - **Lit:** cells, machines, cables, floor stacks, debris, heroes; not fire, glows, particles, plans, overlays.
-- **Light drones** (0077, `HeroView.HeadLamps`): a `HeadLamp` beam within
-  `HeadLampHalfAngle` of the aim, else the head's way, and `HeadGlow` round, both from its lens or the open
-  point nearest it in the neck's sight (`OpenAir`, drone-spring): `Sources.HeadLamp`, a beam by `Toward`.
+- **Head lamps** (0077, `HeroView.HeadLamps`; none shines now, the lamp toy brings one back, inventor-toys): a `HeadLamp`
+  beam within `HeadLampHalfAngle` of the aim, else the head's way, and `HeadGlow` round, from the lens:
+  `Sources.HeadLamp`, a beam by `Toward`.
 - **Underground is black** (0077): no ambient (`Lit.Ambient` from the sky; the ship keeps `Light.Ambient`).
   Daylight keeps `GroundKeep` a cell of air in from the open, `GroundDownKeep` down a shaft. Lamps and
   beams enter solid ground by `wall_keep` a cell (`through`), aboard too; on a planet

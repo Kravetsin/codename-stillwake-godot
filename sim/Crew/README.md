@@ -12,8 +12,8 @@
 
 Heroes: where (as each client says), breathing, passing out.
 
-- **Depends on:** `Atmosphere` (`Breathe`, `AiredAt`); `Grid` (`Width`, `Height`, `Zone`, `WallAt`, `BackAt`, `Solid`, the core, op `Clear`); `Items` (`Equipped`, `WornIn`,
-  `ShortOf`, `Creative`; ops `Take`, `Drain`, `StopRunning`, `LeaveBody`, `Kit`); `Players` (`Worn`, `HasDrone`, `ChargeOf`, ops); `Sky` (`Now`).
+- **Depends on:** `Atmosphere` (`Breathe`, `AiredAt`); `Grid` (`Width`, `Height`, `Zone`, `WallAt`, `BackAt`, `MachineAt`); `Items` (`Equipped`, `WornIn`,
+  `ShortOf`, `Creative`; ops `Take`, `Drain`, `StopRunning`, `LeaveBody`, `Kit`, `GiveOrDrop`); `Players` (`Worn`, ops); `Sky` (`Now`).
 - **State** (`CrewState`, all saved): `Spawn` — the first lifepod's hatch (`Content.Crew.PodHatch`), else the
   first `S`, else cell 0; `Pod` — its top-left or null (`Fixed`); `Clock`; `Heroes` — by peer id, in id
   order.
@@ -41,8 +41,6 @@ Heroes: where (as each client says), breathing, passing out.
   breath, after the thin-air clamp, up to `Suit.RegenMost`, `Suit.RegenCost` power-ticks a unit (`Drain`, after any tool).
 - **A canister** (food-and-the-body): `Refill` takes one, adds `RefillOf(peer)` up to capacity,
   sets `CanisterIn` to `Crew.CanisterCooldown`, counted down; creative neither takes nor cools.
-- **The drone** (drone-companion): `PairDrone(Core)` `Pair`s for good; `Meets` spares it `Crew.MeetingTicks`: no
-  breath, meals, thrust, harm, `Succumb` (drone-meeting); `Envision` sets `Crew.VisionTicks`, if more (form-vision). `CoreLost` (a floor cell under the core gone) pairs all, for good. Its core (drone-abilities) fills each tick and by `Loot`; `Cast` spends it.
 - **Meals** (food-and-the-body): `Hero.Meals` up to `Diet.Meals`, `Left` counted down. `Eat(Item)` adds one or,
   in its last `Diet.RefreshWithin`, refreshes it; a print holds none, hungry (hungry-respawn). A fruit rolls its `Byproducts`,
   given or dropped. `RatesOf` sums meals to `Diet.Caps`: calm cuts a breath, deep units to a canister. `Purge` empties them, counting `Purges`. Thousandths
@@ -69,14 +67,13 @@ Heroes: where (as each client says), breathing, passing out.
 ## API
 
 - **Queries** (`ICrewQueries`): `Spawn`; `ByPod(cell)`; `CapacityOf`, `PartsOf(peer)`; `RefillOf`, `RatesOf`, `Hungry(peer)`; `TemperatureAt`, `PaceAt`, `LowOf`, `Felt` (frost), `HighOf`, `Heat`, `OpenSky`;
-  `SuitOn`, `SuitModeProblem`, `SuccumbProblem`; `SignalOf(peer)`, `Hunted(peer)`, `Spared(peer)`;
-  `HeroOf(id)` or null; `Heroes`, live, by id. On the module: `Burns`, `GritAt`, `RefillProblem`, `EatProblem`, `PurgeProblem`, `PairProblem`, `EnvisionProblem`, `CastProblem`, `CoreLost`: the client sends none they refuse.
+  `SuitOn`, `SuitModeProblem`, `SuccumbProblem`; `SignalOf(peer)`, `Hunted(peer)`;
+  `HeroOf(id)` or null; `Heroes`, live, by id. On the module: `Burns`, `GritAt`, `RefillProblem`, `EatProblem`, `PurgeProblem`: the client sends none they refuse.
 - **Commands:** `Enter(Cell)`, `ChooseLook(Look)`, `ChooseSkins(Ids)`, never refused; `PickColour(Colour)` —
   `crew.noHero`, `crew.noSuchColour`, `crew.colourTaken`; `Leave`, `Exert(On)`, `Track` — `crew.noHero`; `Thrust(On)` —
   `crew.noHero`, `crew.noJetpack`; `Refill` — `crew.noHero`/out, `crew.suitFull`, `crew.canisterCooling`, `items.notEnough`; `Eat(Item)` — `crew.noHero`/out, `crew.notFood`,
-  `items.notEnough`, `crew.sameFood`, `crew.mealsFull`; `Purge` — `crew.noHero`/out, `crew.noMeals`; `PairDrone(Core)` — `crew.noHero`/out, `crew.hasDrone`, `crew.noCore`; `Envision` — `crew.noHero`/out; `Succumb` — `crew.noHero`/out/creative/`Meets`; `SuitMode(On)` —
-  `crew.noHero`, on `crew.noSuitMode`; `Shine(Form)` — `crew.noHero`, `crew.noForm`; `Cast(Ability)` —
-  `crew.noHero`/out, `crew.noDrone`, `crew.noAbility`, `crew.tired`. **Ops** (`ICrewOps`) add `Loot(peer, yield)`, `CallOff(peer)`, `Works(peer)`.
+  `items.notEnough`, `crew.sameFood`, `crew.mealsFull`; `Purge` — `crew.noHero`/out, `crew.noMeals`; `Succumb` — `crew.noHero`/out/creative; `SuitMode(On)` —
+  `crew.noHero`, on `crew.noSuitMode`. **Ops** (`ICrewOps`) add `Loot(peer, yield)`, `CallOff(peer)`, `Works(peer)`.
 - **Fuzz:** every command, refusal; `Enter` off grid.
 
 ## Invariants

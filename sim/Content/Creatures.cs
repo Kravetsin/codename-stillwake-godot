@@ -454,7 +454,7 @@ public static class Creatures
     /// The breaker («Разборщик», companion-fights): the dead fleet's service machine on its last order, to take apart what drifts,
     /// two cells by two, in packs. It flies at 14 cells a second round a hero out in space and darts at it, a crouch of 0.6 s, then
     /// 30 cells a second for 0.3 s, one unit of a suit; one of a pack begins each 1.5 s. A blow cuts the dart and flings it some four
-    /// cells along the blow. Four hit points, two of the axe's; a scrap each, so each fills the drone's core (drone-abilities).
+    /// cells along the blow. Four hit points, two of the axe's; a scrap each.
     /// Placeholder numbers, for a play pass.
     /// </summary>
     public static readonly Species Breaker = new("breaker", Look: "breaker", Body: new Flyer(Width: 2, Height: 2),

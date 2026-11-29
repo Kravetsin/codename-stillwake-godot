@@ -69,29 +69,7 @@ Client-authoritative (0002).
 | `logic/TrackerBlink.cs` | |
 | `Figure.cs` | |
 | `logic/BodyFit.cs` | |
-| `LightDrone.cs` | |
-| `logic/DroneFlight.cs` | body |
-| `logic/DroneWill.cs` | mind |
-| `logic/DroneTow.cs` | tug |
-| `logic/DroneThoughts.cs` | moods |
-| `logic/FormsOpen.cs` | opens |
-| `logic/DroneModes.cs` | |
-| `logic/DroneWheel.cs` | |
-| `logic/DroneSign.cs` | |
-| `logic/DroneSwarm.cs` | |
-| `logic/CoreEmbers.cs` | |
-| `logic/DroneFlurry.cs` | |
 | `logic/WheelFade.cs` | |
-| `logic/SheetHoloLook.cs` | |
-| `logic/PlanPoint.cs` | |
-| `CoreGlow.cs` | |
-| `logic/Meeting.cs` | vision |
-| `MeetingView.cs` | |
-| `HeroView.Meeting.cs` | |
-| `CutsceneView.cs` | grade |
-| `logic/FormVision.cs` | lesson |
-| `FormVisionView.cs` | |
-| `HeroView.Vision.cs` | |
 | `logic/Cape.cs` | |
 | `logic/Spring.cs` | |
 | `CapeView.cs` | |
@@ -183,7 +161,7 @@ Client-authoritative (0002).
 - **Held item shows** (`HeldLook`); plans, motors twist (`Twist`, `Driven`).
 - **Aimed in use** (aim-on-use): up, `LingerMs` after, at the pointer; shots, hits wait.
 - **Left** (0107, 0108): screwdriver works plans, repairs; plan, wiring, lays cables.
-- **Right, a throw** (companion-fights): `WeaponThrow` hits, hauled, caught; `Cast`, tired a click (drone-abilities).
+- **Right, a throw** (companion-fights): `WeaponThrow` hits, hauled, caught; nothing starts one (inventor-toys).
 - **One aim** (`Aiming.AimAt`): plan (back walls first), machine (0099), tank, door, valve, wreck, else nearest small
   piece; outlined, `UsePrompt` why; plan in hand, E idle; armed, small ones.
 - **Hits are rays** (tool-reach, hits-pass-wrecks): a fan (`ToolRays`) to walls, through wrecks; **sparks** the haze's
@@ -192,11 +170,7 @@ Client-authoritative (0002).
 - **Gun** (hold-to-fire): held fires each cooldown, `Charge` on release; kicks (body-answers).
 - **Drill, grinder, cutter** (0054, 0055): held runs (`Run`), hits a `Pace`, the cutter by beam (`ToolEdges`).
 - **Power driver** (driver-at-work, driver-order): charged, a 2×2 `WorkedSquare`; RMB toggles (mode-glyph).
-- **Gestures** (gestures-for-words): H points, pings (crew-pings), held a wheel, the drone signs. **Drone**
-  (light-drone, drone-threads, drone-lessons): E on the core pairs (drone-companion, drone-meeting); F next form, held a wheel
-  (thread-icons), RMB its branch, beads (drone-abilities); windows (drone-windows); its player's colour (drone-colour); springs after it,
-  perches, shines in open air, hidden from the head (drone-spring); flown one way, tugs (drone-tow); warns (drone-motion), feels
-  (drone-thoughts); lessons in visions (form-vision).
+- **Gestures** (gestures-for-words): H points, pings (crew-pings), held a wheel.
 - **Seated** (`Seating`): no tool; E leaves. **Ladders, ledges, hatches** (0092, 0112): grab, climb, slide, leap, mantle.
 
 ## Deliberately not handled

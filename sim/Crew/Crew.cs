@@ -60,18 +60,6 @@ public sealed record Eat(string Item) : Command;
 public sealed record Purge : Command;
 
 /// <summary>
-/// The sender's hero touches the alien core <paramref name="Core"/> with E (drone-companion): a shard of it becomes the hero's drone,
-/// the pairing its player's for good, its bag rows open. The core stays for the next hero.
-/// </summary>
-public sealed record PairDrone(int Core) : Command;
-
-/// <summary>
-/// The sender's drone learned a form and shows the hero what it does (form-vision): the hero held and spared as in the drone's meeting, for
-/// <c>Crew.VisionTicks</c> or what is left of a longer spare. Sent by its client as the vision begins.
-/// </summary>
-public sealed record Envision : Command;
-
-/// <summary>
 /// The sender's hero passes out of its body's cold or heat (body-temperature): its client keeps the body, from the degrees the sim
 /// says it feels, and sends this as it reaches <c>Temperature.ColdDeath</c> or <c>HeatDeath</c>.
 /// </summary>
@@ -88,18 +76,6 @@ public sealed record SuitMode(bool On) : Command;
 /// full, its alarm drawn. A dev command (<c>--catcher</c>), as <c>Release</c> is.
 /// </summary>
 public sealed record Track(int Short) : Command;
-
-/// <summary>
-/// The sender's drone shines in form <c>Form</c>, the lamp's or the scanner's, or in none (drone-abilities): sent while its client's mode
-/// differs from the sim's, as <see cref="Exert"/> is. It draws on the core each tick. Refused for no such form (<c>crew.noForm</c>).
-/// </summary>
-public sealed record Shine(string? Form) : Command;
-
-/// <summary>
-/// The sender's drone does <c>Ability</c>, the throw (drone-abilities): its cost off the core, sent as it begins. Refused without a hero
-/// (<c>crew.noHero</c>), a drone (<c>crew.noDrone</c>), for no such ability (<c>crew.noAbility</c>) and with too little charge (<c>crew.tired</c>).
-/// </summary>
-public sealed record Cast(string Ability) : Command;
 
 /// <summary>What any module or the client may read of the heroes.</summary>
 public interface ICrewQueries
@@ -167,8 +143,6 @@ public interface ICrewQueries
     Rates RatesOf(int peer);
     /// <summary>Whether hero <paramref name="peer"/> is hungry: awake, every meal gone, not creative; its running costs <c>Diet.HungrySprint</c>.</summary>
     bool Hungry(int peer);
-    /// <summary>Whether hero <paramref name="peer"/> is spared all harm and drain now, its drone's meeting (drone-meeting) or a form's vision (form-vision) playing.</summary>
-    bool Spared(int peer);
     /// <summary>
     /// Whether hero <paramref name="peer"/>'s suit's mode works: switched on, in a body with <c>Switch</c>; false with no hero
     /// (2026-11-03-the-regen-suit).
@@ -200,8 +174,7 @@ public interface ICrewOps
 
     /// <summary>
     /// Hero <paramref name="peer"/> broke or killed what gave <paramref name="yield"/> (catcher-loot): its wanted meter fills by its worth,
-    /// up to its need, the alarm drawn as it fills, and so does its drone's core (drone-abilities); nothing in creative mode, nor for a
-    /// hero out or none.
+    /// up to its need, the alarm drawn as it fills; nothing in creative mode, nor for a hero out or none.
     /// </summary>
     void Loot(int peer, IReadOnlyList<(string Item, int Count)> yield);
 
@@ -230,7 +203,6 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
 
     private readonly IAtmosphereQueries _air;
     private readonly IGridQueries _grid;
-    private readonly IGridOps _gridOps;
     private readonly IItemsQueries _items;
     private readonly IItemsOps _itemsOps;
     private readonly IPlayersQueries _players;
@@ -240,10 +212,9 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
     private static readonly IReadOnlyList<(string Item, int Count)> Canister = [(Content.Crew.Canister, 1)];
 
     public CrewModule(
-        IAtmosphereQueries air, IAtmosphereOps atmosphere, IGridQueries grid, IGridOps gridOps, IItemsQueries items, IItemsOps itemsOps, IPlayersQueries players,
+        IAtmosphereQueries air, IAtmosphereOps atmosphere, IGridQueries grid, IItemsQueries items, IItemsOps itemsOps, IPlayersQueries players,
         IPlayersOps playersOps, ISkyQueries sky)
     {
-        _gridOps = gridOps;
         _players = players;
         _playersOps = playersOps;
         _sky = sky;
@@ -302,13 +273,6 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
             if (Content.Items.Get(c.Item).Byproducts is { } kept && Loots.Roll(kept, Random) is { Count: > 0 } back)
                 _itemsOps.GiveOrDrop(c.From, back, hero.Cell);
         });
-        Handles<PairDrone>(c => PairProblem(c.From, c.Core), c =>
-        {
-            _playersOps.Pair(c.From);
-            HeroOf(c.From)!.Meets = Content.Crew.MeetingTicks;
-        });
-        // The same spare as the meeting's (form-vision), never cut short.
-        Handles<Envision>(c => EnvisionProblem(c.From), c => HeroOf(c.From)!.Meets = Math.Max(HeroOf(c.From)!.Meets, Content.Crew.VisionTicks));
         Handles<Purge>(c => PurgeProblem(c.From), c =>
         {
             var hero = HeroOf(c.From)!;
@@ -318,28 +282,14 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
         Handles<Succumb>(c => SuccumbProblem(c.From), c => PassOut(HeroOf(c.From)!));
         Handles<SuitMode>(c => c.On ? SuitModeProblem(c.From) : HeroOf(c.From) == null ? "crew.noHero" : null, c => HeroOf(c.From)!.SuitOn = c.On);
         Handles<Track>(c => HeroOf(c.From) == null ? "crew.noHero" : null, c => Track(HeroOf(c.From)!, c.Short));
-        Handles<Shine>(c => HeroOf(c.From) == null ? "crew.noHero" : c.Form != null && Content.Abilities.DrainOf(c.Form) == 0 ? "crew.noForm" : null,
-            c => HeroOf(c.From)!.Shining = c.Form);
-        Handles<Cast>(c => CastProblem(c.From, c.Ability), c => _playersOps.Charge(c.From, -Content.Abilities.CostOf(c.Ability)!.Value));
         // After atmosphere in the simulation phase, so a breath reads this tick's air.
         System(Phase.Simulation, () =>
         {
             State.Clock += 1;
             bool breath = State.Clock % Content.Crew.BreathEvery == 0;
-            LoseCore();
-            bool coreLost = State.CoreLost;
             foreach (var hero in State.Heroes)
             {
-                // The core broken loose, its shards find every hero still without one (drone-companion).
-                if (coreLost && !_players.HasDrone(hero.Id)) _playersOps.Pair(hero.Id);
                 if (hero.CanisterIn > 0) hero.CanisterIn -= 1;
-                // Its drone's meeting playing, nothing drains or harms it, its meals waiting too (drone-meeting).
-                if (hero.Meets > 0)
-                {
-                    hero.Meets -= 1;
-                    hero.Thrusting = false;
-                    continue;
-                }
                 for (int i = hero.Eaten.Count - 1; i >= 0; i--)
                     if (--hero.Eaten[i].Left <= 0) hero.Eaten.RemoveAt(i);
                 if (hero.Out > 0)
@@ -370,8 +320,6 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
                 int capacity = CapacityOf(hero.Id);
                 hero.Air = Math.Min(hero.Air, capacity);
                 Thrusts(hero);
-                // The drone's core fills by itself and its light draws on it, creative or not, so the core can be tried there (drone-abilities).
-                _playersOps.Charge(hero.Id, Content.Abilities.Regen - Content.Abilities.DrainOf(hero.Shining));
                 // The alarm runs out whatever the hero does, creative or not.
                 if (breath && hero.Coming > 0) hero.Coming -= 1;
                 if (breath) Drain(hero);
@@ -475,7 +423,7 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
 
     public void Shock(int peer, int units, Harm harm)
     {
-        if (HeroOf(peer) is not { Out: 0, Meets: 0 } hero || _items.Creative(peer) || units <= 0) return;
+        if (HeroOf(peer) is not { Out: 0 } hero || _items.Creative(peer) || units <= 0) return;
         Hurt(hero, harm);
         // The air pays what it holds; the last breath, what it falls short by.
         int beyond = units - hero.Air;
@@ -485,7 +433,7 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
 
     public void Blow(int peer, int units, Harm harm)
     {
-        if (HeroOf(peer) is not { Out: 0, Meets: 0 } hero || _items.Creative(peer) || units <= 0) return;
+        if (HeroOf(peer) is not { Out: 0 } hero || _items.Creative(peer) || units <= 0) return;
         Shock(peer, Soften(hero, units, Content.Cape.Guard), harm);
     }
 
@@ -556,49 +504,9 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
         return hero.Eaten.Count >= Diet.Meals ? "crew.mealsFull" : null;
     }
 
-    /// <summary>
-    /// Why hero <paramref name="peer"/> could not pair with a drone at machine <paramref name="core"/> now: none or passed out
-    /// (<c>crew.noHero</c>), its player paired already (<c>crew.hasDrone</c>), or no alien core there (<c>crew.noCore</c>). Null when it could.
-    /// </summary>
-    public string? PairProblem(int peer, int core)
-    {
-        if (HeroOf(peer) is not { Out: 0 }) return "crew.noHero";
-        if (_players.HasDrone(peer)) return "crew.hasDrone";
-        return _grid.MachineById(core) is { } m && Content.Machines.Is(m.Kind, Content.MachineTrait.Wakes) && !CoreLost() ? null : "crew.noCore";
-    }
-
-    /// <summary>Why hero <paramref name="peer"/>'s vision could not spare it now (<see cref="Envision"/>): none or passed out (<c>crew.noHero</c>). Null when it could.</summary>
-    public string? EnvisionProblem(int peer) => HeroOf(peer) is { Out: 0 } ? null : "crew.noHero";
-
-    /// <summary>
-    /// Whether the map's alien core broke loose (drone-companion): a cell of the floor under it was broken, however. Then the core is
-    /// gone for good, a floor laid back or not, and every hero here without a drone is given one as it stands. A map with no core
-    /// never loses it.
-    /// </summary>
-    public bool CoreLost() => State.CoreLost;
-
-    /// <summary>The core taken off the map, lost, once a cell of the floor under it is broken: its place is free to build in.</summary>
-    private void LoseCore()
-    {
-        int width = _grid.Width;
-        foreach (var core in _grid.MachinesWith(Content.MachineTrait.Wakes))
-        {
-            var spec = Content.Machines.Get(core.Kind);
-            int below = core.Cell + spec.Height * width;
-            for (int x = 0; x < spec.Width; x++)
-            {
-                if (_grid.Solid(below + x)) continue;
-                _gridOps.Clear(core.Cell, "machine");
-                State.CoreLost = true;
-                return;
-            }
-        }
-    }
-
     /// <summary>Why hero <paramref name="peer"/> could not purge: none, or out (<c>crew.noHero</c>), or nothing eaten (<c>crew.noMeals</c>). Null when it could.</summary>
     // A creative hero never freezes: its client keeps its body well, so one sent anyway is a stale one.
-    // Nor in its drone's meeting, which spares it (drone-meeting).
-    public string? SuccumbProblem(int peer) => HeroOf(peer) is not { Out: 0, Meets: 0 } || _items.Creative(peer) ? "crew.noHero" : null;
+    public string? SuccumbProblem(int peer) => HeroOf(peer) is not { Out: 0 } || _items.Creative(peer) ? "crew.noHero" : null;
 
     public string? PurgeProblem(int peer)
     {
@@ -723,10 +631,8 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
         long worth = 0;
         foreach (var (item, count) in yield) worth += (long)Content.Market.WorthOf(item) * count;
         if (worth <= 0) return;
-        // No catcher hunts a hero in creative mode; its drone's core fills there as anywhere, so it can be tried (drone-abilities).
+        // No catcher hunts a hero in creative mode.
         if (!_items.Creative(peer)) Fill(hero, worth);
-        // Beside the catcher meter, not in it: that stops once full, the drone's core does not (drone-abilities).
-        _playersOps.Charge(peer, worth * Content.Abilities.PerWorth);
     }
 
     /// <summary>
@@ -770,15 +676,6 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
     private void Draw(Hero hero)
     {
         if (hero.Need == 0) hero.Need = Content.Wanted.NeedLeast + (int)Random.Below(Content.Wanted.NeedMost - Content.Wanted.NeedLeast + 1);
-    }
-
-    /// <summary>Why peer <paramref name="peer"/>'s drone would not do <paramref name="ability"/> now.</summary>
-    public string? CastProblem(int peer, string ability)
-    {
-        if (HeroOf(peer) is not { Out: 0 }) return "crew.noHero";
-        if (!_players.HasDrone(peer)) return "crew.noDrone";
-        if (Content.Abilities.CostOf(ability) is not int cost) return "crew.noAbility";
-        return _players.ChargeOf(peer) >= cost ? null : "crew.tired";
     }
 
     public void CallOff(int peer)
@@ -874,8 +771,6 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
     public int RefillOf(int peer) => Content.Crew.CanisterRefill + RatesOf(peer).Deep;
 
     public Rates RatesOf(int peer) => HeroOf(peer) is { } hero ? RatesOf(hero) : default;
-
-    public bool Spared(int peer) => HeroOf(peer) is { Meets: > 0 };
 
     public bool Hungry(int peer) => HeroOf(peer) is { Out: 0, Eaten.Count: 0 } && !_items.Creative(peer);
 

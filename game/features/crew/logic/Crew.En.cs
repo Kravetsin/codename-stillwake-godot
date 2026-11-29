@@ -5,10 +5,6 @@ public static partial class En
     private static readonly Strings Crew = new()
     {
         ["crew.noHero"] = "You are not aboard",
-        ["crew.noDrone"] = "You have no drone",
-        ["crew.noAbility"] = "Your drone cannot do that",
-        ["crew.noForm"] = "Your drone has no such light",
-        ["crew.tired"] = "Your drone's core is too low",
         ["look.title"] = "Your look",
         ["look.skin"] = "Skin",
         ["look.hair"] = "Hair",
@@ -29,8 +25,6 @@ public static partial class En
         ["crew.sameFood"] = "Already eaten; again in its last minute",
         ["crew.mealsFull"] = "Three meals already",
         ["crew.noMeals"] = "Nothing eaten to throw up",
-        ["crew.hasDrone"] = "Your companion is with you already",
-        ["crew.noCore"] = "No core here",
         ["hud.purge"] = "Throw up every meal: hold",
         ["crew.hungry"] = "Hungry",
         ["crew.hungryWhy"] = "Eat something",
@@ -105,7 +99,6 @@ public static partial class En
         ["use.openPlatform"] = "[{key:use}] Open platform",
         ["use.closePlatform"] = "[{key:use}] Close platform",
         ["use.board"] = "[{key:use}] Board drop pod",
-        ["use.touchCore"] = "[{key:use}] Touch it",
         ["use.alight"] = "[{key:use}] Leave drop pod",
         ["use.board.treadWheel"] = "[{key:use}] Get in the treadmill wheel",
         ["use.alight.treadWheel"] = "[{key:walkLeft}/{key:walkRight}] Run · [{key:use}] Get out",

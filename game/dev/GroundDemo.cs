@@ -11,8 +11,8 @@ using Structure = Stillwake.Content.Structure;
 namespace Stillwake.Game.Dev;
 
 /// <summary>
-/// <c>-- --ground=cave</c>, <c>--ground=drill</c> or <c>--ground=shaft</c> (0077): a planet opened, its hero carrying the axe and the drill with the
-/// light drone worn, for recording the ground and digging. <c>cave</c> beams the hero down into the cave nearest under the
+/// <c>-- --ground=cave</c>, <c>--ground=drill</c> or <c>--ground=shaft</c> (0077): a planet opened, its hero carrying the axe and the drill, for
+/// recording the ground and digging. <c>cave</c> beams the hero down into the cave nearest under the
 /// spawn, deep in the dark, and digs a tunnel into the stone beside its head, by the lamp's light; <c>shaft</c> beams it to
 /// the spawn and digs a shaft down under its feet, so it drops in as it goes; <c>drill</c> digs the tunnel with the drill in the
 /// hero's hands, aimed by <see cref="GroundHands"/> as a mouse would; <c>poses</c> aims the drill round the hero eight ways near
@@ -54,7 +54,7 @@ public sealed class GroundDemo(string mode)
     private readonly List<int> _cells = [];
 
     /// <summary>
-    /// The world with peer 0 carrying the axe and the drill, a full battery on its belt and the light drone on its head; with
+    /// The world with peer 0 carrying the axe and the drill, a full battery on its belt; with
     /// <paramref name="module"/> (<c>--arc-drill</c>), a drill with that module fitted in the first slot, held, and the axe in the
     /// third, to dig down fast (0098).
     /// </summary>
@@ -71,8 +71,6 @@ public sealed class GroundDemo(string mode)
                 : i == belt ? new JsonObject { ["item"] = "battery", ["count"] = 1, ["charge"] = Spec.Charge.Battery }
                 : null);
         items["inventories"] = new JsonArray(new JsonObject { ["id"] = 0, ["slots"] = slots });
-        // The light drone paired, its lamp lighting the dig (drone-companion).
-        root["slices"]!["players"]!["drones"] = new JsonArray(0);
         return World.Load(root.ToJsonString(), modules());
     }
 

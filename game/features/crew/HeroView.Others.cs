@@ -34,7 +34,6 @@ public partial class HeroView
             {
                 shown.Figure.Visible = false;
                 shown.Figure.Thrown = null;
-                EndMeeting(id);
                 (shown.Tether, shown.Busy, shown.Work) = (null, null, null);
                 shown.Swing.Stop();
                 shown.Gesture.Stop();
@@ -103,15 +102,6 @@ public partial class HeroView
             if (Busy.BeamsAnew(shown.Busy, seen.Busy)) shown.Figure.Beam([Pixels(seen.Busy!.Value.At)]);
             shown.Figure.Loaded = shown.Rod.LoadedAfter(seen.Wields == Content.Grapple.Item ? HarpoonShot.MsOf(Content.Grapple.CooldownTicks) : HarpoonShot.CooldownMs);
             shown.Figure.Jetpack = m.Items.Equipped(id, Content.Jetpack.Item);
-            // Its drone, once its peer paired with one, shines or scans as its peer sends its mode (light-drone, drone-companion); seen
-            // pairing here, it stands through its meeting, its drone shown as the meeting ends (drone-meeting).
-            if (_watch.Turned(m, id, m.Players.HasDrone(id), crew.CoreLost())) MeetFriend(id);
-            shown.Figure.Paired = m.Players.HasDrone(id);
-            shown.Figure.Charged = (m.Players.ChargeOf(id), Stillwake.Content.Abilities.Full);
-            // Its forms are its peer's own (drone-lessons): its beam shows once that peer learned the lamp.
-            (shown.Figure.HeadLamp, shown.Figure.Scanner) = DroneModes.Shown(shown.Figure.Paired, seen.Drone, form => m.Research.Knows(id, form));
-            shown.Figure.DroneWindow = (seen.Projects, 0);
-            shown.Figure.Senses = DroneSensesOf(m, id, here);
             shown.Figure.CapeWorn = cape;
             shown.Figure.EffectSkin = SkinEffects.Of(effect);
             shown.Figure.FloorRoom = FloorRoom(m.Grid, hero);
@@ -129,10 +119,8 @@ public partial class HeroView
                 _air.Leak(new Vector2(cx, cy), rammedFrom);
                 _othersThud.Play(S.RamHits.GetValueOrDefault(rammer, S.RamThud), new Vector2(cx, cy));
             }
-            var (posed, looks) = InMeeting(id, shown.Figure, hero,
-                Poses.PoseOf(hero, afloat || ship.Glides(hero.X) || ship.Wet(hero.BodyCell(ship.Width)), out_), out_ ? 0 : seen.Look ?? 0);
-            shown.Figure.Show(hero, posed, looks, seen.HoldsPlan, elapsedMs);
-            ShowMeeting(id, shown.Figure, m);
+            shown.Figure.Show(hero, Poses.PoseOf(hero, afloat || ship.Glides(hero.X) || ship.Wet(hero.BodyCell(ship.Width)), out_), out_ ? 0 : seen.Look ?? 0,
+                seen.HoldsPlan, elapsedMs);
             for (int burnt = shown.Burns.Due(elapsedMs, Burns(m, crew.HeroOf(id)), 1 / S.LavaBurnEveryS); burnt > 0; burnt--)
                 _othersBurn.PlayAt(shown.Figure.GlobalPosition);
             if (crew.HeroOf(id) is { } sick && Purged(id, sick.Purges))
@@ -287,63 +275,6 @@ public partial class HeroView
     /// <summary>A point in the world's pixels, in thousandths of a cell.</summary>
     private static (double X, double Y) Thousandths(Vector2 at) => (at.X / Rig.Cell * Hero.Unit, at.Y / Rig.Cell * Hero.Unit);
 
-    /// <summary>
-    /// What hero <paramref name="id"/>'s drone senses of the world (drone-motion), its hero on <paramref name="surface"/>: the meteor coming and the bolt glowing here, the catcher hunting it, its
-    /// hero's low air. The sim's queries read as they are; nothing is sent.
-    /// </summary>
-    private DroneSenses DroneSensesOf(Registry m, int id, int surface)
-    {
-        int width = m.Grid.Width;
-        // This view's sim is the surface its own hero stands on (Main.Follow): its hazards are that surface's.
-        Vec Middle(int cell) => new((cell % width + 0.5) * Rig.Cell, (cell / width + 0.5) * Rig.Cell);
-        var meteor = m.Hazards.Incoming is { } coming ? new DroneDanger(coming.Cell, Middle(coming.Cell), _surface) : (DroneDanger?)null;
-        var bolt = m.Hazards.Strike is { } strike ? new DroneDanger(strike.Cell, Middle(strike.Cell), _surface, strike.Spread) : (DroneDanger?)null;
-        Vec? hunter = null;
-        if (m.Crew.Hunted(id) && m.Creatures.HunterOf(id) is { } c)
-        {
-            double unit = Stillwake.Sim.Creatures.CreaturesModule.Unit, height = Content.Creatures.Get(c.Species).Body.Height;
-            hunter = new Vec(c.X / unit * Rig.Cell, (c.Y / unit - height / 2) * Rig.Cell);
-        }
-        bool low = Danger.Read(m.Crew, m.Atmosphere, id).Danger == SuitDanger.Low;
-        return new DroneSenses(default, default, surface, Meteor: meteor, Bolt: bolt, Hunter: hunter, Low: low);
-    }
-
-    // Its own drone's cues for its thoughts (drone-thoughts): an item's icon scanned, a lesson's machine visited, the form it last showed off.
-    private bool _droneFinds, _droneVisits;
-    private string? _droneShowed;
-    private DroneWonder? _wonder;
-    private double _wonderMs;
-
-    /// <summary>
-    /// The nearest machine within <c>Lessons.Wonder</c> of <paramref name="hero"/> that teaches a form its player does not know (drone-thoughts),
-    /// its top's middle in px; looked for twice a second, not each frame.
-    /// </summary>
-    private DroneWonder? DroneWonderOf(Registry m, Sim.Crew.Hero? hero, double elapsedMs)
-    {
-        if ((_wonderMs -= elapsedMs) > 0) return _wonder;
-        _wonderMs = WonderEveryMs;
-        _wonder = null;
-        if (hero == null) return null;
-        int width = m.Grid.Width;
-        foreach (var lesson in Content.Lessons.All)
-            if (lesson.Source is Content.Near near && !_knows(lesson.Form) && m.Lessons.Teacher(hero.Cell, near.Machine, Content.Lessons.Wonder) is { } machine)
-            {
-                var spec = Content.Machines.Get(machine.Kind);
-                _wonder = new DroneWonder(machine.Cell, new Vec((machine.Cell % width + spec.Width / 2.0) * Rig.Cell, machine.Cell / width * Rig.Cell));
-                break;
-            }
-        return _wonder;
-    }
-
-    private const double WonderEveryMs = 500;
-
-    /// <summary>Whether a deed lesson's vision just ended this frame (drone-thoughts, form-vision): the drone is proud.</summary>
-    private bool DroneProud()
-    {
-        string? was = _droneShowed;
-        _droneShowed = _vision?.Form;
-        return was != null && _droneShowed == null && Content.Lessons.All.Any(l => l.Form == was && l.Source is Content.Deed);
-    }
     /// <summary>This hero's rod and line as the harpoon has them this frame, from the muzzle the figure was just drawn with.</summary>
     private void ShowHarpoon(double elapsedMs)
     {

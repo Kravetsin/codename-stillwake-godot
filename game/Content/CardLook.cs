@@ -6,8 +6,8 @@ namespace Stillwake.Game;
 /// </summary>
 public static class CardLook
 {
-    /// <summary>A worn item's icon, and the light drone's, a small one, in screen pixels a pixel of it.</summary>
-    public const int WornScale = 3, DroneScale = 5;
+    /// <summary>A worn item's icon, in screen pixels a pixel of it.</summary>
+    public const int WornScale = 3;
 
     /// <summary>A battery's glow on its card at full charge, and how far it pulses either way, a share of that.</summary>
     public const float ChargeGlow = 0.2f, ChargePulse = 0.05f;

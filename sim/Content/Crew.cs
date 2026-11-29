@@ -23,16 +23,6 @@ public static class Crew
     public const int LastBreath = 200;
     /// <summary>The ticks of a last breath a unit of lava, shock or blow cuts: the breath a unit of air is worth.</summary>
     public const int LastBreathPerUnit = BreathEvery;
-    /// <summary>
-    /// The ticks a hero is spared from its <c>PairDrone</c> on, as its drone's meeting plays (drone-meeting): no air spent, no last
-    /// breath, cold, heat, hunger, blow or lava; the scene's 24.45 s from E, rounded up.
-    /// </summary>
-    public const int MeetingTicks = 490;
-    /// <summary>
-    /// The ticks a hero is spared from its <c>Envision</c> on, as the vision of a form its drone learned plays (form-vision): one window for every
-    /// form, the longest scene's (the scanner's 13.8 s) and 1 s for the round trip to the host, spared as by <see cref="MeetingTicks"/>.
-    /// </summary>
-    public const int VisionTicks = 296;
     /// <summary>The suit colours a hero may wear, the client's <c>Suits.All</c>: an index is saved, so reordering them needs a migration.</summary>
     public const int Colours = 8;
     public const int Exerted = 2;

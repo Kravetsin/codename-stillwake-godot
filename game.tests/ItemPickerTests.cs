@@ -18,7 +18,7 @@ public class ItemPickerTests
     public void FindsAnItemByAPartOfItsNameOrItsIdCaseIgnored()
     {
         Assert.Contains(ItemPicker.Matching("OXYGEN can"), i => i.Id == "canister");
-        Assert.Contains(ItemPicker.Matching("lightdr"), i => i.Id == "lightDrone");
+        Assert.Contains(ItemPicker.Matching("jetp"), i => i.Id == "jetpack");
         Assert.DoesNotContain(ItemPicker.Matching("oxygen"), i => i.Id == "iron");
         Assert.Empty(ItemPicker.Matching("no such thing"));
     }

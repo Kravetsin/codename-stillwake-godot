@@ -79,60 +79,6 @@ public sealed class OpenScenario : DevScenario
     }
 }
 
-/// <summary>Peer 0 paired with its light drone through the save (drone-companion), so its bag is the drone's hologram.</summary>
-[Dev("--paired", "peer 0 paired with its light drone, the bag its hologram; with --testbed --open=crate, the bag open (drone-companion)")]
-public sealed class PairedScenario : DevScenario
-{
-    public override World Seed(World world, DevSeed seed)
-    {
-        var root = System.Text.Json.Nodes.JsonNode.Parse(world.Save())!;
-        root["slices"]!["players"]!["drones"] = new System.Text.Json.Nodes.JsonArray(0);
-        return World.Load(root.ToJsonString(), seed.Modules());
-    }
-}
-
-[Dev("--drone-window", "with --paired, drone windows opened in turn by their keys on the drone's soot, a comma list of bag, build, handbook, board and market: each at 1 s for 2 s, the next opening over it, the last closing (DroneWindowDemo)", Shape = DevShape.Equals)]
-public sealed class DroneWindowScenario : DevScenario
-{
-    public override void Attach(DevContext c) => c.Add(new DroneWindowDemo(Args.Value("--drone-window")!.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)));
-}
-
-/// <summary>
-/// <c>--drone-window</c>'s hands (drone-frame): each window's own key pressed through Godot's input, the first at 1 s, the next 2 s on
-/// while the last is open, so the soot switches; the last key pressed again 2 s on, closing it.
-/// </summary>
-public sealed partial class DroneWindowDemo(IReadOnlyList<string> windows) : Node
-{
-    private double _t;
-    private int _pressed;
-
-    private static Bind KeyOf(string window) => window switch
-    {
-        "bag" => Bind.Inventory,
-        "build" => Bind.Build,
-        "handbook" => Bind.Handbook,
-        "board" => Bind.Tablet,
-        "market" => Bind.Market,
-        _ => throw new ArgumentException($"--drone-window: no window {window}; bag, build, handbook, board or market"),
-    };
-
-    public override void _Ready()
-    {
-        foreach (var window in windows) KeyOf(window);
-    }
-
-    public override void _Process(double delta)
-    {
-        _t += delta;
-        // The windows in turn, then the last one's key again.
-        while (_pressed <= windows.Count && _t >= 1 + 2 * _pressed)
-        {
-            TabletHands.Press(BindKeys.KeyOf(KeyOf(windows[Math.Min(_pressed, windows.Count - 1)])));
-            _pressed++;
-        }
-    }
-}
-
 [Dev("--near", "with --testbed, the hero starts beside the machine of that kind, opening nothing", Shape = DevShape.Equals, Order = 20)]
 public sealed class NearScenario : DevScenario
 {
@@ -253,17 +199,10 @@ public sealed class BoardScenario : DevScenario
     }
 }
 
-[Dev("--find-scan", "the drone scanning each find over the hero's head, its ember flying to the research key: a find at 3 s, three together at 7 s, one more at 11 s, again every 12 s; =unpaired with no drone (FindScanDemo)", Shape = DevShape.Either)]
+[Dev("--find-scan", "each find scanned over the hero's head, its ember flying to the research key: a find at 3 s, three together at 7 s, one more at 11 s, again every 12 s (FindScanDemo)")]
 public sealed class FindScanScenario : DevScenario
 {
-    public override World Seed(World world, DevSeed seed)
-    {
-        world = BoardDemo.Seed(world, seed.Modules, "late");
-        if (Args.Given("--find-scan") == "unpaired") return world;
-        var root = System.Text.Json.Nodes.JsonNode.Parse(world.Save())!;
-        root["slices"]!["players"]!["drones"] = new System.Text.Json.Nodes.JsonArray(0);
-        return World.Load(root.ToJsonString(), seed.Modules());
-    }
+    public override World Seed(World world, DevSeed seed) => BoardDemo.Seed(world, seed.Modules, "late");
 
     public override void Attach(DevContext c) => c.Add(new FindScanDemo(c.M));
 }
