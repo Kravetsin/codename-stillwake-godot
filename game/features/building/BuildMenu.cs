@@ -29,8 +29,8 @@ public partial class BuildMenu : CanvasLayer
     private static readonly Font Mono = Render.Style.Mono;
     private const int FontSize = Tablet.FontSize;
 
-    /// <summary>How far above the screen's foot the window rests, the keys under it, in screen pixels.</summary>
-    private int _lift = Slots.Margin;
+    /// <summary>How far below its dock the tablet is drawn now, in screen pixels.</summary>
+    private int _drop;
 
     private readonly PlanHand _hand;
     private readonly Ui _ui;
@@ -57,10 +57,10 @@ public partial class BuildMenu : CanvasLayer
     /// A wing on the tablet's right side under its stylus while the plan is out: the two layers' keys stacked, the focused
     /// one lit (0110).
     /// </summary>
-    private readonly PlanWing _focus = new();
+    private readonly PlanWing _focus = new(left: false);
     private readonly List<PlanKey> _layerKeys = [];
     /// <summary>A wing the tablet's height on its left side while the plan is out aboard: the modes' keys, Z, X and C, a third of it each, the mode's lit.</summary>
-    private readonly PlanWing _modes = new();
+    private readonly PlanWing _modes = new(left: true);
     private readonly List<PlanKey> _modeKeys = [];
     /// <summary>The layers' keys' side, in screen pixels.</summary>
     private const int LayerKey = 40;
@@ -208,25 +208,25 @@ public partial class BuildMenu : CanvasLayer
         over.AcceptEvent();
     }
 
-    /// <summary>The wings beside the window, resting above the keys (<see cref="TabletPeek.Floor"/>).</summary>
+    /// <summary>The wings at the dock of the screen, 12 px above the bottom edge, less how far the tablet has slid down: behind it, as it is still wider than they lie apart, until it is up.</summary>
     private void Dock()
     {
         // The modes' wing the frame's height on its left; the layers' on its right from its top, the stylus clipped over it.
         var (modes, focus) = (_modes.Size, _focus.Size);
-        _modes.OffsetRight = -(_at.Width / 2) - PlanWing.Pad;
+        _modes.OffsetRight = -(_at.Width / 2) - TabletLayout.BezelSide + PlanWing.Tuck;
         _modes.OffsetLeft = _modes.OffsetRight - modes.X;
-        _modes.OffsetTop = -_lift - _at.Height;
+        _modes.OffsetTop = -Slots.Margin - _at.Height + _drop - TabletLayout.BezelAbove;
         _modes.OffsetBottom = _modes.OffsetTop + modes.Y;
-        _focus.OffsetLeft = _at.Width - _at.Width / 2 + PlanWing.Pad;
+        _focus.OffsetLeft = _at.Width - _at.Width / 2 + TabletLayout.BezelSide - PlanWing.Tuck;
         _focus.OffsetRight = _focus.OffsetLeft + focus.X;
         _focus.OffsetTop = _modes.OffsetTop;
         _focus.OffsetBottom = _focus.OffsetTop + focus.Y;
-        // The hint's screen from the window's right edge, just under the layers' wing, down to the window's foot, clear of the keys.
+        // The hint's screen from the tablet's right edge, just under the layers' wing, down to the screen's foot.
         float grown = _hints.Grown = _pointerHint.Grown = (float)_ui.Slot / Slots.Base;
-        _hints.OffsetLeft = _focus.OffsetLeft;
+        _hints.OffsetLeft = _focus.OffsetLeft + PlanWing.Tuck;
         _hints.OffsetRight = _hints.OffsetLeft + HintWing.Width * grown;
         _hints.OffsetTop = _focus.OffsetBottom + HintBelowWing;
-        _hints.OffsetBottom = -_lift;
+        _hints.OffsetBottom = Mathf.Max(_drop, _hints.OffsetTop + HintWing.Least * grown);
     }
 
     /// <summary>How far under the layers' wing the hint's screen hangs, its brackets bridging the gap.</summary>
@@ -239,7 +239,8 @@ public partial class BuildMenu : CanvasLayer
     private void SizeKeys()
     {
         const int pad = PlanWing.Pad, gap = PlanWing.Gap;
-        int height = _at.Height, shown = _at.Height;
+        int height = TabletLayout.BezelAbove + _at.Height + TabletLayout.BezelBelow;
+        int shown = TabletLayout.BezelAbove + _at.Height + Slots.Margin;
         int mode = (shown - 2 * pad - 2 * gap) / 3 / 2 * 2;
         for (int i = 0; i < _modeKeys.Count; i++)
         {
@@ -247,8 +248,8 @@ public partial class BuildMenu : CanvasLayer
             _modeKeys[i].Size = _modeKeys[i].CustomMinimumSize = new Vector2(_at.Card, mode);
             _modeKeys[i].Position = new Vector2(pad, pad + i * (mode + gap));
         }
-        _modes.Size = new Vector2(pad + _at.Card + pad, height);
-        const int layer = LayerKey, clear = pad;
+        _modes.Size = new Vector2(pad + _at.Card + pad + PlanWing.Tuck, height);
+        const int layer = LayerKey, clear = PlanWing.Tuck + TabletLayout.StylusOut * TabletLayout.ArtScale + gap;
         for (int i = 0; i < _layerKeys.Count; i++)
         {
             _layerKeys[i].Size = _layerKeys[i].CustomMinimumSize = new Vector2(layer, layer);
@@ -265,17 +266,13 @@ public partial class BuildMenu : CanvasLayer
         if (!open && _search.HasFocus()) _search.ReleaseFocus();
         _open.Step(open, delta);
         var window = GetViewport().GetVisibleRect().Size;
-        float restTop = TabletPeek.Floor(window.Y, EdgeRow.Grown(_ui.Slot)) - _at.Height;
-        if (_open.Shown)
-        {
-            _open.Lay(window.X / 2 - _at.Width / 2, restTop, _at.Width, _at.Height);
-            _modes.Modulate = _focus.Modulate = _hints.Modulate = Colors.White with { A = (float)_open.Up };
-        }
+        float restTop = window.Y - Slots.Margin - _at.Height;
+        if (_open.Shown) _open.Lay(window.X / 2 - _at.Width / 2, restTop, _at.Width, _at.Height);
         else _modes.Visible = _focus.Visible = _hints.Visible = _pointerHint.Visible = false;
-        int lift = (int)Mathf.Round(window.Y - restTop - _at.Height);
-        if (lift != _lift)
+        int drop = _open.Drop(restTop);
+        if (drop != _drop)
         {
-            _lift = lift;
+            _drop = drop;
             Dock();
         }
     }
@@ -340,12 +337,7 @@ public partial class BuildMenu : CanvasLayer
         // Esc puts the plan away through Shared.Escape, before it opens the game menu.
         if (e is not InputEventKey { Pressed: true } key || key.Echo) return;
         bool planning = _hand.PlanOut.Get();
-        // Plan mode is a drone window: before the pairing B takes nothing out (drone-windows).
-        if (key.Is(Bind.Build))
-        {
-            if (!planning && !DroneWindows.Opens(DroneWindowKind.Plan, _ui.Paired())) return;
-            _hand.Toggle();
-        }
+        if (key.Is(Bind.Build)) _hand.Toggle();
         // With a hand free Drop (G) drops the hotbar's item, taken before it gets here; with the menu open, building, it picks.
         else if (key.Is(Bind.Drop) && planning && _hand.Builds) _hand.PickWanted = true;
         // Search (/) types in the search; while it is typed in, the field takes every key before it gets here, these too.
@@ -372,7 +364,7 @@ public partial class BuildMenu : CanvasLayer
     {
         bool open = _hand.PlanOut.Get();
         // The bezel's top at its dock, wherever the tablet is in its slide.
-        _ui.MenuTop = open ? GetViewport().GetVisibleRect().Size.Y - _lift - _at.Height : null;
+        _ui.MenuTop = open ? GetViewport().GetVisibleRect().Size.Y - Slots.Margin - _at.Height - TabletLayout.BezelAbove : null;
         if (!open)
         {
             _tips.Show(null);
