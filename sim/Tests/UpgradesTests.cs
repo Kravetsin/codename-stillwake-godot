@@ -19,8 +19,8 @@ public class UpgradesTests
     ];
     private static readonly int Belt = Inventory.Slots + Inventory.Equipment.ToList().IndexOf("belt");
 
-    /// <summary>A world knowing what a new game does, the gates' deposits aside, peer 0 paired: a test opens each gate it needs.</summary>
-    private static Scenario World() => new Scenario(Layout.Parse(Rows, null) with { Known = [] }, doubled: true).Pair(0);
+    /// <summary>A world knowing what a new game does, the gates' deposits aside: a test opens each gate it needs.</summary>
+    private static Scenario World() => new Scenario(Layout.Parse(Rows, null) with { Known = [] }, doubled: true);
 
     private static int Station(Scenario w) => w.M.Grid.MachinesOf("tradeStation")[0].Id;
 
@@ -44,6 +44,18 @@ public class UpgradesTests
         Assert.False(w.M.Items.SlotOpen(0, new Slot(Inventory.Start + 1)));
         w.Do(new Move(new Slot(0), new Target(Inventory.Start), 1)).Run();
         Assert.Equal("wire", w.M.Items.Inventory(0)[Inventory.Start]?.Item);
+    }
+
+    [Fact]
+    public void AFreshHeroInTheWreckOwnsTheStartingSlotsAndEachBagUpgradeWithNothingToPairWith()
+    {
+        var w = new Scenario(Registry.Wreck with { Meteors = false });
+        w.Do(new Stillwake.Sim.Crew.Enter(w.M.Crew.Spawn)).Run();
+        Assert.NotNull(w.M.Crew.HeroOf(0));
+        Assert.All(Enumerable.Range(0, Inventory.Start), i => Assert.True(w.M.Items.SlotOpen(0, new Slot(i)), $"slot {i}"));
+        Assert.False(w.M.Items.SlotOpen(0, new Slot(Inventory.Start)));
+        Grant(w, "bag1");
+        Assert.True(w.M.Items.SlotOpen(0, new Slot(Inventory.Start)));
     }
 
     [Fact]

@@ -62,7 +62,6 @@ public static class Research
     [
         // Open from the start, its later rows by the mafia's reputation, a gate's order what that level wants (2026-11-08-mafia-reputation); the solar panel once circuits sell (market-decrypt).
         // The heavy helmet with the frames the jetpack is made of, the canisters' upgrade a row later (2026-11-03-the-heavy-helmet);
-        // the drone's lamp and scanner are learned, never sold (drone-lessons);
         // the regen suit beside the belt's third slot, the charge it runs on, eight times its worth: 12000 (2026-11-03-the-regen-suit);
         // gear delivered as items at the prices its blueprints had, the confiscated container with the heavy helmet (2026-11-08-mafia-deliveries).
         new(Market,

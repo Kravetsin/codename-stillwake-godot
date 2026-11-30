@@ -6,8 +6,7 @@ namespace Stillwake.Game.Shared;
 
 /// <summary>
 /// A worn item's or food's picture on its card (the item card mockup's medium card), in a small dark window
-/// (<see cref="DrawWindow"/>): its icon <see cref="CardLook.WornScale"/> times, the light drone's, a small one,
-/// <see cref="CardLook.DroneScale"/> times; a battery glowing green as much as it holds, slowly pulsing.
+/// (<see cref="DrawWindow"/>): its icon <see cref="CardLook.WornScale"/> times; a battery glowing green as much as it holds, slowly pulsing.
 /// </summary>
 public partial class WornPicture : Control
 {
@@ -38,8 +37,7 @@ public partial class WornPicture : Control
         MouseFilter = MouseFilterEnum.Ignore;
         ClipContents = true;
         CustomMinimumSize = new Vector2(Side, Side);
-        bool drone = card.Item == Content.LightDrone.Item;
-        int scale = drone ? CardLook.DroneScale : CardLook.WornScale;
+        int scale = CardLook.WornScale;
         var texture = ItemIcons.Icon(card.Picture);
         var size = texture.GetSize() * scale;
         var origin = new Vector2(Mathf.Round((Side - size.X) / 2), Mathf.Round((Side - size.Y) / 2));
@@ -50,7 +48,7 @@ public partial class WornPicture : Control
             Size = size,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.Scale,
-            TextureFilter = drone ? TextureFilterEnum.Linear : TextureFilterEnum.Nearest,
+            TextureFilter = TextureFilterEnum.Nearest,
             MouseFilter = MouseFilterEnum.Ignore,
         });
         if (card.Charge is not { } charge)

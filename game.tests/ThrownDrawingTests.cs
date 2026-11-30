@@ -44,11 +44,11 @@ public class ThrownDrawingTests
         double turn = Rig.HeldTurn(arm, look);
         HeldPlace Held() => new(new Vec(shoulder.X + fist.X * facing, shoulder.Y + fist.Y), facing > 0 ? turn : Math.PI - turn, facing);
         hero = hero with { Vx = moving.X, Vy = moving.Y };
-        var own = DroneFlight.VelocityOf(hero.Vx, hero.Vy);
+        var own = ThrownDrawing.VelocityOf(hero.Vx, hero.Vy);
         var thrown = new WeaponThrow();
         var drawing = new ThrownDrawing();
         drawing.Step(Frame, look, spec, null, Held(), shoulder, own);
-        Assert.True(thrown.Begin(new ThrowHands(item, true, false, 0), 500));
+        Assert.True(thrown.Begin(new ThrowHands(item, true, false, 0, true), 500));
         Assert.True(thrown.Leave(hero, new Point(hand.X + (int)(facing * 40 * Hero.Unit * Math.Cos(aim)), hand.Y + (int)(40 * Hero.Unit * Math.Sin(aim)))));
         (Vec, double) Local(HeldPlace? at) => at is { } p
             ? (new Vec((p.Grip.X - shoulder.X) * facing, p.Grip.Y - shoulder.Y), facing > 0 ? p.Angle : Math.PI - p.Angle) : (fist, turn);
@@ -85,7 +85,7 @@ public class ThrownDrawingTests
     public void ItIsCaughtInTheFistWithoutAJump(string item, int facing, double aim, int fps)
     {
         var (drawn, fist, _, after) = Thrown(item, facing, aim, fps);
-        static double Between(Vec a, Vec b) => DroneFlight.Length(DroneFlight.Minus(a, b));
+        static double Between(Vec a, Vec b) => ThrownDrawing.Length(ThrownDrawing.Minus(a, b));
         // At 30 frames a second a frame is twice as far: what it may cover is as much more.
         double frames = Math.Max(1, 60.0 / fps);
         Assert.InRange(Between(drawn[^1].Grip, fist), 0, MostLeft * frames);
@@ -108,7 +108,7 @@ public class ThrownDrawingTests
     public void InFlightItIsDrawnOutWhereItFlies(string item, int facing, double aim, int fps)
     {
         var (drawn, fist, _, _) = Thrown(item, facing, aim, fps);
-        double farthest = drawn.Max(d => DroneFlight.Length(DroneFlight.Minus(d.Grip, fist)));
+        double farthest = drawn.Max(d => ThrownDrawing.Length(ThrownDrawing.Minus(d.Grip, fist)));
         Assert.InRange(farthest, Spec.Abilities.ThrowOf(item)!.Range * Px / 2, double.PositiveInfinity);
     }
 
@@ -128,7 +128,7 @@ public class ThrownDrawingTests
     {
         var (drawn, fist, _, after) = Thrown(item, facing, 0, fps, wall: cells);
         Assert.All(drawn.Where(d => d.Leg == ThrowLeg.Home), d => Assert.InRange(d.Grip.X, -1, double.PositiveInfinity));
-        Assert.InRange(DroneFlight.Length(DroneFlight.Minus(after[^1].Grip, fist)), 0, 0.5);
+        Assert.InRange(ThrownDrawing.Length(ThrownDrawing.Minus(after[^1].Grip, fist)), 0, 0.5);
     }
 
     public static TheoryData<string, int, int, int> Moving()
@@ -148,9 +148,9 @@ public class ThrownDrawingTests
         var (drawn, fist, _, after) = Thrown(item, 1, 0, fps, moving: (vx, vy));
         double frames = Math.Max(1, 60.0 / fps);
         Assert.True(drawn.Count < 300, "never caught");
-        Assert.InRange(DroneFlight.Length(DroneFlight.Minus(drawn[^1].Grip, fist)), 0, MostLeft * frames);
-        Assert.InRange(DroneFlight.Length(DroneFlight.Minus(after[0].Grip, drawn[^1].Grip)), 0, MostCatchStep * frames * frames);
-        Assert.InRange(DroneFlight.Length(DroneFlight.Minus(after[^1].Grip, fist)), 0, 0.5);
+        Assert.InRange(ThrownDrawing.Length(ThrownDrawing.Minus(drawn[^1].Grip, fist)), 0, MostLeft * frames);
+        Assert.InRange(ThrownDrawing.Length(ThrownDrawing.Minus(after[0].Grip, drawn[^1].Grip)), 0, MostCatchStep * frames * frames);
+        Assert.InRange(ThrownDrawing.Length(ThrownDrawing.Minus(after[^1].Grip, fist)), 0, 0.5);
     }
 
     public static TheoryData<string, int> Packets()
@@ -179,7 +179,7 @@ public class ThrownDrawingTests
         var thrown = new WeaponThrow();
         var drawing = new ThrownDrawing();
         var seen = new RemoteHeroes();
-        Assert.True(thrown.Begin(new ThrowHands(item, true, false, 0), 500));
+        Assert.True(thrown.Begin(new ThrowHands(item, true, false, 0, true), 500));
         Assert.True(thrown.Leave(hero, new Point(hand.X + 40 * Hero.Unit, hand.Y)));
         Vec? last = null;
         Vec at = held.Grip;
@@ -200,8 +200,8 @@ public class ThrownDrawingTests
             if (flight != null) last = at;
             else if (last is { } was)
             {
-                Assert.InRange(DroneFlight.Length(DroneFlight.Minus(was, held.Grip)), 0, MostLeft);
-                Assert.InRange(DroneFlight.Length(DroneFlight.Minus(at, was)), 0, MostCatchStep);
+                Assert.InRange(ThrownDrawing.Length(ThrownDrawing.Minus(was, held.Grip)), 0, MostLeft);
+                Assert.InRange(ThrownDrawing.Length(ThrownDrawing.Minus(at, was)), 0, MostCatchStep);
                 return;
             }
         }

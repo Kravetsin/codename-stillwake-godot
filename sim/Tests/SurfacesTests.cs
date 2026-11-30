@@ -281,7 +281,7 @@ public class SurfacesTests
         Assert.Equal(Drill, m.Items.Running(0));
         // The drill drew its tick on the strip: the battery paid it there, everything else as it was.
         Assert.Equal(inventory.Where((_, i) => i != Belt), m.Items.Inventory(0).Where((_, i) => i != Belt));
-        int draw = Content.Items.Get(Drill).Draw!.Value * Content.Charge.Scale;
+        int draw = Content.Items.Get(Drill).Draw!.Value;
         Assert.Equal(inventory[Belt]!.Charge - draw, m.Items.Inventory(0)[Belt]!.Charge);
         Assert.Equal([1], Holding(w, 0));
         Assert.Null(w.M.Items.Running(0));

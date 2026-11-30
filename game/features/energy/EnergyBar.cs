@@ -14,7 +14,9 @@ namespace Stillwake.Game.Features.Energy;
 /// store on the belt (<see cref="Vitals.ChargeArcs"/>), in reverse slot order, each lit as far as it holds now (<see cref="EnergyRing"/>);
 /// under it the belt's charge in whole power units, falling gliding (<see cref="EnergyCount"/>); a store's charge on hover. The bolt
 /// beats while a tool draws and throws discharges (<see cref="BoltPulse"/>). Amber and pulsing while the belt runs low, dim with
-/// none worn; a press of a tool it cannot pay blinks the bolt and the ring red (<see cref="FlatBlink"/>). Read four times a second.
+/// none worn; a press of a tool it cannot pay blinks the bolt and the ring red (<see cref="FlatBlink"/>). Round it an outer ring of the
+/// toys on (inventor-toys, <see cref="ToyArcs"/>): a click on one's arc switches it off; all gone flat at once, they blink red once. Read
+/// four times a second.
 /// </summary>
 public partial class EnergyBar : CanvasLayer
 {
@@ -28,9 +30,11 @@ public partial class EnergyBar : CanvasLayer
 
     /// <param name="read">The belt as <see cref="EnergyRead.Of"/> gives it; null with no world to read, which hides it.</param>
     /// <param name="ui">The slots' size, which the block's size follows (0058), and the one tooltip.</param>
-    public EnergyBar(Func<EnergyRead?> read, Ui ui)
+    /// <param name="switchOff">Sends a toy's switching off, as its arc is clicked.</param>
+    public EnergyBar(Func<EnergyRead?> read, Ui ui, Action<string> switchOff)
     {
         (_read, _ui) = (read, ui);
+        _row.SwitchOff = switchOff;
         _tips = new TipSpots(ui.Tip);
         ui.PressedFlat += _row.Blink.Press;
         Layer = ScreenLayers.Hud;
@@ -95,6 +99,14 @@ public partial class EnergyBar : CanvasLayer
         private IReadOnlyList<string?> _items = [];
         /// <summary>Each store's arc by its slot order, from and to round the ring; none for a slot with no store.</summary>
         private (float From, float To)?[] _arcs = [];
+        /// <summary>The toys' outer ring: its radius and light, a little out from the stores' ring.</summary>
+        private const float ToyR = R + 4.5f, ToyLight = 2.5f;
+        /// <summary>How long the toys' arcs blink red as they all go off flat, seconds.</summary>
+        private const double VanishS = 0.6;
+        private IReadOnlyList<string> _toysOn = [];
+        private IReadOnlyList<(string Item, float From, float To)> _toyArcs = [], _vanishing = [];
+        private double _vanish;
+        private readonly ToyRing _toyRing;
 
         public Row()
         {
@@ -109,7 +121,12 @@ public partial class EnergyBar : CanvasLayer
                 Size = new Vector2(Vitals.Dial, Vitals.Dial + Vitals.CircleGap),
             };
             AddChild(Spot);
+            _toyRing = new ToyRing { Row = this, MouseFilter = MouseFilterEnum.Ignore, Position = DialAt - new Vector2(ToyR + ToyLight, ToyR + ToyLight), Size = new Vector2(2 * (ToyR + ToyLight), 2 * (ToyR + ToyLight)) };
+            AddChild(_toyRing);
         }
+
+        /// <summary>Sends a toy's switching off.</summary>
+        public Action<string>? SwitchOff { get; set; }
 
         public EnergyRing Ring { get; } = new();
         public EnergyCount Count { get; } = new();
@@ -138,11 +155,24 @@ public partial class EnergyBar : CanvasLayer
             var arcs = Vitals.ChargeArcs(worn.Count);
             _arcs = new (float, float)?[_stores.Count];
             for (int i = 0; i < worn.Count; i++) _arcs[worn[i]] = arcs[i];
+            if (ToyArcs.WentFlat(_toysOn, read.Toys, read.Stores)) (_vanishing, _vanish) = (_toyArcs, VanishS);
+            (_toysOn, _toyArcs) = (read.Toys, ToyArcs.Of(read.Toys));
+            // Only while a toy is on does the ring take clicks, and then only on an arc (ToyRing._HasPoint).
+            _toyRing.MouseFilter = _toyArcs.Count > 0 ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore;
+        }
+
+        /// <summary>The toy whose arc is at <paramref name="at"/>, in the row's pixels; none off the outer ring or between arcs.</summary>
+        private string? ToyAt(Vector2 at)
+        {
+            var off = at - DialAt;
+            float r = off.Length();
+            return r < R + Light / 2 || r > ToyR + ToyLight + 2 ? null : ToyArcs.At(_toyArcs, MathF.Atan2(off.Y, off.X));
         }
 
         /// <summary>The tip of the store whose arc the pointer is nearest round the dial: what it is, what it holds of its full.</summary>
         public Tip? TipUnderPointer()
         {
+            if (ToyAt(GetLocalMousePosition()) is { } toy) return new Tip(T($"item.{toy}"), []);
             var at = Spot.GetLocalMousePosition() + Spot.Position - DialAt;
             float angle = MathF.Atan2(at.Y, at.X), best = float.MaxValue;
             int store = -1;
@@ -168,6 +198,7 @@ public partial class EnergyBar : CanvasLayer
             Count.Step(delta);
             Pulse.Step(delta);
             Blink.Step(delta);
+            _vanish = Math.Max(0, _vanish - delta);
             QueueRedraw();
             _bolt.QueueRedraw();
             _light.QueueRedraw();
@@ -197,6 +228,8 @@ public partial class EnergyBar : CanvasLayer
             }
             // No store worn: the ring's place, dark.
             if (!any) Arc(this, "darkGreen", 0, -MathF.PI / 2, 3 * MathF.PI / 2, 0.9f * Bright);
+            for (int i = 0; i < _toyArcs.Count; i++)
+                RingLight.Arc(this, LightStrip.Of("paleGreen", i), DialAt, ToyR, ToyLight, _toyArcs[i].From, _toyArcs[i].To, Colors.White with { A = 0.85f * Bright });
             DialNumber.Draw(this, Count.Groups, new Vector2(DialAt.X, Vitals.NumberY), Scale.X, (Low ? NumberLow : Number) with { A = PulseOf * Bright });
         }
 
@@ -230,6 +263,13 @@ public partial class EnergyBar : CanvasLayer
         private void DrawLight(CanvasItem on)
         {
             DrawArcsLight(on);
+            if (_vanish > 0)
+            {
+                // One blink: up and out, as the toys go off flat.
+                float blink = MathF.Sin(MathF.PI * (float)(1 - _vanish / VanishS));
+                for (int i = 0; i < _vanishing.Count; i++)
+                    RingLight.Arc(on, LightStrip.Of("red", i), DialAt, ToyR, ToyLight, _vanishing[i].From, _vanishing[i].To, Colors.White with { A = 0.9f * blink });
+            }
             var (lit, _) = Pulse.Look();
             if (Blink.Red > 0)
             {
@@ -311,6 +351,21 @@ public partial class EnergyBar : CanvasLayer
             float from = (top - BoltAt.Position.Y) / BoltAt.Size.Y, to = (bottom - BoltAt.Position.Y) / BoltAt.Size.Y;
             on.DrawTextureRectRegion(picture, new Rect2(BoltAt.Position.X, top, BoltAt.Size.X, bottom - top),
                 new Rect2(0, from * size.Y, size.X, (to - from) * size.Y), colour);
+        }
+
+        /// <summary>The toys' ring as the pointer meets it: a click on an arc switches that toy off; anywhere else falls through.</summary>
+        private sealed partial class ToyRing : Control
+        {
+            public Row? Row { get; set; }
+
+            public override bool _HasPoint(Vector2 point) => Row?.ToyAt(point + Position) != null;
+
+            public override void _GuiInput(InputEvent e)
+            {
+                if (e is not InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } click || Row is not { } row) return;
+                if (row.ToyAt(click.Position + Position) is { } toy) row.SwitchOff?.Invoke(toy);
+                AcceptEvent();
+            }
         }
 
         /// <summary>The bolt, over the ring: drawn every frame as it beats.</summary>

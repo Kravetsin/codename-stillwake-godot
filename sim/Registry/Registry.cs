@@ -12,7 +12,6 @@ using Stillwake.Sim.Hazards;
 using Stillwake.Sim.Items;
 using Stillwake.Sim.Knowledge;
 using Stillwake.Sim.Landing;
-using Stillwake.Sim.Lessons;
 using Stillwake.Sim.Liquids;
 using Stillwake.Sim.Logistics;
 using Stillwake.Sim.Pipes;
@@ -63,8 +62,6 @@ public sealed class Registry
     public FuelModule Fuel { get; }
     public LiquidsModule Liquids { get; }
     public PlacesModule Places { get; }
-    /// <summary>The drone's lessons learned by passing a machine (drone-lessons): new to format 71, run and saved last.</summary>
-    public LessonsModule Lessons { get; }
 
     /// <summary>The rules of the kind of surface this registry runs (0076): what the client draws and allows by.</summary>
     public Surfaces.Kind Rules => Grid.Rules;
@@ -86,7 +83,7 @@ public sealed class Registry
         Grid = new GridModule();
         Sky = new SkyModule(Knowledge);
         Rooms = new RoomsModule(Grid);
-        Items = new ItemsModule(Grid, Rooms, Knowledge, Knowledge, Players);
+        Items = new ItemsModule(Grid, Rooms, Knowledge, Knowledge);
         Power = new PowerModule(Grid, Rooms, Items, Items);
         Research = new ResearchModule(Grid, Items, Knowledge, Knowledge);
         Pipes = new PipesModule(Grid, Items, Items);
@@ -97,7 +94,7 @@ public sealed class Registry
         // Liquids: water in the cells, after building digs and builds, before what will read it; new to format 56.
         Liquids = new LiquidsModule(Grid);
         Atmosphere = new AtmosphereModule(Grid, Items, Items, Rooms, Pipes, Power);
-        Crew = new CrewModule(Atmosphere, Atmosphere, Grid, Grid, Items, Items, Players, Players, Sky);
+        Crew = new CrewModule(Atmosphere, Atmosphere, Grid, Items, Items, Players, Players, Sky);
         // Building reads where heroes are and the pipes only as its commands apply, never in a system, so it keeps its place in
         // the run order and the saves', before pipes and crew (0077: a wall does not finish on a hero; 2026-10-29-typed-ports).
         // Water made before Building, which reads what its cisterns hold; it still runs and saves last.
@@ -116,8 +113,7 @@ public sealed class Registry
         // (made above, before Building).
         // Vessels beside the ship (generated-vessels): new to format 57, run and saved last.
         Places = new PlacesModule(Grid, Grid, Items, Crew, Landing, Landing);
-        Lessons = new LessonsModule(Grid, Crew, Players, Knowledge, Knowledge);
-        Module[] surface = [Grid, Sky, Rooms, Items, Power, Research, Crafting, Building, Liquids, Pipes, Atmosphere, Crew, Hazards, Debris, Furnace, Logistics, Creatures, Landing, Trade, Water, Places, Fuel, Lessons];
+        Module[] surface = [Grid, Sky, Rooms, Items, Power, Research, Crafting, Building, Liquids, Pipes, Atmosphere, Crew, Hazards, Debris, Furnace, Logistics, Creatures, Landing, Trade, Water, Places, Fuel];
         All = new Set(this, ship == null ? [Players, Knowledge, .. surface] : surface);
     }
 

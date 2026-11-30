@@ -410,29 +410,29 @@ stale. Read an ADR only when a README, plan or this list points you to it. A new
 | [mild-surface](2026-11-18-mild-surface.md) | The first planet's surface is mild; its storms are the threat | accepted |  |
 | [moving-sun](2026-11-18-moving-sun.md) | The sun moves by the hour, and what is far stays behind | accepted |  |
 | [vessel-wrecks](2026-11-18-vessel-wrecks.md) | Vessel wrecks | accepted |  |
-| [drone-companion](2026-11-21-drone-companion.md) | Each hero pairs once with a shard of the alien core; the bag comes with it | accepted | drone-windows (in part) |
-| [drone-frame](2026-11-21-drone-frame.md) | Personal windows are the drone's holograms | accepted | drone-threads, drone-windows (in part) |
-| [drone-lessons](2026-11-21-drone-lessons.md) | The drone learns its forms from what its player does | accepted | drone-thoughts, form-vision (in part) |
-| [drone-meeting](2026-11-21-drone-meeting.md) | The drone's meeting is a vision, and the sim spares the hero meanwhile | accepted | drone-threads (in part) |
-| [drone-motion](2026-11-21-drone-motion.md) | The drone's motion and alarms: its own will, trailing its hero | accepted | drone-spring, drone-thoughts (in part) |
-| [drone-threads](2026-11-21-drone-threads.md) | The drone of threads: a coal core and sparks, no plates and no holograms | accepted | drone-windows, scan-form, drone-colour (in part) |
-| [drone-windows](2026-11-21-drone-windows.md) | The drone's windows open in four ember corners; before the pairing only the gear and the stations open | accepted | drone-colour (in part) |
-| [find-scan](2026-11-21-find-scan.md) | The drone scans each find over the hero's head | accepted | form-vision (in part) |
+| [drone-companion](2026-11-21-drone-companion.md) | Each hero pairs once with a shard of the alien core; the bag comes with it | accepted | drone-windows, inventor-toys (in part) |
+| [drone-frame](2026-11-21-drone-frame.md) | Personal windows are the drone's holograms | accepted | drone-threads, drone-windows, inventor-toys (in part) |
+| [drone-lessons](2026-11-21-drone-lessons.md) | The drone learns its forms from what its player does | accepted | drone-thoughts, form-vision, inventor-toys (in part) |
+| [drone-meeting](2026-11-21-drone-meeting.md) | The drone's meeting is a vision, and the sim spares the hero meanwhile | accepted | drone-threads, inventor-toys (in part) |
+| [drone-motion](2026-11-21-drone-motion.md) | The drone's motion and alarms: its own will, trailing its hero | accepted | drone-spring, drone-thoughts, inventor-toys (in part) |
+| [drone-threads](2026-11-21-drone-threads.md) | The drone of threads: a coal core and sparks, no plates and no holograms | accepted | drone-windows, scan-form, drone-colour, inventor-toys (in part) |
+| [drone-windows](2026-11-21-drone-windows.md) | The drone's windows open in four ember corners; before the pairing only the gear and the stations open | accepted | drone-colour, inventor-toys (in part) |
+| [find-scan](2026-11-21-find-scan.md) | The drone scans each find over the hero's head | accepted | form-vision, inventor-toys (in part) |
 | [game-title](2026-11-21-game-title.md) | The game is called Castoff | accepted |  |
 | [gear-roles](2026-11-21-gear-roles.md) | Helmets and suits each add their degrees; the heated and heat helmets | accepted |  |
-| [light-drone](2026-11-21-light-drone.md) | The light drone: the hero's companion in place of the helmet lamp and the scanner | accepted | drone-lessons, drone-threads, thread-icons, drone-spring (in part) |
+| [light-drone](2026-11-21-light-drone.md) | The light drone: the hero's companion in place of the helmet lamp and the scanner | accepted | drone-lessons, drone-threads, thread-icons, drone-spring, inventor-toys (in part) |
 | [own-knowledge](2026-11-21-own-knowledge.md) | Each player learns for themself; purchases are the crew's | accepted |  |
 | [scan-form](2026-11-21-scan-form.md) | The drone's scan form is a reticle, its marks the gauge's dots | accepted |  |
 | [tether-title](2026-11-21-tether-title.md) | The title is a hero on a tether against a sun | accepted |  |
-| [thread-icons](2026-11-21-thread-icons.md) | The wheels and the edge keys are single ember threads | accepted | drone-colour (in part) |
+| [thread-icons](2026-11-21-thread-icons.md) | The wheels and the edge keys are single ember threads | accepted | drone-colour, inventor-toys (in part) |
 | [title-name](2026-11-21-title-name.md) | The title's name turns to dust and back | accepted |  |
 | [breakers-look](2026-11-22-breakers-look.md) | Breakers are robots of painted pieces, a pack all of one kind | accepted |  |
 | [companion-fights](2026-11-22-companion-fights.md) | Breakers to mow down, and the weapon thrown on the drone's thread | accepted | breakers-look, fuel-drums (in part) |
 | [drone-colour](2026-11-22-drone-colour.md) | The drone burns in its player's colour; eight suit colours, none amber | accepted |  |
-| [drone-spring](2026-11-22-drone-spring.md) | The drone catches up on a spring and shines from open air | accepted |  |
-| [drone-thoughts](2026-11-22-drone-thoughts.md) | The drone shows what it senses and feels | accepted |  |
-| [drone-tow](2026-11-22-drone-tow.md) | In a long flight the drone plays the tug | accepted |  |
-| [form-vision](2026-11-22-form-vision.md) | A form learned is shown in a vision | accepted |  |
+| [drone-spring](2026-11-22-drone-spring.md) | The drone catches up on a spring and shines from open air | accepted | inventor-toys (in part) |
+| [drone-thoughts](2026-11-22-drone-thoughts.md) | The drone shows what it senses and feels | accepted | inventor-toys (in part) |
+| [drone-tow](2026-11-22-drone-tow.md) | In a long flight the drone plays the tug | accepted | inventor-toys (in part) |
+| [form-vision](2026-11-22-form-vision.md) | A form learned is shown in a vision | accepted | inventor-toys (in part) |
 | [no-see-through](2026-11-22-no-see-through.md) | The right button held fades nothing | accepted |  |
 | [ship-music](2026-11-22-ship-music.md) | The ship's music plays now and then | accepted |  |
 | [debris-bursts](2026-11-23-debris-bursts.md) | Bursts push debris, and hurt farther than they dig | accepted |  |
@@ -443,4 +443,5 @@ stale. Read an ADR only when a README, plan or this list points you to it. A new
 | [fuel-drums](2026-11-23-fuel-drums.md) | Fuel drums, and every burst hurts every body | accepted |  |
 | [nailer-auto](2026-11-23-nailer-auto.md) | The nailer fires a burst, and nails come ten at a time | accepted |  |
 | [wreck-guards](2026-11-25-wreck-guards.md) | Wreck guards | accepted |  |
-| [drone-abilities](2026-11-27-drone-abilities.md) | The drone's core is its stamina, and its wheel has two branches | accepted |  |
+| [drone-abilities](2026-11-27-drone-abilities.md) | The drone's core is its stamina, and its wheel has two branches | accepted | inventor-toys (in part) |
+| [inventor-toys](2026-11-30-inventor-toys.md) | The inventor's toys: a lamp drone, a scanner and a reel, switched on in the bag | accepted |  |

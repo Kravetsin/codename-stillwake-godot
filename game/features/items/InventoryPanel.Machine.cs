@@ -207,9 +207,8 @@ public partial class InventoryPanel
     }
 
     /// <summary>
-    /// The open machine's hologram, a frame on: its window's controls shown as the pens trace it. A station's own window, not the
-    /// drone's (drone-windows): no corners. A machine another feature shows (a queued station's) makes it go at once; shut, it
-    /// plays back where the window was.
+    /// The open machine's hologram, a frame on: its window's controls shown as the pens trace it. A machine another feature shows (a
+    /// queued station's) makes it go at once; shut, it plays back where the window was.
     /// </summary>
     private void Hologram(double delta)
     {
@@ -218,27 +217,6 @@ public partial class InventoryPanel
             _frame.Reveal(_holo.Step(delta, new MachineHolo.Target(open, _frame.GetGlobalRect(), _holoBox, _frame.Tone)));
         else if (Crate != null) _holo.Snap();
         else _holo.Step(delta, null);
-        BagFrame(delta);
-    }
-
-    /// <summary>
-    /// The paired bag in the drone's corners (drone-windows): its place handed to the frame while it shows, its glass and contents
-    /// coming in with the corners, out as they fly home. Unpaired, the wrist's bag is no drone window.
-    /// </summary>
-    private void BagFrame(double delta)
-    {
-        if (_inventory is not HoloWindow window)
-        {
-            _bagClock.Step(delta, false);
-            return;
-        }
-        // Laid out before it opens: a window not yet sized has no place for the corners.
-        var at = window.GetGlobalRect();
-        bool laid = at.Size is { X: > 0, Y: > 0 };
-        _bagClock.Step(delta, Shown && BagOpens && laid);
-        if (_shown.Visible != BagShown) _shown.Visible = BagShown;
-        window.Glass(_bagClock.Screen, _bagClock.Screen);
-        if (laid) _ui.Windows.Hand(_bagClock, (at.Position.X, at.Position.Y, at.Size.X, at.Size.Y), _bagClock);
     }
 
     /// <summary>
@@ -256,11 +234,10 @@ public partial class InventoryPanel
             (vx, vy) = ((hx - wx) * zoom / delta, (hy - wy) * zoom / delta);
         }
         _heroWas = hero;
-        bool pointed = Shown && HoloWindow.Holds(_root.GetViewport().GuiGetHoveredControl());
+        bool pointed = Shown && MachineFrame.Holds(_root.GetViewport().GuiGetHoveredControl());
         _sway.Step(delta, vx, vy, pointed || carrying);
         _ui.HoloSway = _sway.Offset;
-        var offset = new Vector2(_sway.Offset.X, _sway.Offset.Y);
-        _frame?.Sway(offset);
+        _frame?.Sway(new Vector2(_sway.Offset.X, _sway.Offset.Y));
     }
 
     /// <summary>
@@ -271,9 +248,8 @@ public partial class InventoryPanel
     {
         _motion.Step(Shown, seconds);
         float power = (float)_motion.Power;
-        // A projected bag has no screen to light: its hologram fades it.
-        (_inventory as WristScreen)?.Lit(power);
-        (_trash as WristScreen)?.Lit(power);
+        _inventory.Lit(power);
+        _trash.Lit(power);
         _body.Lit(power);
         _frame?.Lit(power);
     }

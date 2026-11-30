@@ -5,10 +5,6 @@ public static partial class Ru
     private static readonly Strings Crew = new()
     {
         ["crew.noHero"] = "Тебя нет на борту",
-        ["crew.noDrone"] = "У тебя нет спутника",
-        ["crew.noAbility"] = "Спутник так не умеет",
-        ["crew.noForm"] = "У спутника нет такого света",
-        ["crew.tired"] = "Ядру спутника не хватает заряда",
         ["look.title"] = "Твоя внешность",
         ["look.skin"] = "Кожа",
         ["look.hair"] = "Причёска",
@@ -29,8 +25,6 @@ public static partial class Ru
         ["crew.sameFood"] = "Уже съедено; снова — в последнюю минуту",
         ["crew.mealsFull"] = "Уже три блюда",
         ["crew.noMeals"] = "Нечего выблевать",
-        ["crew.hasDrone"] = "Твой спутник уже с тобой",
-        ["crew.noCore"] = "Здесь нет ядра",
         ["hud.purge"] = "Выблевать всю еду: удерживать",
         ["crew.hungry"] = "Голод",
         ["crew.hungryWhy"] = "Поешь что-нибудь",
@@ -105,7 +99,6 @@ public static partial class Ru
         ["use.openPlatform"] = "[{key:use}] Открыть платформу",
         ["use.closePlatform"] = "[{key:use}] Закрыть платформу",
         ["use.board"] = "[{key:use}] Сесть в капсулу",
-        ["use.touchCore"] = "[{key:use}] Коснуться",
         ["use.alight"] = "[{key:use}] Покинуть капсулу",
         ["use.board.treadWheel"] = "[{key:use}] Встать в колесо",
         ["use.alight.treadWheel"] = "[{key:walkLeft}/{key:walkRight}] Бежать · [{key:use}] Выйти",

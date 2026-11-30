@@ -17,8 +17,6 @@
 | `logic/VesselSigns.cs` | A derelict's signs inside, by its seed. |
 | `VesselSignsView.cs` | Draws them, the cable's sparks, the pipe's gas. |
 | `logic/Strata.cs` | Which depth band's stone a planet's cell is drawn in. |
-| `logic/CoreScorch.cs` | The scorch round the alien core's hole in the wreck's roof (drone-companion), a rule of drawing. |
-| `CoreScorchView.cs` | Draws it: soot over the plates, the ember line and sparks unlit. |
 | `logic/WreckMotion.cs` | What still moves on the wreck: wires, arcs and a thread of vapour, each while its tear shows (2026-10-31-the-scoop). |
 | `WreckMotionView.cs` | Steps `WreckMotion` and paints its wires, unlit, over the hull. |
 

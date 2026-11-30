@@ -1,7 +1,6 @@
 using Stillwake.Content;
 using Stillwake.Sim.Grid;
 using Stillwake.Sim.Knowledge;
-using Stillwake.Sim.Players;
 using Stillwake.Sim.Rooms;
 
 namespace Stillwake.Sim.Items;
@@ -27,6 +26,7 @@ public sealed record Spawn(string Item, int Count) : Command;
 /// <summary>
 /// The sender's hero runs electric item <c>Item</c>, one it carries (<c>On</c>), or stops what it runs: sent while
 /// its client's run differs from the sim's, as <c>Thrust</c> is. A run draws the item's <c>Draw</c> every tick (0055).
+/// For a toy (<see cref="Content.Toys"/>) it switches that toy on or off, whatever the hand runs (inventor-toys).
 /// </summary>
 public sealed record Run(string Item, bool On) : Command;
 
@@ -70,6 +70,8 @@ public interface IItemsQueries
     (int Charge, int Capacity) BeltCharge(int peer);
     bool CanDrain(int peer, int amount);
     string? Running(int peer);
+    /// <summary>The toys <paramref name="peer"/> has on (inventor-toys), in Content order; none for none.</summary>
+    IReadOnlyList<string> ToysOn(int peer);
     string? WeaponProblem(int peer, string weapon, bool running);
     int HeldFor(int id, string item);
     int RoomFor(int id, Stack stack);
@@ -110,6 +112,8 @@ public interface IItemsOps
     void Charge(int id, int slot, int amount);
     bool Drain(int peer, int amount);
     void StopRunning(int peer);
+    /// <summary>Switches off every toy <paramref name="peer"/> has on: crew's, as its hero passes out or leaves (inventor-toys).</summary>
+    void StopToys(int peer);
     void LeaveBody(int peer, int cell);
     void Kit(int peer);
     Stack? TakeFrom(int id, int slot, int count);
@@ -134,14 +138,13 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
 
     private readonly IKnowledgeQueries _knowledge;
     private readonly IKnowledgeOps _knowledgeOps;
-    private readonly IPlayersQueries _players;
 
     /// <summary>
     /// An inventory's own slots open now, before its equipment: what giving, taking and picking up use (2026-10-30-room-upgrades).
-    /// The hotbar alone till its player pairs with its drone (drone-companion), then the bag rows and what upgrades add; creative, all.
+    /// The bag rows and what upgrades add; creative, all.
     /// </summary>
     private int Own(int peer) =>
-        Creative(peer) || _players.HasDrone(peer) ? OpenOf(Content.Upgrades.Bag, Content.Inventory.Start, Content.Inventory.Slots, Creative(peer), id => _knowledge.Knows(peer, id)) : Content.Inventory.Hotbar;
+        OpenOf(Content.Upgrades.Bag, Content.Inventory.Start, Content.Inventory.Slots, Creative(peer), id => _knowledge.Knows(peer, id));
 
     /// <summary>
     /// The first <paramref name="start"/> slots of a kind and what upgrades <paramref name="known"/> add; with <paramref name="all"/> (a creative peer's) all
@@ -170,9 +173,8 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
 
     public override string Id => "items";
 
-    public ItemsModule(IGridQueries grid, IRoomsQueries rooms, IKnowledgeQueries knowledge, IKnowledgeOps knowledgeOps, IPlayersQueries players)
+    public ItemsModule(IGridQueries grid, IRoomsQueries rooms, IKnowledgeQueries knowledge, IKnowledgeOps knowledgeOps)
     {
-        _players = players;
         _grid = grid;
         _rooms = rooms;
         _knowledge = knowledge;
@@ -215,7 +217,8 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
     /// <summary>
     /// Every run draws its item's <c>Draw</c> from its peer's belt for this tick, in peer order, boosted by the module fitted
     /// into the stack it runs (<see cref="ToolStack"/>, 0098); one whose belt cannot pay the tick, or whose item its hand no
-    /// longer holds (tool-in-hand), stops (0055).
+    /// longer holds (tool-in-hand), stops (0055). Then the toys (inventor-toys): one no longer in its peer's own slots goes off, and each
+    /// peer's toys pay their summed <c>Draw</c> through one <see cref="Drain"/>, all going off when the belt cannot pay it.
     /// </summary>
     private void Runs()
     {
@@ -226,6 +229,25 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
             if (ToolStack(r.Peer, r.Item) is { } stack && Drain(r.Peer, DrawOf(stack))) i++;
             else running.RemoveAt(i);
         }
+        var toys = State.Toys;
+        toys.RemoveAll(t => !Carries(t.Peer, t.Item));
+        for (int from = 0; from < toys.Count;)
+        {
+            int peer = toys[from].Peer, to = from, draw = 0;
+            for (; to < toys.Count && toys[to].Peer == peer; to++) draw += Content.Items.Get(toys[to].Item).Draw ?? 0;
+            if (Drain(peer, draw)) from = to;
+            else toys.RemoveRange(from, to - from);
+        }
+    }
+
+    /// <summary>Whether <paramref name="peer"/> holds <paramref name="item"/> in its own open slots: the hotbar and the bag rows open to it.</summary>
+    private bool Carries(int peer, string item)
+    {
+        var slots = Inventory(peer);
+        int own = Own(peer);
+        for (int i = 0; i < own; i++)
+            if (slots[i]?.Item == item) return true;
+        return false;
     }
 
     protected override ItemsState Init(Layout layout) => new();
@@ -233,8 +255,11 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
     /// <summary>A new surface keeps who is in creative mode on the one it was opened from: a dev setting of each peer, kept per surface.</summary>
     protected override void Inherit(Module from) => State.Creative = [.. ((ItemsModule)from).State.Creative];
 
-    /// <summary>What a peer takes from surface to surface (0076): its slots, equipment and belt with their charge, the electric item it runs and its hand.</summary>
-    private sealed record Carried(Stack?[]? Slots, string? Running, int Hand);
+    /// <summary>
+    /// What a peer takes from surface to surface (0076): its slots, equipment and belt with their charge, the electric item it runs, its
+    /// hand and the toys it has on.
+    /// </summary>
+    private sealed record Carried(Stack?[]? Slots, string? Running, int Hand, IReadOnlyList<string> Toys);
 
     /// <summary><paramref name="peer"/>'s inventory, its run and its hand, gone from this surface; null when it has none of them here.</summary>
     public object? Depart(int peer)
@@ -244,17 +269,19 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
         if (at >= 0) State.Inventories.RemoveAt(at);
         string? running = Running(peer);
         int hand = Wielding(peer);
+        var toys = ToysOn(peer);
         StopRunning(peer);
+        StopToys(peer);
         SetHand(peer, 0);
-        return slots == null && running == null && hand == 0 ? null : new Carried(slots, running, hand);
+        return slots == null && running == null && hand == 0 && toys.Count == 0 ? null : new Carried(slots, running, hand, toys);
     }
 
-    /// <summary>Takes what <paramref name="peer"/> carried as it left: the tool it ran runs on here, its belt paying from this tick.</summary>
+    /// <summary>Takes what <paramref name="peer"/> carried as it left: the tool it ran runs on here and its toys stay on, its belt paying from this tick.</summary>
     public void Arrive(int peer, object? carried, int? cell)
     {
         if (carried is not Carried c) return;
         // A seat's inventory is on one surface only: one here already is our bug.
-        if (State.Inventories.Exists(h => h.Id == peer) || Running(peer) != null)
+        if (State.Inventories.Exists(h => h.Id == peer) || Running(peer) != null || ToysOn(peer).Count > 0)
             throw new InvalidOperationException($"items: peer {peer} arrives where its inventory is already");
         if (c.Slots != null) Stacks.SetInventory(State, peer, c.Slots);
         SetHand(peer, c.Hand);
@@ -263,6 +290,7 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
             int at = State.Running.FindIndex(r => r.Peer > peer);
             State.Running.Insert(at < 0 ? State.Running.Count : at, new Runner { Peer = peer, Item = item });
         }
+        foreach (string toy in c.Toys) SwitchOn(peer, toy);
     }
 
     // Queries.
@@ -658,9 +686,9 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
     }
 
     /// <summary>
-    /// Takes <paramref name="amount"/> power-ticks from the first battery on <paramref name="peer"/>'s belt,
-    /// in slot order, that holds at least that much, and whether one did: a running electric tool's <c>Draw</c> for
-    /// a tick (0055). One battery pays it whole, so the belt drains left to right. Nothing is taken from
+    /// Takes <paramref name="amount"/> thousandths of a power-tick (stored charge, <c>Content.Charge.Scale</c>) from the first battery
+    /// on <paramref name="peer"/>'s belt, in slot order, that holds at least that much, and whether one did: a running electric tool's
+    /// <c>Draw</c> for a tick (0055), its toys'. One battery pays it whole, so the belt drains left to right. Nothing is taken from
     /// a creative peer.
     /// </summary>
     public bool Drain(int peer, int amount)
@@ -668,16 +696,24 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
         if (Payer(peer, amount) is not int slot) return Creative(peer);
         if (Creative(peer)) return true;
         var drained = Inventory(peer).ToArray();
-        drained[slot] = drained[slot]! with { Charge = drained[slot]!.Charge - amount * Content.Charge.Scale };
+        drained[slot] = drained[slot]! with { Charge = drained[slot]!.Charge - amount };
         Stacks.SetInventory(State, peer, drained);
         return true;
     }
 
-    /// <summary>Whether <see cref="Drain"/> would take <paramref name="amount"/> power-ticks from <paramref name="peer"/>'s belt now: always for a creative peer.</summary>
+    /// <summary>Whether <see cref="Drain"/> would take <paramref name="amount"/> thousandths of a power-tick from <paramref name="peer"/>'s belt now: always for a creative peer.</summary>
     public bool CanDrain(int peer, int amount) => Creative(peer) || Payer(peer, amount) != null;
 
     /// <summary>The electric item <paramref name="peer"/>'s hero runs, drawing from its belt every tick (0055); none while it runs none.</summary>
     public string? Running(int peer) => State.Running.Find(r => r.Peer == peer)?.Item;
+
+    public IReadOnlyList<string> ToysOn(int peer)
+    {
+        var on = new List<string>();
+        foreach (var t in State.Toys)
+            if (t.Peer == peer) on.Add(t.Item);
+        return on;
+    }
 
     /// <summary>
     /// Why <paramref name="peer"/>'s hit with <paramref name="weapon"/> would be refused, the same for whatever it hits (0054):
@@ -695,6 +731,21 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
 
     /// <summary>Stops whatever <paramref name="peer"/>'s hero runs: crew's, as the hero passes out or leaves. Nothing while it runs nothing.</summary>
     public void StopRunning(int peer) => State.Running.RemoveAll(r => r.Peer == peer);
+
+    public void StopToys(int peer) => State.Toys.RemoveAll(t => t.Peer == peer);
+
+    /// <summary><paramref name="peer"/>'s <paramref name="toy"/> on, in its place: peer order, then Content order; nothing for one on already.</summary>
+    private void SwitchOn(int peer, string toy)
+    {
+        int rank = Content.Toys.IndexOf(toy), at = 0;
+        for (; at < State.Toys.Count; at++)
+        {
+            var t = State.Toys[at];
+            if (t.Peer == peer && t.Item == toy) return;
+            if (t.Peer > peer || t.Peer == peer && Content.Toys.IndexOf(t.Item) > rank) break;
+        }
+        State.Toys.Insert(at, new Runner { Peer = peer, Item = toy });
+    }
 
     /// <summary>
     /// What a hero comes aboard with (0107), given the first time <paramref name="peer"/> has a hero: <see cref="Content.Inventory.Kit"/>
@@ -729,13 +780,13 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
         foreach (var s in left) FloorRules.LayDown(State, s, cell, 0, _grid.Width, FloorStack.Nobody, body);
     }
 
-    /// <summary>The first belt slot of <paramref name="peer"/>'s, in slot order, whose battery holds at least <paramref name="amount"/> power-ticks; none for none.</summary>
+    /// <summary>The first belt slot of <paramref name="peer"/>'s, in slot order, whose battery holds at least <paramref name="amount"/> thousandths of a power-tick; none for none.</summary>
     private int? Payer(int peer, int amount)
     {
         if (amount < 0) throw new ArgumentException($"items.drain: {amount} is no charge");
         var slots = Inventory(peer);
         foreach (int slot in Belt)
-            if (slots[slot] is { } s && Content.Items.Get(s.Item).Capacity != null && s.Charge >= amount * Content.Charge.Scale) return slot;
+            if (slots[slot] is { } s && Content.Items.Get(s.Item).Capacity != null && s.Charge >= amount) return slot;
         return null;
     }
 
@@ -744,19 +795,34 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
     /// <summary>
     /// <c>items.notElectric</c> for an item with no <c>Draw</c>; turning on, <c>items.notHeld</c> when the sender's
     /// hand holds none (tool-in-hand), and <c>items.flat</c> when its belt cannot pay a tick of the draw, its module's boost in it (never in
-    /// creative mode).
+    /// creative mode). A toy turning on (inventor-toys): <c>items.notCarried</c> when the sender's own open slots hold none, and
+    /// <c>items.flat</c> when its belt cannot pay one tick of the tool it runs, every toy it has on and this one, all from one battery.
     /// </summary>
     private string? RunProblem(Run c)
     {
-        if (Content.Items.Get(c.Item).Draw == null) return "items.notElectric";
+        if (Content.Items.Get(c.Item).Draw is not int draw) return "items.notElectric";
         if (!c.On) return null;
+        if (Content.Toys.Is(c.Item))
+        {
+            if (!Carries(c.From, c.Item)) return "items.notCarried";
+            int all = (Running(c.From) is { } tool && ToolStack(c.From, tool) is { } held ? DrawOf(held) : 0) + draw;
+            foreach (string on in ToysOn(c.From))
+                if (on != c.Item) all += Content.Items.Get(on).Draw ?? 0;
+            return CanDrain(c.From, all) ? null : "items.flat";
+        }
         if (ToolStack(c.From, c.Item) is not { } stack) return "items.notHeld";
         return CanDrain(c.From, DrawOf(stack)) ? null : "items.flat";
     }
 
-    /// <summary>A hero runs one thing: on replaces what it ran, off stops whatever it runs.</summary>
+    /// <summary>A hero runs one thing: on replaces what it ran, off stops whatever it runs. A toy switches alone, the run untouched.</summary>
     private void ApplyRun(Run c)
     {
+        if (Content.Toys.Is(c.Item))
+        {
+            if (c.On) SwitchOn(c.From, c.Item);
+            else State.Toys.RemoveAll(t => t.Peer == c.From && t.Item == c.Item);
+            return;
+        }
         StopRunning(c.From);
         if (!c.On) return;
         int at = State.Running.FindIndex(r => r.Peer > c.From);

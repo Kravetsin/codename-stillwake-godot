@@ -119,7 +119,7 @@ Game words → code. One line a term: Russian / English → identifiers → modu
 - сектор удара / aim sector **≠** → `Sector`, `Sectors` (up, straight, down, under) in gc/`SwingMotions.cs` → Crew
 - метка, пинг / ping → `Ping`, `PingSeen`, `PingView`, `MarkerIcon.Ping` (f/crew), a tap of H (crew-pings) → Crew
 - жест, эмоция, круговое меню / gesture, emote, wheel **≠** → `Gesture` (`Point`, `Wave`, `Yes`, `No`), `GestureMotions` (gc), `Gestures`, `GesturePlay`, `Wheel<T>`, `WheelView` (f/crew), bind `Gesture` (H), sent as `Handwork` (gestures-for-words) → Crew
-- режим дрона, сканер / drone mode, scanner → `DroneMode` (`Lamp`, `Scan`), `DroneModes`, the same `Wheel<T>` (f/crew), bind `Drone` (F), sent as `Seen.Drone`; the scanner opened by node `scanner` (c/`LightDrone.ScannerMode`, light-drone) → Crew, Research
+- сканер / scanner → f/scanner `Scan`, `ScanDots`, `ScannerView`, `HeroView.Scanning`; nothing turns it on until the scanner toy (inventor-toys) → UI
 - кисть руки, перчатка / hand, glove → `Rig.Wrist`, `hero_hand_glove`, `hero_hand_skin`, `HeroLooks.OutfitGloved`, frames in `GestureMotions` (hand-at-wrist) → Crew
 - бур / drill → item `drill`, `c/Weapons.cs`, f/crew `DrillPace`, `Motor` → Crew
 - трос / tether → f/crew `Tether` → Crew; подтягивание по тросу / haul → `Hero.Haul`, `Hero.Wraps` (tether-haul)
@@ -129,14 +129,8 @@ Game words → code. One line a term: Russian / English → identifiers → modu
 - роба, одежда без скафандра, тёплая одежда / outfit, clothes → `Look.Outfit`, `HeroLooks.Outfits` (0–3 robes, 4–14 clothes), pictures `hero_outfit_<n>_<part>` and `_skin` under them, painted raw (outfits-painted, clothes-painted) → Crew
 - скин, внешний вид (вкладка) / skin, Appearance (tab) → `Skin`, `Skins` (kinds `head`, `suit`, `cape`, `effect`; sets such as `brassHelmet` + `brassSuit`), `Dressed`, `Suits.DressedAs`, `AppearanceView`, `SkinSlot` (f/crew), `GearTabs` (f/items); кукла (снаряжения) / doll → `HeroDoll` (f/crew), `DollLayout`, `DollSpot`, `DollLeads` (game/shared); `ChooseSkins`, `SkinsOf`, `PeerSkins`; `Owned` (game/platform) → Players, Crew; эффект оружия, «Пламя», «Разлом» / weapon effect, Fire, Rift → `BladeFx`, `FireFx`, `RiftFx` (f/crew), `SkinEffects` (gc)
 - плащ / cape → `cape` (`Content.Cape`, slot `cape`, `Guard`, `Warmth`), `Hero.Spared`, `ICrewOps.Blow`; `Figure.CapeWorn`, `Cape`, `CapeView` (f/crew); skins `tarpCape`, `blanketCape`, `woolCape` → Crew, Items
-- световой дрон, спутник, связать дрона / light drone, Companion, pair → item `lightDrone` («Спутник»), f/crew `LightDrone`, `DroneSwarm` (drone-threads); E on the core sends `PairDrone(Core)` (`PairProblem`; `CoreLost` pairs all), `Drones`, `HasDrone`, `Pair` (Players): the bag rows open once paired (drone-companion) → Crew, Players, Items
-- цвет спутника, соли; буксир спутника / drone colour, salts; the tug → `Salts` (game/shared), `Suits.All` (drone-colour); `DroneTow`, `DroneIntent.Free` (f/crew, drone-tow) → Crew
-- ядро, инопланетное ядро / alien core → `Wreck.CorePath`, `Hero.CoreTouch`, f/crew `CoreGlow`, f/grid `CoreScorch`, `CoreScorchView` (drone-companion) → Crew, Grid
-- встреча, видение / the meeting, vision → `Hero.Meets`, `Crew.MeetingTicks`, `Spared`; f/crew `Meeting`, `MeetingView`, `HeroView.Meeting`, `CutsceneView` (drone-meeting) → Crew
-- проекция дрона, голограмма / drone projection, hologram window → `HoloWindow`, `HoloPen`, `HoloSway` (game/shared), `DroneFrame` (its ember corners: `DroneWindows`, `CornerClock`, drone-windows), `DroneFlurry`, `SheetHoloLook`, `PlanPoint` (f/crew), sent as `Seen.Projects` (drone-frame) → Crew, Items
-- формы дрона, урок, научился / the drone's forms, lesson, learned → c/`Lessons.cs` (`Lesson`, `Deed`, `Near`), sim/Lessons (`Teacher`), `Knowledge.Did` (drone-lessons); фонарь `droneLamp`, скан `scanner` (прицел, scan-form), тревоги `droneAlarms` → Lessons, Knowledge
-- мысли, настроения спутника / the drone's thoughts, moods → f/crew `DroneThoughts`, `DroneThought`, c/`Lessons.Wonder` (drone-thoughts) → Crew, Lessons
-- видение формы / form vision → sends `Envision` (`Crew.VisionTicks`, `Hero.Meets`); f/crew `FormVision`, `FormVisionView`, `HeroView.Vision`, `FormsOpen`; f/research `LessonStage.Vision` (form-vision) → Crew, Research
+- соли / salts → `Salts` (game/shared), `Suits.All` (drone-colour) → Crew
+- голограмма / hologram window → `HoloPen`, `HoloSway` (game/shared), `MachineFrame` (a machine's window) → Items
 - скан находки, изучения / find scan, the research key → f/research `FindScan`, `FindScanView` (find-scan), `TabletKey` → Research
 - значки нитями / thread icons → game/shared `ThreadIcon`, `IconInk` (thread-icons) → UI
 - смерть, тело / death, body → `Bodies`, `BodyView` (0061) → Crew, Items
@@ -179,7 +173,7 @@ Game words → code. One line a term: Russian / English → identifiers → modu
 - сентри / sentry → `Creatures.Sentry` = `"sentry"`: a `Clinger` on a wreck, `Guard`, `Return`, `CutTether`, `Pounce`; dev `--sentry` (`=fight`: a line sawn, struck, its wreck broken; `=crawl`) → Creatures
 - разборщик, болванчик, стая, гнездо / breaker, pack, nest → `Creatures.Breaker` = `"breaker"` (`Flyer`, `Swarm`, `Pounce`), c/`Nest`, `Nests.cs`, f/creatures `WorkingNests`, `BreakerBodies` (companion-fights, breakers-look) → Creatures
 - клубок / knot (a breaker's kind) → `KnotMoves`, `CreatureArt.BreakerKnot`, `CreatureLooks.Breakers` (breakers-look) → Creatures
-- бросок оружия, умение спутника / throw, the companion's ability → c/`Abilities` (`Throw`, `ThrowOf`), f/crew `WeaponThrow`, `ThrownDrawing` (the catch), sent as `Handwork.Throw`, `Haul` (companion-fights) → Crew
+- бросок оружия / throw → c/`Abilities` (`Throw`, `ThrowOf`), f/crew `WeaponThrow`, `ThrownDrawing` (the catch), sent as `Handwork.Throw`, `Haul` (companion-fights); nothing starts one until the toys (inventor-toys) → Crew
 - страж шпиля / spire guard → `Creatures.Warden` = `"warden"`: a `Walker` at a `Post`, `Ward`, `Pounce`; dev `--ground=spire-guards`
 - истукан / Istukan → the warden's look: `CreatureLooks.Istukans`, f/creatures `IstukanBodies`, `IstukanArt`, `IstukanMotion`; sounds `Sound.Istukans`
 - клещ / tick → the sentry's look (its pick page's «Клещ»): `CreatureLooks.Ticks`, f/creatures `TickBodies`, `TickArt`, `TickMotion`; sounds `Sound.Ticks`

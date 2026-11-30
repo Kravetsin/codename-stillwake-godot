@@ -14,7 +14,7 @@
 Pieces drifting by in zones and the mafia's deliveries; caught by hand or net, towed, wrecks broken; kinds found (0009, 0034, 0041, 0052, 0054, 0056, 0060, 0066, debris-host-physics).
 
 - **Depends on:** `Grid` (size, `Version`, the log, the hull, machines), `Crew` (heroes;
-  `Loot` of what one breaks), `Knowledge` (deliveries, `Did`), `Rooms` (what is space), `Items` (`GiveOrDrop`,
+  `Loot` of what one breaks), `Knowledge` (deliveries), `Rooms` (what is space), `Items` (`GiveOrDrop`,
   `GiveWhatFits`, `DropAt`), `Sky` (the stretch running). Runs after `Hazards`, before `Furnace`. Creatures reads it
   (`Breaks`) and changes it (`Unreel`, `Hit`, `TakeBursting`).
 - **State** (`DebrisState`, saved): `Pieces` in id order, each `{ Id, Zone, Item, X, Y, Speed, Start, End, Damage,

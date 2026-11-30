@@ -35,7 +35,6 @@ public static partial class Ru
         ["bind.zoomIn"] = "Приблизить",
         ["bind.zoomOut"] = "Отдалить",
         ["bind.gesture"] = "Жесты; нажать — указать и отметить",
-        ["bind.drone"] = "Режим спутника",
         ["key.space"] = "Пробел",
         ["key.tab"] = "Tab",
         ["key.capslock"] = "Caps Lock",

@@ -53,7 +53,7 @@ public sealed partial class CreaturesModule
         if (Content.Shots.GunOf(tool) is not { } gun || _held.ToolStack(peer, gun.Item) == null) return "creatures.noGun";
         if (!ShotFlight.OnGrid(x, y, _grid.Width, _grid.Height)) return "creatures.blocked";
         if (AmmoOf(peer, gun) == null) return "items.notEnough";
-        return gun.Energy > 0 && !_held.CanDrain(peer, gun.Energy) ? "items.flat" : null;
+        return gun.Energy > 0 && !_held.CanDrain(peer, gun.Energy * Content.Charge.Scale) ? "items.flat" : null;
     }
 
     /// <summary>
@@ -72,7 +72,7 @@ public sealed partial class CreaturesModule
         var gun = Content.Shots.GunOf(c.Tool)!;
         var ammo = AmmoOf(c.From, gun)!;
         _items.Take(c.From, [(ammo.Id, 1)]);
-        if (gun.Energy > 0 && !_items.Drain(c.From, gun.Energy)) throw new InvalidOperationException("creatures.fire: the belt could not pay what it could");
+        if (gun.Energy > 0 && !_items.Drain(c.From, gun.Energy * Content.Charge.Scale)) throw new InvalidOperationException("creatures.fire: the belt could not pay what it could");
         var f = ShotFlight.Launch(gun, c.X, c.Y, c.Heading);
         State.Fired += 1;
         State.Shots.Add(new Shot

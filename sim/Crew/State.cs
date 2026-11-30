@@ -41,8 +41,6 @@ public sealed class Hero
     /// </summary>
     [JsonInclude] public bool SuitOn { get; internal set; }
 
-    /// <summary>The form its drone shines in, the lamp's or the scanner's, drawing on its core a tick (drone-abilities); none: neither.</summary>
-    [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Shining { get; internal set; }
     /// <summary>How many hurts it has taken, each a blow, a shock, poison or a burn (2026-11-08-hurts-are-shown): the client shows each new one.</summary>
     [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Hurts { get; internal set; }
     /// <summary>How many times it has purged its meals (food-tuning): the client shows each new one.</summary>
@@ -60,11 +58,6 @@ public sealed class Hero
     /// keeps its own and a hero carries this across (food-and-the-body).
     /// </summary>
     [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int CanisterIn { get; internal set; }
-    /// <summary>
-    /// Ticks left of its drone's meeting (drone-meeting), 0 with none: meanwhile nothing drains or harms it (<c>Crew.MeetingTicks</c>).
-    /// Ticks left, as <see cref="CanisterIn"/>, so it carries across surfaces.
-    /// </summary>
-    [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Meets { get; internal set; }
     /// <summary>
     /// Thousandths of a unit its breaths have cost short of a whole one, 0 to 999, kept for the next (food-and-the-body): a calm
     /// breath costs a share of a unit, paid whole as the shares add up.
@@ -126,8 +119,6 @@ public sealed class CrewState
     [JsonInclude] internal int? Pod { get; set; }
     /// <summary>Ticks run: breaths come every <c>Crew.BreathEvery</c> of them.</summary>
     [JsonInclude] internal int Clock { get; set; }
-    /// <summary>Whether the map's alien core broke loose with the floor under it, and is gone for good (drone-companion).</summary>
-    [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] internal bool CoreLost { get; set; }
     /// <summary>Every hero, in id order.</summary>
     [JsonInclude] internal List<Hero> Heroes { get; set; } = [];
 }

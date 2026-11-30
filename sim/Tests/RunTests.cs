@@ -14,10 +14,9 @@ namespace Stillwake.Sim.Tests;
 public class RunTests
 {
     private const string Drill = "drill";
-    private const int S = Charge.Scale;
     private static readonly int Draw = Content.Items.Get(Drill).Draw!.Value;
     /// <summary>A tick of the drill's draw, stored.</summary>
-    private static readonly int Tick = Draw * S;
+    private static readonly int Tick = Draw;
     private static readonly int Full = Charge.Battery;
     private static readonly int Belt = Inventory.Slots + 2;
 

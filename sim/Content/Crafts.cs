@@ -55,6 +55,11 @@ public static class Crafts
         new("sledgehammer", [("plate", 4), ("tube", 1), ("planks", 1)], Ticks: 120),
         // The drill's fallback underground (the-pickaxe): two plates for its spike, cut from a rib, and a tube for its haft, all of the first wrecks.
         new("pickaxe", [("plate", 2), ("tube", 1)], Ticks: 90),
+        // The inventor's toys at the workbench (inventor-toys), of the first parts and a salvaged circuit; provisional. The lamp drone
+        // hovers on a rotor round its coil's light; the scanner reads through its circuits; the reel winds its thread on a geared tube.
+        new(Toys.Lamp, [("rotor", 1), ("plate", 1), ("coil", 1), ("circuit", 1)], Ticks: 120),
+        new(Toys.Scanner, [("coil", 1), ("circuit", 2), ("wire", 4)], Ticks: 120),
+        new(Toys.Reel, [("gear", 2), ("tube", 1), ("wire", 6)], Ticks: 90),
         // Electronics, at the circuit assembler: of silicon and wire, and with glass, a solar cell.
         new("circuit", [("silicon", 1), ("wire", 3)], Ticks: 120),
         new("solarCell", [("silicon", 1), ("glass", 2), ("wire", 2)], Ticks: 150),

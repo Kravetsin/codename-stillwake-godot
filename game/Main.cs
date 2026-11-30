@@ -296,7 +296,7 @@ public partial class Main : Node2D, ITogether
         if (!Has("--perf") && !Has("--gallery"))
         {
             var script = DevScript();
-            AddChild(_hero = new HeroView(_hands.Ui, _hands.Mouse, script) { Look = () => _look, Skins = () => _owned.Sendable(_skins), FormHeld = form => _tablet?.Scan.Holds(form) == true });
+            AddChild(_hero = new HeroView(_hands.Ui, _hands.Mouse, script) { Look = () => _look, Skins = () => _owned.Sendable(_skins) });
             PlaceHero(_hero);
             AddChild(_items = new ItemsView(_hands.Ui));
             // The equipment's screen turns to the skins (hero-skins): picked, they are kept and sent.
@@ -335,12 +335,13 @@ public partial class Main : Node2D, ITogether
                 () => (_session as Session)?.Progress ?? 0, () => _camera.OwnZoom));
             // The vitals at the bottom-left (hud-vitals): six dials over the suit's long air bar, the belt's charge the first, whatever is held. Before the
             // suit's gauge, so the red edges cover it as they cover the rest of the HUD.
-            var energy = new EnergyBar(() => _session is Session s ? EnergyRead.Of(_m.Items.Inventory(s.Client.Id), _m.Items.BeltCharge(s.Client.Id), p => _m.Items.SlotOpen(s.Client.Id, p), _m.Items.Running(s.Client.Id)) : null, _hands.Ui);
+            var energy = new EnergyBar(() => _session is Session s ? EnergyRead.Of(_m.Items.Inventory(s.Client.Id), _m.Items.BeltCharge(s.Client.Id), p => _m.Items.SlotOpen(s.Client.Id, p), _m.Items.Running(s.Client.Id), _m.Items.ToysOn(s.Client.Id)) : null, _hands.Ui,
+                toy => _session?.Client.Send(new Sim.Items.Run(toy, false)));
             AddChild(energy);
             // A canister's cooldown, on the suit gauge's ring and the canister's slots (canister-mark).
             int CanisterIn() => _session is Session s ? _m.Crew.HeroOf(s.Client.Id)?.CanisterIn ?? 0 : 0;
             _items.Panel.CanisterIn = CanisterIn;
-            _items.Panel.Paired = _hands.Ui.Paired = () => _session is not Session s || _m.Players.HasDrone(s.Client.Id);            // Its own layer, above the world: read from whatever registry the session runs now.
+            // Its own layer, above the world: read from whatever registry the session runs now.
             var gauge = new SuitGauge(() => _session is Session s ? Danger.Read(_m.Crew, _m.Atmosphere, s.Client.Id) : (1, 1, SuitDanger.None, true),
                 CanisterIn, () => _session is Session s ? _m.Crew.PartsOf(s.Client.Id) : [], _hands.Ui);
             AddChild(gauge);
@@ -367,9 +368,7 @@ public partial class Main : Node2D, ITogether
             AddChild(new HurtView(() => _session is Session s && _m.Crew.HeroOf(s.Client.Id) is { } hurt ? (hurt.Hurts, hurt.Hurt) : null, gauge));
             // The last breath out of air or past a death of the body (body-temperature), whichever ends first.
             AddChild(new TunnelView(() => _session is Session s && _m.Crew.HeroOf(s.Client.Id) is { } me
-                ? (Tunnel.Sooner(me.Gasp, _hero?.BodyGasp ?? 0), me.Out) : null, () => _hero?.Shown, () => _hero?.Dizzy ?? 0));
-            // A cutscene's grade over it all, the HUD hidden meanwhile: the drone's meeting (drone-meeting).
-            AddChild(new CutsceneView(() => _hero?.Cutscene ?? (0, 1)));
+                ? (Tunnel.Sooner(me.Gasp, _hero?.BodyGasp ?? 0), me.Out) : null, () => _hero?.Shown));
             // Home and friends off the screen, pointed at from its edge, clear of the HUD's panels.
             var (panel, fabricator, building) = (_items.Panel, _fabricator, _hands.Menu);
             IEnumerable<Rect2> Hud()
@@ -446,8 +445,6 @@ public partial class Main : Node2D, ITogether
             tech.Close();
             handbook.Close();
         });
-        // The drone's sparks framing the open drone window, under the edge's keys (drone-frame).
-        AddChild(new DroneFrame(_hands.Ui));
         // The tablet's top edge along the foot: every tablet rises from it, and its keys float over the one that is up, only those that can be used now.
         Func<bool> inWorld = () => _session != null && _hero != null;
         var edge = _edge = new TabletEdge(_hands.Ui, inWorld);
@@ -457,17 +454,10 @@ public partial class Main : Node2D, ITogether
         edge.Put(tech.MarketCap, "research.marketKey", () => tech.MarketCapShows);
         edge.Put(handbook.Cap, "handbook.key");
         edge.Readout(new CreditHolo(() => tech.Credits), "research.creditsTip", () => tech.MarketCapShows);
-        // The drone projects these: its corners frame them (drone-windows).
-        foreach (var tablet in (Tablet[])[_hands.Menu.Tablet, handbook.Tablet, tech.Tablet])
-        {
-            tablet.Corners = _hands.Ui.Windows;
-            edge.Follow(tablet);
-        }
+        foreach (var tablet in (Tablet[])[_hands.Menu.Tablet, handbook.Tablet, tech.Tablet]) edge.Follow(tablet);
         AddChild(edge);
         AddChild(new FindScanView(tech.Scan, inWorld, () => edge.Art, () => tech.Cap.IsVisibleInTree() ? tech.Cap.GetGlobalRect() : null,
-            () => _hero?.Shown?.Head, () => _hero?.DroneScan, () => _hands.Ui.Slot, at => { if (_hero != null) _hero.DroneStare = at; },
-            form => _session is Session s ? FindScanView.TeacherOf(_m, s.Client.Id, form, _debris.LastBroken) : null, at => { if (_hero != null) _hero.DroneVisit = at; },
-            show => { if (_hero != null) _hero.DroneVision = show; }, form => _hero?.VisionSeconds(form) ?? 0));
+            () => _hero?.Shown?.Head, () => _hands.Ui.Slot));
         var suits = new SuitColours(SuitsWorn, colour => _session?.Client.Send(new Sim.Crew.PickColour(colour)));
         var lookEditor = _lookEditor = new Features.Crew.LookEditor(() => Suits.Of(_m.Players, (_session as Session)?.Client.Id ?? 0), look =>
         {
@@ -758,8 +748,7 @@ public partial class Main : Node2D, ITogether
         _frameLog?.Mark("debris");
         _scanner.Frame(_hero?.Scanning == true && _hero.Pointer() is { } pointer
             ? Features.Scanner.Scan.Of(_m.Debris.Pieces, pointer, true, session.Drift) ?? Features.Scanner.Scan.OfPile(_m.Grid, _m.Building.Cracks, pointer) : null,
-            _hero?.DroneScan, delta * 1000);
-        _hero?.DroneGauge(_scanner.Reads, _scanner.Away);
+            null, delta * 1000);
         // After the hero, so a strike it sent this frame flinches its creature at once (0102).
         _creatures.Frame(client, _m.Creatures, _m.Debris, _m.Building, _m.Grid, _m.Rooms, _m.Rules, _camera.View(), session.Progress, session.Drift, delta * 1000, _seed);
         _frameLog?.Mark("creatures");

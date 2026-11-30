@@ -11,7 +11,7 @@ public class MotorTests
 {
     private const string Drill = "drill";
     private static readonly int Belt = Content.Inventory.Slots + 2;
-    private static readonly int Tick = Content.Items.Get(Drill).Draw!.Value * Content.Charge.Scale;
+    private static readonly int Tick = Content.Items.Get(Drill).Draw!.Value;
 
     /// <summary>Peer 0 aboard with the drill and a battery holding <paramref name="charge"/> on its belt; none for none.</summary>
     private static TestWorld Holding(int? charge)

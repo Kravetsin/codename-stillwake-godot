@@ -91,7 +91,7 @@ public class WreckTests
     {
         var m = new Registry();
         World.Create(1, Wreck, m.All);
-        Assert.Equal(["alienCore", "emergencyLamp", "emergencyLamp", "lifepod", "pileBits", "pileCargo", "pileHull", "pileScrap"], m.Grid.Machines.Select(x => x.Kind).Order(StringComparer.Ordinal));
+        Assert.Equal(["emergencyLamp", "emergencyLamp", "lifepod", "pileBits", "pileCargo", "pileHull", "pileScrap"], m.Grid.Machines.Select(x => x.Kind).Order(StringComparer.Ordinal));
         Assert.Equal([Pod], m.Grid.MachinesWith(Content.MachineTrait.AirSource).Select(x => x.Cell));
         Assert.Equal(ResearchSpec.StartKnown.Order(StringComparer.Ordinal), m.Research.Recipes(0).Where(r => r.Known).Select(r => r.Id).Order(StringComparer.Ordinal));
         Assert.Equal(0, m.Research.Credits);
@@ -102,6 +102,15 @@ public class WreckTests
         Assert.Equal(Hatch, m.Crew.Spawn);
         Assert.Contains(m.Crew.Spawn, A);
         Assert.All(m.Grid.Footprint("lifepod", Pod)!, cell => Assert.Contains(cell, A));
+    }
+
+    [Fact]
+    public void HoldsNoAlienCoreAndNoMachineIsOne()
+    {
+        var m = new Registry();
+        World.Create(1, Wreck, m.All);
+        Assert.Empty(m.Grid.MachinesOf("alienCore"));
+        Assert.False(Machines.TryGet("alienCore", out _));
     }
 
     [Fact]
@@ -120,7 +129,7 @@ public class WreckTests
         Assert.All(walls, c => Assert.Equal("scrap", m.Grid.BackAt(c)?.Id));
     }
 
-    /// <summary>Nothing of it floats free: every wall and door holds on the rest, through walls, doors or a back wall (the roof the core holed hangs on its back wall).</summary>
+    /// <summary>Nothing of it floats free: every wall and door holds on the rest, through walls, doors or a back wall.</summary>
     [Fact]
     public void IsOnePieceOfWallsAndDoors()
     {

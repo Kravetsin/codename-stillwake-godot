@@ -30,7 +30,7 @@ public class PowerDriverTests
         var w = new Scenario("S.......").GiveItems(0, (Driver, 1));
         w.Put(Belt, new Stack("battery", 1, Charge.Battery));
         w.Do(new Enter(1)).Run().Do(new Run(Driver, true)).Run(10);
-        Assert.Equal(1, Content.Items.Get(Driver).Draw);
+        Assert.Equal(1000, Content.Items.Get(Driver).Draw);
         Assert.Equal(Driver, w.M.Items.Running(0));
         Assert.Equal(Charge.Battery - 10 * Charge.Scale, w.M.Items.Inventory(0)[Belt]!.Charge);
         Assert.Empty(w.Refusals);

@@ -84,7 +84,7 @@ public sealed class ThrownDrawing
             _last = inFist;
             if (!Landing) return null;
             double left = 1 - _settleMs / SettleMs;
-            var settling = new HeldPlace(DroneFlight.Plus(inFist.Grip, DroneFlight.Scaled(_left.Grip, left)),
+            var settling = new HeldPlace(Plus(inFist.Grip, Scaled(_left.Grip, left)),
                 inFist.Angle + _left.Angle * left, Seen(inFist.Side + _left.Side * left));
             _last = settling;
             return settling;
@@ -94,24 +94,24 @@ public sealed class ThrownDrawing
         var (ex, ey) = pointFirst ? look.EdgeTo : look.EdgePoint(0.5);
         double up = pointFirst ? 1 : WeightUp;
         var weight = new Vec((ex - look.Grip.X) * up * look.Size, (ey - look.Grip.Y) * up * look.Size);
-        var away = DroneFlight.Minus(now.At, shoulder);
-        double far = DroneFlight.Length(away);
+        var away = Minus(now.At, shoulder);
+        double far = Length(away);
         if (_count != now.Count)
         {
             var held = _last ?? inFist;
             (_angle, _side, _count, _turns) = (held.Angle, held.Side < 0 ? -1 : 1, now.Count, spins);
             (CastMs, OutMs, _farMost, _landed, _near, _cramped, _settleMs) = (0, 0, 0, 0, false, false, SettleMs);
-            (_from, _offHand) = (now.At, DroneFlight.Minus(DroneFlight.Plus(held.Grip, Turned(weight, _angle, _side)), now.At));
+            (_from, _offHand) = (now.At, Minus(Plus(held.Grip, Turned(weight, _angle, _side)), now.At));
         }
         else if (ms > 0)
         {
             OutMs += ms;
-            var by = DroneFlight.Minus(DroneFlight.Scaled(DroneFlight.Minus(now.At, _from), 1 / ms), own);
+            var by = Minus(Scaled(Minus(now.At, _from), 1 / ms), own);
             // Once it lands, the fist alone turns it.
             if (_landed == 0 && pointFirst)
             {
                 var along = now.Hauled ? away : by;
-                if (DroneFlight.Length(along) > (now.Hauled ? TrailsTill : SteersOver))
+                if (Length(along) > (now.Hauled ? TrailsTill : SteersOver))
                 {
                     double wanted = Math.Atan2(along.Y, along.X) - _side * Math.Atan2(weight.Y, weight.X);
                     _angle += Poses.Apart(_angle, wanted) * (1 - Math.Exp(-ms / SteerMs));
@@ -119,32 +119,32 @@ public sealed class ThrownDrawing
             }
             else if (_landed == 0)
             {
-                double wanted = spins * (SpinKept + (1 - SpinKept) * Math.Min(1, DroneFlight.Length(by) / SpinsWholeAt));
+                double wanted = spins * (SpinKept + (1 - SpinKept) * Math.Min(1, Length(by) / SpinsWholeAt));
                 _turns += (wanted - _turns) * (1 - Math.Exp(-ms / SpinEaseMs));
                 _angle = (_angle + _side * _turns * Math.Tau * ms / 1000) % Math.Tau;
             }
             _from = now.At;
             // Turned nearer than it is long, by a wall point blank, it has no room to slide onto its line: it would go into the body.
-            _cramped |= now.Hauled && _farMost == 0 && far < DroneFlight.Length(weight);
-            if (!_cramped) _offHand = DroneFlight.Scaled(_offHand, Math.Exp(-ms / OffHandMs));
+            _cramped |= now.Hauled && _farMost == 0 && far < Length(weight);
+            if (!_cramped) _offHand = Scaled(_offHand, Math.Exp(-ms / OffHandMs));
         }
-        var fist = DroneFlight.Minus(inFist.Grip, shoulder);
+        var fist = Minus(inFist.Grip, shoulder);
         if (now.Hauled)
         {
             CastMs += ms;
             _farMost = Math.Max(_farMost, far);
-            double over = Math.Min(_farMost, Math.Max(LandsOver, 2 * (DroneFlight.Length(weight) + DroneFlight.Length(fist))));
+            double over = Math.Min(_farMost, Math.Max(LandsOver, 2 * (Length(weight) + Length(fist))));
             double landed = over > 0 ? Math.Max(_landed, 1 - far / over) : 1;
             if (_landed == 0 && landed > 0) (_turnLeft, _sideFrom) = (Poses.Apart(inFist.Angle, _angle), _side);
             _landed = landed;
         }
         double angle = _angle, side = _side;
         if (_landed > 0) (angle, side) = (inFist.Angle + _turnLeft * (1 - _landed), Seen(_sideFrom + (inFist.Side - _sideFrom) * _landed));
-        var free = DroneFlight.Minus(_offHand, Turned(weight, angle, side));
-        var offset = DroneFlight.Plus(free, DroneFlight.Scaled(DroneFlight.Minus(fist, free), _landed));
-        var drawn = new HeldPlace(DroneFlight.Plus(now.At, offset), angle, side);
+        var free = Minus(_offHand, Turned(weight, angle, side));
+        var offset = Plus(free, Scaled(Minus(fist, free), _landed));
+        var drawn = new HeldPlace(Plus(now.At, offset), angle, side);
         _near = _landed > 0 && far <= CaughtWithin;
-        _left = new HeldPlace(DroneFlight.Minus(drawn.Grip, inFist.Grip), Poses.Apart(inFist.Angle, angle), side - inFist.Side);
+        _left = new HeldPlace(Minus(drawn.Grip, inFist.Grip), Poses.Apart(inFist.Angle, angle), side - inFist.Side);
         _last = drawn;
         return drawn;
     }
@@ -162,4 +162,15 @@ public sealed class ThrownDrawing
         double cos = Math.Cos(angle), sin = Math.Sin(angle), y = p.Y * side;
         return new Vec(p.X * cos - y * sin, p.X * sin + y * cos);
     }
+
+    /// <summary>A hero's velocity, in thousandths of a cell a step, as pixels of the world a millisecond.</summary>
+    public static Vec VelocityOf(int vx, int vy) => new(vx * Rig.Cell / Hero.Unit / Hero.StepMs, vy * Rig.Cell / Hero.Unit / Hero.StepMs);
+
+    internal static Vec Plus(Vec a, Vec b) => new(a.X + b.X, a.Y + b.Y);
+
+    internal static Vec Minus(Vec a, Vec b) => new(a.X - b.X, a.Y - b.Y);
+
+    internal static Vec Scaled(Vec a, double k) => new(a.X * k, a.Y * k);
+
+    internal static double Length(Vec a) => Math.Sqrt(a.X * a.X + a.Y * a.Y);
 }

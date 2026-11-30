@@ -8,8 +8,13 @@ namespace Stillwake.Game.Tests;
 public class SlotsTests
 {
     [Fact]
-    public void TintsToolsAmberWornItemsGreenAndTheRestPlain()
+    public void TintsToolsAmberWornItemsGreenGadgetsTurquoiseFoodRaspberryAndTheRestPlain()
     {
+        Assert.Equal(SlotTint.Food, Slots.TintOf("ration"));
+        Assert.Equal(SlotTint.Food, Slots.TintOf("cannedMeat"));
+        Assert.Equal(SlotTint.Gadget, Slots.TintOf("lightDrone"));
+        Assert.Equal(SlotTint.Gadget, Slots.TintOf("scanner"));
+        Assert.Equal(SlotTint.Gadget, Slots.TintOf("throwReel"));
         Assert.Equal(SlotTint.Tool, Slots.TintOf("fireAxe"));
         Assert.Equal(SlotTint.Tool, Slots.TintOf("harpoon"));
         Assert.Equal(SlotTint.Tool, Slots.TintOf("drill"));
@@ -23,7 +28,7 @@ public class SlotsTests
     public void TintsEveryItemByWhatContentSaysItIs()
     {
         Assert.All(Content.Items.All, item => Assert.Equal(
-            ItemCards.IsTool(item.Id) ? SlotTint.Tool : item.Equip != null ? SlotTint.Worn : SlotTint.Plain,
+            Spec.Toys.Is(item.Id) ? SlotTint.Gadget : ItemCards.IsTool(item.Id) ? SlotTint.Tool : item.Equip != null ? SlotTint.Worn : Spec.Foods.Of(item.Id) != null ? SlotTint.Food : SlotTint.Plain,
             Slots.TintOf(item.Id)));
     }
 

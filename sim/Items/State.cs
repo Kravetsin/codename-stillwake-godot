@@ -78,7 +78,7 @@ internal sealed class Held
     public Stack?[] Slots { get; set; } = [];
 }
 
-/// <summary>An electric item a peer's hero runs (0055): it draws its <c>Draw</c> from that peer's belt every tick.</summary>
+/// <summary>An electric item a peer's hero runs (0055), or a toy it has on: it draws its <c>Draw</c> from that peer's belt every tick.</summary>
 internal sealed class Runner
 {
     public int Peer { get; set; }
@@ -113,6 +113,16 @@ public sealed class ItemsState
     /// <summary>The hands holding a hotbar slot other than the first (tool-in-hand), in peer order.</summary>
     [JsonIgnore] internal List<Hand> Hands { get; set; } = [];
     [JsonIgnore] internal List<Fitted> Fitted { get; set; } = [];
+    /// <summary>The toys switched on (inventor-toys), each a peer's item at most once, in peer order, then Content order.</summary>
+    [JsonIgnore] internal List<Runner> Toys { get; set; } = [];
+
+    /// <summary><see cref="Toys"/> as a save writes it: left out while none is on, so a save without toys is as it was.</summary>
+    [JsonInclude, JsonPropertyName("toys"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    internal List<Runner>? ToysSaved
+    {
+        get => Toys.Count == 0 ? null : Toys;
+        set => Toys = value ?? [];
+    }
 
     /// <summary><see cref="Fitted"/> as a save writes it: left out while none is fitted, so a save without modules is as it was.</summary>
     [JsonInclude, JsonPropertyName("fitted"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

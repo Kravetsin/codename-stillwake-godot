@@ -29,8 +29,7 @@ namespace Stillwake.Game.Features.Items;
 /// hands' tool: a stack carried lights the slots that would wear it and dims the rest; a right click on a
 /// canister of the hero's own breathes it (<see cref="Ui.Breathe"/>). Every slot is <see cref="Ui.Slot"/> wide,
 /// and all of it is built again when that changes. It is the wrist computer (0074): the hotbar on the cuff, the bag on
-/// the forearm display, or once the drone is paired a hologram it projects (drone-companion), the equipment on its unit
-/// (<see cref="WristScreen"/>); the open machine's window is a hologram in
+/// the forearm display, the equipment on its unit (<see cref="WristScreen"/>); the open machine's window is a hologram in
 /// its station's colour, a beam from the machine to it (<see cref="MachineHolo"/>, machine-holograms).
 /// </summary>
 public partial class InventoryPanel : CanvasLayer
@@ -62,17 +61,8 @@ public partial class InventoryPanel : CanvasLayer
     private readonly SlotFlights _flights = new();
     private bool _flown;
     private Control _shown = null!, _held = null!, _fire = null!;
-    /// <summary>The wrist computer's screens (0074): the hotbar on the cuff and the equipment's unit.</summary>
-    private WristScreen _hotbar = null!, _body = null!;
-    /// <summary>
-    /// The bag's block: unpaired, the forearm display (0074); paired, the drone's hologram window holding its keys and the trash
-    /// too (drone-companion). Its look is chosen as it is built, and built again when the pairing changes.
-    /// </summary>
-    private Control _inventory = null!;
-    /// <summary>Whether the bag was built paired.</summary>
-    private bool _builtPaired;
-    /// <summary>The paired bag's clock as the drone's corners frame it (drone-windows).</summary>
-    private readonly CornerClock _bagClock = new();
+    /// <summary>The wrist computer's screens (0074): the hotbar on the cuff, the bag on the forearm display, the equipment's unit.</summary>
+    private WristScreen _hotbar = null!, _inventory = null!, _body = null!;
     /// <summary>How far the open screens have come on: their content fades in as the build tablet's does (0073).</summary>
     private readonly TabletMotion _motion = new();
     /// <summary>The open machine's frame, under the inventory.</summary>
@@ -85,8 +75,8 @@ public partial class InventoryPanel : CanvasLayer
     private (float X, float Y)? _heroWas;
     /// <summary>The bag's grid and the open crate's, which a sort's light crosses (<see cref="SortSweep"/>, 0081).</summary>
     private GridContainer _bag = null!;
-    /// <summary>The trash's own frame (trash-slot), the slot alone inside the paired bag's window, and the column holding the bag with it under the bag's right edge.</summary>
-    private Control _trash = null!;
+    /// <summary>The trash's own frame (trash-slot), and the column holding the bag with it under the bag's right edge.</summary>
+    private WristScreen _trash = null!;
     private VBoxContainer _bagColumn = null!;
     private GridContainer? _crateGrid;
     private SortButton _bagKey = null!;
@@ -221,11 +211,6 @@ public partial class InventoryPanel : CanvasLayer
     /// <summary>This player's hero's ticks left before another canister (canister-mark): its slots sweep round while it cools. Set by <c>Main</c>.</summary>
     public Func<int>? CanisterIn { get; set; }
 
-    /// <summary>Whether this player has paired with its drone (drone-companion): before it, its bag is not shown. Set by <c>Main</c>.</summary>
-    public Func<bool>? Paired { get; set; }
-
-
-
     private readonly CanisterCooling _cooling = new();
     private readonly FlatBlink _refused = new();
     private bool _coolShown;
@@ -235,12 +220,6 @@ public partial class InventoryPanel : CanvasLayer
 
     /// <summary>Whether the inventory or a crate is open: what Esc closes before it opens the menu.</summary>
     public bool Shown => _open || Crate != null;
-
-    /// <summary>Whether the bag's column and the machine open under it show: while open, and the paired bag while its glass fades out after (drone-windows).</summary>
-    private bool BagShown => Shown || (_inventory is HoloWindow && _bagClock.Shown);
-
-    /// <summary>Whether the bag opens: before the pairing only the gear and a station's window do (drone-windows).</summary>
-    private bool BagOpens => DroneWindows.Opens(DroneWindowKind.Bag, Paired?.Invoke() ?? true);
 
     /// <summary>
     /// A picked stack whose slot still holds its item, while the panels are open: one emptied meanwhile by another player at
@@ -260,13 +239,10 @@ public partial class InventoryPanel : CanvasLayer
         Build();
     }
 
-    public override void _ExitTree() => _ui.Windows.Drop(_bagClock);
-
     /// <summary>The hotbar, the inventory, the equipment and the stack in hand, at the slot size chosen now.</summary>
     private void Build()
     {
         int size = _ui.Slot;
-        _builtPaired = Paired?.Invoke() ?? true;
         // First: the open machine's hologram draws over the world and under every panel.
         _root.AddChild(_holo = new MachineHolo());
         var top = Style.Gap(new HBoxContainer(), 8);
@@ -285,12 +261,19 @@ public partial class InventoryPanel : CanvasLayer
 
         // The grid, and under it the machine open; the equipment at the screen's other edge (0058).
         var shown = Style.Gap(new VBoxContainer { Position = new Vector2(Slots.Margin, Slots.InventoryTop(size)) }, 8);
-        _bag = Grid(Enumerable.Range(Hotbar.Row, Content.Inventory.Slots - Hotbar.Row).Select(i => new Place(i)));
+        // The bag, as wide as the hotbar; its sort key on the display's right edge, outside the screen (0008, 0081).
+        var grid = new WristScreen(WristPieces.Display, WristArt.Screen, 4, lit: true) { SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin };
+        grid.AddChild(_bag = Grid(Enumerable.Range(Hotbar.Row, Content.Inventory.Slots - Hotbar.Row).Select(i => new Place(i))));
+        grid.Mount(_bagKey = Sorter(null), screen => new Vector2(screen.X + WristLook.SideKeyOut, WristLook.SideKeyDown));
+        grid.Mount(_stashKey = Stasher(), screen => new Vector2(screen.X + WristLook.SideKeyOut, WristLook.SideKeyDown + WristLook.SideKeyHeight + 4));
+        // The trash (trash-slot) in a frame of its own under the bag, at its right edge.
         _trashBox = Box(new Place(Content.Inventory.Trash));
         _trashBox.GhostMark = SlotMark.Trash;
+        _trash = new WristScreen(WristPieces.Cuff, WristArt.Screen, 4) { SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd };
+        _trash.AddChild(_trashBox);
         _bagColumn = Style.Gap(new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin }, 14);
-        if (_builtPaired) Projected();
-        else Wrist();
+        _bagColumn.AddChild(_inventory = grid);
+        _bagColumn.AddChild(_trash);
         shown.AddChild(_bagColumn);
         _root.AddChild(_shown = shown);
         _shown.Visible = false;
@@ -320,49 +303,6 @@ public partial class InventoryPanel : CanvasLayer
         _over.AddChild(_held);
         _over.AddChild(_pointerStar = new FavouriteStar(6.3f) { Visible = false });
     }
-
-    /// <summary>
-    /// The unpaired bag on the wrist (0074): the bag on the forearm display, as wide as the hotbar, its sort and stash keys on the
-    /// display's right edge, outside the screen (0008, 0081); the trash (trash-slot) in a frame of its own under it, at its right edge.
-    /// </summary>
-    private void Wrist()
-    {
-        var grid = new WristScreen(WristPieces.Display, WristArt.Screen, 4, lit: true) { SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin };
-        grid.AddChild(_bag);
-        grid.Mount(_bagKey = Sorter(null), screen => new Vector2(screen.X + WristLook.SideKeyOut, WristLook.SideKeyDown));
-        grid.Mount(_stashKey = Stasher(), screen => new Vector2(screen.X + WristLook.SideKeyOut, WristLook.SideKeyDown + WristLook.SideKeyHeight + 4));
-        var trash = new WristScreen(WristPieces.Cuff, WristArt.Screen, 4) { SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd };
-        trash.AddChild(_trashBox);
-        _bagColumn.AddChild(_inventory = grid);
-        _bagColumn.AddChild(_trash = trash);
-    }
-
-    /// <summary>
-    /// The paired bag as the drone projects it (drone-companion): one hologram window the drone's soot frames (drone-frame), the
-    /// bag with the trash under its right edge, the sort and stash keys at its right as a crate's sort key is in its header. Its
-    /// margins are a machine window's (<see cref="MachineFrame"/>), so every slot keeps its place.
-    /// </summary>
-    private void Projected()
-    {
-        var window = new HoloWindow();
-        var slots = Style.Gap(new VBoxContainer(), 8);
-        slots.AddChild(_bag);
-        _trashBox.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
-        slots.AddChild(_trash = _trashBox);
-        var keys = Style.Gap(new VBoxContainer { SizeFlagsVertical = Control.SizeFlags.ShrinkBegin }, 4);
-        keys.AddChild(_bagKey = Sorter(null, cap: true));
-        keys.AddChild(_stashKey = Stasher(cap: true));
-        var row = Style.Gap(new HBoxContainer(), 8);
-        row.AddChild(slots);
-        row.AddChild(keys);
-        window.AddChild(row);
-        // Its glass and contents come in as the drone's corners frame it.
-        window.Glass(0, 0);
-        _bagColumn.AddChild(_inventory = window);
-    }
-
-    /// <summary>The bag display's lamp flared: on the wrist only, a hologram has none.</summary>
-    private void BlinkBag() => (_inventory as WristScreen)?.Blink();
 
     /// <summary>Takes down everything <see cref="Build"/> and the machine's panel made, before they are built at another size.</summary>
     private void Clear()
@@ -558,13 +498,10 @@ public partial class InventoryPanel : CanvasLayer
         return box;
     }
 
-    /// <summary>
-    /// The bag's tall sort key, or with <paramref name="crate"/> that crate's square one in its header, or with <paramref name="cap"/>
-    /// the projected bag's square one; its tip says what it does.
-    /// </summary>
-    private SortButton Sorter(int? crate, bool cap = false)
+    /// <summary>The bag's tall sort key, or with <paramref name="crate"/> that crate's square one in its header; its tip says what it does.</summary>
+    private SortButton Sorter(int? crate)
     {
-        var size = crate == null && !cap ? new Vector2(WristLook.SideKeyWidth, WristLook.SideKeyHeight) : new Vector2(WristLook.KeycapSide, WristLook.KeycapSide);
+        var size = crate == null ? new Vector2(WristLook.SideKeyWidth, WristLook.SideKeyHeight) : new Vector2(WristLook.KeycapSide, WristLook.KeycapSide);
         var button = new SortButton(size, () => SortOf(crate));
         _tipSpots.Add(button, () => new Tip(T("items.sort")));
         return button;
@@ -582,15 +519,15 @@ public partial class InventoryPanel : CanvasLayer
         if (crate == null)
         {
             _sweep.Run(_bag);
-            BlinkBag();
+            _inventory.Blink();
         }
         else if (_crateGrid != null) _sweep.Run(_crateGrid);
     }
 
-    /// <summary>The bag's stash key, under its sort key, square with <paramref name="cap"/>; its tip says what it does and how to keep an item out of it.</summary>
-    private StashButton Stasher(bool cap = false)
+    /// <summary>The bag's stash key, under its sort key; its tip says what it does and how to keep an item out of it.</summary>
+    private StashButton Stasher()
     {
-        var button = new StashButton(cap ? new Vector2(WristLook.KeycapSide, WristLook.KeycapSide) : new Vector2(WristLook.SideKeyWidth, WristLook.SideKeyHeight), StashBag);
+        var button = new StashButton(new Vector2(WristLook.SideKeyWidth, WristLook.SideKeyHeight), StashBag);
         _tipSpots.Add(button, () => new Tip(T("items.stash"), new TipLine(T("items.stashHow"), Tone.Dim)));
         return button;
     }
@@ -618,7 +555,7 @@ public partial class InventoryPanel : CanvasLayer
         }
         _ui.Click();
         Send(stash);
-        if (Shown) BlinkBag();
+        if (Shown) _inventory.Blink();
         StashedAway?.Invoke(parts);
     }
 
@@ -692,11 +629,8 @@ public partial class InventoryPanel : CanvasLayer
         // As small as what it shows: the skins' strip closed or the equipment back, it shrinks again.
         if (_body.GetCombinedMinimumSize() is var least && _body.Size != least) _body.Size = least;
         _body.Position = new Vector2(_root.GetViewportRect().Size.X - Slots.Margin - _body.Size.X, Slots.InventoryTop(_ui.Slot));
-        // Where the bag stands, not where it sways to: a station's panel docked under it sways by itself.
-        var still = (_inventory as HoloWindow)?.Offset ?? Vector2.Zero;
         var grid = _inventory.GetGlobalRect();
-        grid.Position -= still;
-        _ui.InventoryFoot.Set(_shown.Visible ? (grid.Position.X, _trash.Visible ? Math.Max(grid.End.Y, _trash.GetGlobalRect().End.Y - still.Y) : grid.End.Y) : null);
+        _ui.InventoryFoot.Set(_shown.Visible ? (grid.Position.X, (_trash.Visible ? _trash.GetGlobalRect() : grid).End.Y) : null);
         // A hidden slot says nothing; under the open menu none is pointed at.
         _tipSpots.Frame(_ui.MenuOpen.Get() ? null : _mouse);
     }
@@ -714,45 +648,39 @@ public partial class InventoryPanel : CanvasLayer
             box.Cooling(look != null && box.Place.Crate == null && _reading?.At(box.Place)?.Item == Content.Crew.Canister ? look : null);
     }
 
+    /// <summary>The first of the hero's own open slots holding <paramref name="item"/>: the one a toy on is framed in, as two of one toy are one on.</summary>
+    private static int FirstOwn(Reading reading, string item)
+    {
+        for (int i = 0; i < reading.Inventory.Count; i++)
+            if (reading.Inventory[i]?.Item == item && reading.Open?.Invoke(new Place(i)) != false) return i;
+        return -1;
+    }
+
     private void Refresh()
     {
         if (_reading is not { } reading) return;
-        bool paired = Paired?.Invoke() ?? true;
-        // Paired (or unpaired, creative turned off) the bag changes its look: everything built again, what is open kept open.
-        if (paired != _builtPaired)
-        {
-            Clear();
-            Build();
-        }
         BuildCrate();
-        _shown.Visible = BagShown;
-        // Before the pairing a station's window opens alone, no bag over it (drone-windows).
-        if (_bagColumn.Visible != BagOpens) _bagColumn.Visible = BagOpens;
-        _body.Visible = Shown;
+        _shown.Visible = _body.Visible = Shown;
         _creative.Visible = reading.Creative;
         _ui.Chosen.Set(_chosen);
         _ui.Wielded.Set(HandFree ? reading.Inventory[_chosen]?.Item : null);
         var held = Held;
         // Carried, a stack lights the equipment slots that would wear it and dims the rest (0047).
         var carried = held is { } inHand ? reading.At(inHand.Place)?.Item : null;
-        bool bagOpen = false;
         foreach (var box in _slots)
         {
             var p = box.Place;
-            // A slot waiting on an upgrade or the pairing is not there yet (2026-10-30-room-upgrades, drone-companion).
-            bool open = _items!.SlotOpen(_client!.Id, p);
-            box.Visible = open;
-            bagOpen |= open && Hotbar.InBag(p);
+            // A slot waiting on an upgrade is not there yet (2026-10-30-room-upgrades).
+            box.Visible = _items!.SlotOpen(_client!.Id, p);
             var stack = reading.At(p);
             box.Kept = p.Crate != null ? Kept?.Invoke(p) : null;
             box.Favourite = p.Crate == null && stack != null && _ui.Favourites.Get().Has(stack.Item);
+            box.ToyOn = p.Crate == null && stack != null && reading.ToysOn.Contains(stack.Item) && FirstOwn(reading, stack.Item) == p.Slot;
             box.Show(stack, HandFree && p.Crate == null && p.Slot == _chosen, held?.Place == p, _hovered == p,
                 stack == null || p.Crate != null ? SlotMark.None : reading.MarkOf(stack.Item),
                 Equipment.Is(p) ? Equipment.GlowOf(p, carried) : null,
                 stack == null && carried != null && reading.Lights(box.GhostMark, carried));
         }
-        // None of the bag open, before the pairing: no bag at all, the equipment alone.
-        if (_inventory.Visible != bagOpen) _inventory.Visible = bagOpen;
         // The screen ends past the last belt slot open: one more opened widens it.
         int belts = Equipment.Of(Content.Charge.Belt).Count(p => _items!.SlotOpen(_client!.Id, p));
         var stage = new Vector2(_dollLayout.WidthFor(belts), _dollLayout.Height);

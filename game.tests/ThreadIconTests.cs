@@ -13,8 +13,8 @@ public class ThreadIconTests
 
     private static IconLines Of(string name) => name switch
     {
-        "lamp" => DroneModes.IconOf(DroneMode.Lamp),
-        "scan" => DroneModes.IconOf(DroneMode.Scan),
+        "lamp" => IconInk.Lamp,
+        "scan" => IconInk.Scan,
         "yes" => Gestures.IconOf(Gesture.Yes),
         "no" => Gestures.IconOf(Gesture.No),
         "wave" => Gestures.IconOf(Gesture.Wave),
