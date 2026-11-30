@@ -33,14 +33,14 @@ A living document: what is decided about the game and what is still open. Techni
 - **Who:** a scavenger who was a slave aboard a ship, thin, in what was issued, a tracker still on the leg.
 - **Start:** the hero is left alive in the torn-off scoop of a scavenger, and has to make it livable to
   survive: an iron room whose air the lifepod makes, a lock each way, the open hold on the left and on the right a
-  landing where debris comes straight at them ([the-scoop](decisions/2026-10-31-the-scoop.md)); in the hold, under red lamps, the piles its last crew gathered reward the first axe ([hold-piles](decisions/2026-10-31-hold-piles.md)). In the landing's floor lies an alien core: E on it shows the hero a vision and gives them their companion, a light drone, for good ([drone-companion](decisions/2026-11-21-drone-companion.md), [drone-meeting](decisions/2026-11-21-drone-meeting.md)); each form it learns it shows the hero in a vision of its own ([form-vision](decisions/2026-11-22-form-vision.md)). Everything is caught as debris: a furnace built of caught salvage burns
+  landing where debris comes straight at them ([the-scoop](decisions/2026-10-31-the-scoop.md)); in the hold, under red lamps, the piles its last crew gathered reward the first axe ([hold-piles](decisions/2026-10-31-hold-piles.md)). The hero is a plain human, an exiled inventor: a lamp drone, a scanner and a throw reel are crafted gadgets, switched on in the bag and paid from the belt ([inventor-toys](decisions/2026-11-30-inventor-toys.md)). Everything is caught as debris: a furnace built of caught salvage burns
   planks from cargo crates and breathes its room's air, and smelts the rest into materials; a crate
   comes after, of planks and iron ([0016](decisions/0016-breathe-where-the-air-is.md),
   [0023](decisions/0023-a-furnace-burns-fuel.md)).
 - **The world** is 2048×1024 cells of space with the wreck in its middle; the ship is built only
   within the middle 1024×512, the build zone, and the space round it is there to fly out into
   ([0048](decisions/0048-a-big-world-a-build-zone-inside-it.md)).
-- **Room is bought:** a hero starts with the hotbar alone, the drone opening two rows of bag ([drone-companion](decisions/2026-11-21-drone-companion.md)), one belt slot, and two slots in a trade station. The black
+- **Room is bought:** a hero starts with the hotbar and two rows of bag on the wrist ([inventor-toys](decisions/2026-11-30-inventor-toys.md)), one belt slot, and two slots in a trade station. The black
   market's rings sell more for credits, a slot at a time, for the whole crew ([upgrades](decisions/2026-10-30-room-upgrades.md)).
 - **Things are learned by having them,** each player for themselves: a blueprint or craft is understood once that player has had one of each of its parts caught, made,
   taken apart, dug, felled or looted, and a craft once a machine making it stands
@@ -148,15 +148,15 @@ A living document: what is decided about the game and what is still open. Techni
   the body to a tenth on a dial beside the charge's and the meals' ([hud-dials](decisions/2026-11-18-hud-dials.md)).
 - **Night on a planet:** a day of twenty minutes, the last six of them night. At night the open sky is 20° colder: a bare hero with no
   back wall behind feels it; caves, tunnels and back walls shelter. Dusk dims the light a minute before, and the dark is lit
-  by the light drone ([night-chills](decisions/2026-11-07-night-chills.md)); the sun crosses the sky by the hour
+  by the hero's lamp drone ([inventor-toys](decisions/2026-11-30-inventor-toys.md), [night-chills](decisions/2026-11-07-night-chills.md)); the sun crosses the sky by the hour
   ([moving-sun](decisions/2026-11-18-moving-sun.md)). Storms come: the dust's grit grinds a suit's air out in the open, the
   rain's lightning strikes every 12–18 s ([mild-surface](decisions/2026-11-18-mild-surface.md)).
 - **Hunting:** a planet's grazers, met in small herds of one kind, drop what they are made of, by their size: biomass, now and then a seed, hide and fat;
   sentries, scrap. Fat burns twice as long as a plank, or ferments into biofuel as biomass does, so hunting
   fuels the ship; hide goes with the ruins' cloth into the cape, which spares a fifth of blows and adds 5° against the cold. Both are a
   planet's, so nothing needed before the first landing is made of them.
-- **Fighting:** the axe and the drill up close; the right button is the companion's ability with what is in hand, the axe, the
-  sledgehammer and the spear thrown and hauled back on its thread ([companion-fights](decisions/2026-11-22-companion-fights.md)); almost at the start, the nailer, made at the Fabricator, firing
+- **Fighting:** the axe and the drill up close; with the reel switched on, the right button throws the axe, the
+  sledgehammer or the spear and hauls it back on its thread ([inventor-toys](decisions/2026-11-30-inventor-toys.md)); almost at the start, the nailer, made at the Fabricator, firing
   nails of a scrap each, made ten at a time, a burst while held ([nailer-auto](decisions/2026-11-23-nailer-auto.md)), arcing under a planet's gravity, straight in space, breaking wrecks and blocks as it hits; a hit is
   the gun's damage and its projectile's added, so guns to come fire the same nails their own way
   ([shots-are-the-sims](decisions/2026-10-26-shots-are-the-sims.md)).

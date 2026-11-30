@@ -28,6 +28,9 @@ finish is `wash.js`, one for every subject.
 
 ## What it draws
 
+The toys' pictures (`hero_lampDrone*`, `hero_reel`, `hero_scanner*`, their `items/`) are raw paint cut by
+`tools/pick-kit/pages/toys/export.js`, which writes `ToyInk.cs` and `ScannerInk.cs` (inventor-toys); nothing here draws them.
+
 | Subject | Pictures |
 | --- | --- |
 | `hero` | `hero_<part>`: suits' parts (the regen's lights `_lit`, `_arcs`, `_pip`), limbs by `limbs.js`; not the outfits, painted raw (outfits-painted); hair, faces, beards by `LookTint`; cape, jetpack, lamp, sheet, tools; `hero_tracker`, `_light`: white, tinted by Modulate. Top-lit |
@@ -55,7 +58,6 @@ finish is `wash.js`, one for every subject.
 | `vessel` | `vessel_*` dress, `machine_vessel*` furniture |
 | `net` | `machine_net` (booms), `net_mount`, `net_front_<n>` (holding n); `NetInk.cs` |
 | `bay`, `salvage` | `machine_droneBay`, `droneBay_*`, `salvage_*`, `items/salvageDrone`; `BayInk.cs`, `SalvageInk.cs` |
-| `scanner` | `hero_scanner`, `hero_<helmet>_scanner`, `_lit_<n>`, `items/scanner`; `ScannerInk.cs` |
 | `helmets`, `quilted`, `heatSuit` | traced: `hero_<helmet>_shell`, `_visor` (`_collar`; bell `_seal`; `hero_visor`, card `hero_helmet`), `items/<id>`; `hero_heatSuit_<part>` |
 | `charge`, `missile` | `hero_blastCharge` (`icons/` lit), `shot_blastCharge_spark`: its fuse in flight; `shot_missile` |
 | `signs`, `credit`, `capsule`, `gauge`, `titlename` | `sign_*`: bolts, plug, wrench, tips; `credit`, the chip; `capsule`, `capsule_flame_<n>`; `gauge_*`, the vitals' light; `menu/title_name*`, the title's name (Oswald, `fonts/`) |

@@ -14,8 +14,8 @@ the item only as gear; the readout is the client's, read from the debris module'
 
 ## Rules
 
-- **Only while scanning** (`HeroView.Scanning`): nothing turns it on now, the scanner toy brings it back (inventor-toys); a
-  friend's scan shows nothing here.
+- **Only while scanning** (`HeroView.Scanning`): while this player's scanner toy is on
+  ([inventor-toys](../../../docs/decisions/2026-11-30-inventor-toys.md)); a friend's scan shows nothing here.
 - **Over a pile** in the hold, failing a wreck (`Scan.OfPile`): its `Hp` less its crack, over the middle of its top
   (2026-11-07-pile-hit-points); a pile's readout id is `-1 - cell`, a wreck's its piece's.
 - **Over a wreck**, by the box the hands aim by (`game/shared/logic/WreckAim.cs`: its picture and half a cell), the
@@ -29,8 +29,8 @@ the item only as gear; the readout is the client's, read from the debris module'
   row, hops from wreck to wreck without coming back, and comes home when the pointer leaves, its mark dim while it is out (with no
   reticle the dots come and go in place); lost ones burst off as falling embers; none at `max <= 0`. On a layer that
   follows the camera, unlit by its lights, whole screen pixels (`Phosphor.Scale`).
-- **Worn**, the crest along the helmet's crown, its dots running down its glass: `crew`'s `Figure` draws it from
-  `tools/anime-art/subjects/scanner.js`'s pictures, placed by the generated `game/shared/logic/ScannerInk.cs`. Others see it too.
+- **Worn**, three green lenses on the helmet's cheek (inventor-toys): `crew`'s `Figure` draws them from the picked pictures, cut and
+  placed by `tools/pick-kit/pages/toys/export.js` into the generated `game/shared/logic/ScannerInk.cs`. Others see it too.
 
 ## Deliberately not handled
 

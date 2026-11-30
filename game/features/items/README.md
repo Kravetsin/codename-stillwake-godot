@@ -60,7 +60,7 @@ The wrist's metal, screens, keys and gauge (0074, 0081) are `game/shared/`'s (`W
   Esc or passing out closes the inventory and crate first. `Ui.OpenCrate` is set by crew's E within reach.
 - **Layout and size** (0058): hotbar top-left, gauges under it, then the grid, in creative the trash under it
   (trash-slot), the open machine under them, equipment at the right edge; every slot `Ui.Slot` wide, rebuilt on
-  the setting. Tints by `Slots.TintOf`: tools amber, worn items green.
+  the setting. Tints by `Slots.TintOf`: tools amber, worn items green, gadgets turquoise, food raspberry (inventor-toys).
 - **Equipment** (0047, 0058, gear-doll): crew's hero (`Doll`), slots by what they dress (`DollLayout`), lined to
   them, no captions; the screen ends past the last open belt. A carried stack lights slots that would wear it, dims the
   rest, and turns `GearTabs` from **Appearance** to the gear.
@@ -81,7 +81,8 @@ The wrist's metal, screens, keys and gauge (0074, 0081) are `game/shared/`'s (`W
 - **Stash** (2026-11-06-quick-stash): `Bind.Stash` or the key under sort sends `Stash` when `StashPlan` moves anything;
   icons fly from the chest to each crate. Alt+click marks an item kept (`Ui.Favourites`, local): a star on it.
 - **The one tooltip** (0073): a stack's card follows the pointer. A tool: its picture large (tool-card-pictures), `ToolStats` icon rows in groups (tool-card-rows), boosts in the module colour (0098), a
-  charge its blast; food, gear, canister, bottle: a picture and rows (food-and-gear-cards, liquid-cards); a battery its charge (0053).
+  charge its blast; food, gear, canister, bottle: a picture and rows (food-and-gear-cards, liquid-cards); a gadget the same, its draw
+  its row and its key the key row, food's and a gadget's edged in their slot's colour (inventor-toys); a battery its charge (0053).
 - **Charge** (0053): a battery slot draws a bar, amber under a quarter; empty, its picture.
 - **Floor stacks** (loot-pieces): 1–3 small objects (`LootLooks`), unlit, side by side when still; over
   machines, under heroes. In the air they turn about their middle; landing squashes (`FloorFeel`) and tips each onto its
