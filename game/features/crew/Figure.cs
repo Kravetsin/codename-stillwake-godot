@@ -621,7 +621,7 @@ public partial class Figure : Node2D
         set => _reel.Visible = value;
     }
 
-    /// <summary>The reel's thread (inventor-toys), from the reel's mouth (the fist with the reel off) to what it hauls, cast out over <see cref="WeaponThrow.CastMs"/>.</summary>
+    /// <summary>The reel's thread (inventor-toys), from the reel's mouth (the fist with the reel off) to the thrown item, the whole flight out and home.</summary>
     private readonly Line2D _thread = new() { TopLevel = true, Width = 0.6f, Visible = false, ZIndex = 1, DefaultColor = new Color(0.86f, 0.92f, 1, 0.85f), Antialiased = true };
     private Transform2D? _flies;
     private double _outAngle;
@@ -646,11 +646,10 @@ public partial class Figure : Node2D
         if (_thrown.Step(elapsedMs, item, spec, flight, inFist, shoulder, ThrownDrawing.VelocityOf(hero.Vx, hero.Vy)) is not { } drawn) return;
         var x = Vector2.FromAngle((float)drawn.Angle) * (float)item.Size;
         _flies = new Transform2D(x, new Vector2(-x.Y, x.X) * (float)drawn.Side, new Vector2((float)drawn.Grip.X, (float)drawn.Grip.Y));
-        if (!_thrown.Flying || _thrown.CastMs <= 0) return;
-        // Cast from the reel, it reaches the item as the haul takes it; a haul finishing with the reel off draws it from the fist.
+        if (!_thrown.Flying) return;
+        // Tied to the item from the moment it leaves the hand, out and home; a haul finishing with the reel off draws it from the fist.
         var fist = _reel.Visible ? _reel.ToGlobal(Pt(ToyInk.ReelMouth) + _reel.Offset) : _waist.ToGlobal(Pixel(Rig.FistOf(arm)));
-        var grip = _flies.Value.Origin;
-        _thread.Points = [fist, fist.Lerp(grip, (float)Math.Min(1, _thrown.CastMs / WeaponThrow.CastMs))];
+        _thread.Points = [fist, _flies.Value.Origin];
         _thread.Visible = true;
     }
 
