@@ -12,7 +12,7 @@ public class WeaponThrowTests
     private const int Unit = Hero.Unit, Wall = 20;
     private const double Frame = 1000 / 60.0, PaceMs = 500;
     private static readonly Spec.Abilities.Throw Axe = Spec.Abilities.Axe;
-    private static readonly ThrowHands Hands = new(Axe.Item, Free: true, Held: false, Surface: 0);
+    private static readonly ThrowHands Hands = new(Axe.Item, Free: true, Held: false, Surface: 0, Reel: true);
     private static readonly Func<Piece, double, double, bool> Opaque = (p, x, y) =>
         Math.Abs(x - p.X) <= Aiming.PictureOf(p.Item).HalfW && Math.Abs(y - p.Y) <= Aiming.PictureOf(p.Item).HalfH;
 
@@ -458,6 +458,39 @@ public class WeaponThrowTests
     [Fact]
     public void OnlyWhatHasAThrowBeginsOne() =>
         Assert.False(new WeaponThrow().Begin(Hands with { Wielded = Spec.Weapons.Pickaxe.Item }, PaceMs));
+
+    /// <summary>The throw is the reel's (inventor-toys): without it on, no weapon begins one, and nothing leaves the hand.</summary>
+    [Theory]
+    [InlineData("fireAxe")]
+    [InlineData("sledgehammer")]
+    [InlineData("spear")]
+    public void WithoutTheReelNothingIsThrown(string item)
+    {
+        var thrown = new WeaponThrow();
+        Assert.False(thrown.Begin(Hands with { Wielded = item, Reel = false }, PaceMs));
+        Assert.False(thrown.Leave(At(30), new Point(60 * Unit, 12 * Unit + 500)));
+        Assert.Equal((ThrowLeg.None, 0), (thrown.Leg, thrown.Count));
+        // On, the same hands throw it.
+        Assert.True(thrown.Begin(Hands with { Wielded = item }, PaceMs));
+    }
+
+    /// <summary>With the reel on a throw goes out and the thread hauls it home into the hand, though the reel goes off meanwhile.</summary>
+    [Fact]
+    public void WithTheReelItIsThrownAndHauledHomeThoughTheReelGoesOff()
+    {
+        var w = Space();
+        var hero = At(30);
+        var thrown = Thrown(hero, 60);
+        var legs = new List<ThrowLeg>();
+        for (int i = 0; i < 600 && thrown.Flying; i++)
+        {
+            thrown.Keep(Hands with { Reel = false });
+            thrown.Step(Frame, w.M, hero, true, 0, Opaque);
+            legs.Add(thrown.Leg);
+        }
+        Assert.Contains(ThrowLeg.Home, legs);
+        Assert.True(thrown.Caught);
+    }
 
     public static TheoryData<string> Cancels() => ["switched", "dropped", "plan", "held", "surface"];
 

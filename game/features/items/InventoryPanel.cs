@@ -648,6 +648,14 @@ public partial class InventoryPanel : CanvasLayer
             box.Cooling(look != null && box.Place.Crate == null && _reading?.At(box.Place)?.Item == Content.Crew.Canister ? look : null);
     }
 
+    /// <summary>The first of the hero's own open slots holding <paramref name="item"/>: the one a toy on is framed in, as two of one toy are one on.</summary>
+    private static int FirstOwn(Reading reading, string item)
+    {
+        for (int i = 0; i < reading.Inventory.Count; i++)
+            if (reading.Inventory[i]?.Item == item && reading.Open?.Invoke(new Place(i)) != false) return i;
+        return -1;
+    }
+
     private void Refresh()
     {
         if (_reading is not { } reading) return;
@@ -667,6 +675,7 @@ public partial class InventoryPanel : CanvasLayer
             var stack = reading.At(p);
             box.Kept = p.Crate != null ? Kept?.Invoke(p) : null;
             box.Favourite = p.Crate == null && stack != null && _ui.Favourites.Get().Has(stack.Item);
+            box.ToyOn = p.Crate == null && stack != null && reading.ToysOn.Contains(stack.Item) && FirstOwn(reading, stack.Item) == p.Slot;
             box.Show(stack, HandFree && p.Crate == null && p.Slot == _chosen, held?.Place == p, _hovered == p,
                 stack == null || p.Crate != null ? SlotMark.None : reading.MarkOf(stack.Item),
                 Equipment.Is(p) ? Equipment.GlowOf(p, carried) : null,

@@ -21,6 +21,9 @@ public sealed record Reading(
     /// <summary>Whether a slot of the hero's is open yet (2026-10-30-room-upgrades): a shift never sends a stack to one that is not.</summary>
     public Func<Place, bool>? Open { get; init; }
 
+    /// <summary>The toys the hero has on (inventor-toys): a right-click on one switches it off, on another on; its slot framed.</summary>
+    public IReadOnlyList<string> ToysOn { get; init; } = [];
+
     /// <summary>What the slot at <paramref name="place"/> shows: null when empty or not shown.</summary>
     public Stack? At(Place place)
     {
@@ -162,7 +165,7 @@ public sealed record Reading(
         bool tunes = kind != null && Content.Machines.TryGet(kind, out var spec) && spec.Tunes;
         IReadOnlyList<string> modules = tunes ? slots is { Count: > 0 } && slots[0]?.Module is { } on ? [on] : [] : crate is int open ? items.FittedTo(open) : [];
         (var inventory, slots, var fitted) = Fitting(shown.Inventory, slots, modules, inFlight, crate, tunes);
-        return new Reading(inventory, slots, items.Creative(peer), kind) { Fitted = fitted, Open = p => items.SlotOpen(peer, p) };
+        return new Reading(inventory, slots, items.Creative(peer), kind) { Fitted = fitted, Open = p => items.SlotOpen(peer, p), ToysOn = items.ToysOn(peer) };
     }
 
     /// <summary>

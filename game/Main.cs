@@ -335,7 +335,8 @@ public partial class Main : Node2D, ITogether
                 () => (_session as Session)?.Progress ?? 0, () => _camera.OwnZoom));
             // The vitals at the bottom-left (hud-vitals): six dials over the suit's long air bar, the belt's charge the first, whatever is held. Before the
             // suit's gauge, so the red edges cover it as they cover the rest of the HUD.
-            var energy = new EnergyBar(() => _session is Session s ? EnergyRead.Of(_m.Items.Inventory(s.Client.Id), _m.Items.BeltCharge(s.Client.Id), p => _m.Items.SlotOpen(s.Client.Id, p), _m.Items.Running(s.Client.Id)) : null, _hands.Ui);
+            var energy = new EnergyBar(() => _session is Session s ? EnergyRead.Of(_m.Items.Inventory(s.Client.Id), _m.Items.BeltCharge(s.Client.Id), p => _m.Items.SlotOpen(s.Client.Id, p), _m.Items.Running(s.Client.Id), _m.Items.ToysOn(s.Client.Id)) : null, _hands.Ui,
+                toy => _session?.Client.Send(new Sim.Items.Run(toy, false)));
             AddChild(energy);
             // A canister's cooldown, on the suit gauge's ring and the canister's slots (canister-mark).
             int CanisterIn() => _session is Session s ? _m.Crew.HeroOf(s.Client.Id)?.CanisterIn ?? 0 : 0;

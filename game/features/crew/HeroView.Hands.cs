@@ -21,8 +21,8 @@ public partial class HeroView
     /// so a door opens with a card or a cable out; the left button held works plans with the screwdriver in
     /// hand (0107); the left button grabs only with a free hand, as it is the card's otherwise, and held
     /// or clicked swings the fire axe toward the pointer while the hand wields it (<see cref="AxeSwing"/>),
-    /// unless the click grabbed a piece, hitting what its fan of rays from the shoulder meets (tool-reach). Nothing triggers a throw
-    /// (<see cref="WeaponThrow"/>) now: the reel brings it back (inventor-toys).
+    /// unless the click grabbed a piece, hitting what its fan of rays from the shoulder meets (tool-reach); the right button, with the
+    /// reel on, throws what has a throw (<see cref="WeaponThrow"/>, inventor-toys).
     /// Passed out, the hands do nothing: a press is spent, a hold works no plan and swings no axe.
     /// </summary>
     private void UseHands(Client client, Registry m, ShownGrid shown, (double X, double Y)? pointer, bool passedOut, Pose pose,
@@ -112,10 +112,12 @@ public partial class HeroView
         _grabHeld = (_grabHeld || grabbed) && _mouse.Buttons.HoldsLeft;
         bool swings = acts && stroke != null && !working && Poses.HoldsIn(pose);
         // The throw (companion-fights): the arm's overhand raises it and lets go where a swing would strike.
-        var throwing = new ThrowHands(_ui.Wielded.Get(), handFree, passedOut || Seating.Held(m, client.Id), _surface);
+        var throwing = new ThrowHands(_ui.Wielded.Get(), handFree, passedOut || Seating.Held(m, client.Id), _surface,
+            m.Items.ToysOn(client.Id).Contains(Content.Toys.Reel));
         _throw.Wait(elapsedMs);
         _throw.Keep(throwing);
         double slow = AxeSwing.SlowOf(BodyHeat.SpeedOf(Body));
+        if (rightClicked && swings && pointer != null) _throw.Begin(throwing, stroke!.PaceMs * slow);
         if (_throw.Leg == ThrowLeg.Raised && (!swings || pointer == null)) _throw.Cancel();
         ThrowFlies(client, m, elapsedMs);
         if (!swings) _swing.Stop();

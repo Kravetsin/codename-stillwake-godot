@@ -23,10 +23,11 @@ public readonly record struct Picked(Place Place, int Count);
 /// <param name="Free">The modules the open machine has an empty socket for (0086): one shifted from the hero's slots is fitted.</param>
 /// <param name="Open">Whether a slot of the hero's is open yet (2026-10-30-room-upgrades); none given, all are.</param>
 /// <param name="SlotTakes">The open machine's slot that holds one item only, and that item: a drone bay's fuel slot of canisters.</param>
+/// <param name="ToysOn">The toys the hero has on (inventor-toys): a right-click on a toy switches it the other way.</param>
 public sealed record SlotClick(
     Place Place, Stack? Stack, bool Right, bool Shift, int? Crate, IReadOnlyList<Stack?> Inventory,
     int? FuelSlot = null, bool Charger = false, int Inputs = 0, IReadOnlyList<Stack?>? CrateSlots = null, IReadOnlyList<string>? Free = null,
-    Func<Place, bool>? Open = null, (int Slot, string Item)? SlotTakes = null)
+    Func<Place, bool>? Open = null, (int Slot, string Item)? SlotTakes = null, IReadOnlyList<string>? ToysOn = null)
 {
     /// <summary>
     /// A click on the slot at <paramref name="place"/> of what <paramref name="reading"/> shows, the machine it shows open as
@@ -38,7 +39,7 @@ public sealed record SlotClick(
         int inputs = reading.Kind is string queued && Content.Stations.TryGet(queued, out var station) && !station.Fed ? spec?.Inputs ?? 0 : 0;
         return new SlotClick(
             place, reading.At(place), right, shift, crate, reading.Inventory, spec?.FuelSlot, spec?.Charges == true, inputs, reading.Crate,
-            crate != null ? reading.Free : null, reading.Open, spec?.SlotTakes);
+            crate != null ? reading.Free : null, reading.Open, spec?.SlotTakes, reading.ToysOn);
     }
 }
 
@@ -80,7 +81,7 @@ public static class Clicks
     /// that is worn, takes off what is worn, and sends any other stack to the other side of an open crate, or with none
     /// between the bag and the hotbar (<see cref="Shifted"/>), the stack flying there. A click on the picked
     /// slot puts it back. A right click on a canister of the hero's own, nothing picked, breathes it into
-    /// the suit (0047) rather than picking half.
+    /// the suit (0047) rather than picking half; on a toy of its own switches it on or off (inventor-toys).
     /// </summary>
     public static Clicked On(Picked? picked, SlotClick click) => Flying(click.Shift && !click.Right, Click(picked, click), click.Stack?.Item);
 
@@ -146,6 +147,8 @@ public static class Clicks
             }
             if (picked == null && place.Crate == null && stack?.Item == CrewSpec.Canister) return new Clicked(null, Breathes: true);
             if (picked == null && place.Crate == null && stack is { } food && Stillwake.Content.Foods.Of(food.Item) != null) return new Clicked(null, Eats: food.Item);
+            if (picked == null && place.Crate == null && stack is { } toy && Stillwake.Content.Toys.Is(toy.Item))
+                return new Clicked(null, new Run(toy.Item, click.ToysOn?.Contains(toy.Item) != true));
             return new Clicked(stack != null ? new Picked(place, (stack.Count + 1) / 2) : null);
         }
         if (picked is not { } held) return new Clicked(stack != null ? new Picked(place, stack.Count) : null);

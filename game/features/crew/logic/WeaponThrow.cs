@@ -9,15 +9,16 @@ namespace Stillwake.Game.Features.Crew;
 
 /// <summary>
 /// What a throw needs of the hands each frame: the item wielded, the hands <paramref name="Free"/> of the building plan, the hero
-/// <paramref name="Held"/> (passed out, in a scene, seated or flying), and the surface it is on.
+/// <paramref name="Held"/> (passed out, in a scene, seated or flying), the surface it is on, and whether its own <paramref name="Reel"/>
+/// is on (inventor-toys): only the reel throws, and a haul under way finishes without it.
 /// </summary>
-public readonly record struct ThrowHands(string? Wielded, bool Free, bool Held, int Surface);
+public readonly record struct ThrowHands(string? Wielded, bool Free, bool Held, int Surface, bool Reel);
 
 /// <summary>Where a throw is: raised by the arm, out along its aim or on its way home; none between throws.</summary>
 public enum ThrowLeg { None, Raised, Out, Home }
 
 /// <summary>
-/// An item thrown and hauled back on a thread (companion-fights), the thrower's client's word as a swing is. It has weight:
+/// An item thrown and hauled back on the reel's thread (companion-fights, inventor-toys), the thrower's client's word as a swing is. It has weight:
 /// it leaves with its hero's own speed, slows to a stop at its range or is knocked back by the first cell that stops a ray, and the
 /// thread, caught, has to turn it and bring it up to speed. Cells are struck out only, and nothing past a solid cell home; each
 /// target once a throw, or once each way for one that strikes twice. In thousandths of a cell, seconds and frames of milliseconds.
@@ -100,17 +101,20 @@ public sealed class WeaponThrow
 
     /// <summary>
     /// The arm raised for a throw of what <paramref name="hands"/> wield, no sooner than <paramref name="paceMs"/> after the last;
-    /// false, silently, for an item never thrown, hands that cannot, or one already raised or out.
+    /// false, silently, for an item never thrown, hands that cannot, the reel off, or one already raised or out.
     /// </summary>
     public bool Begin(ThrowHands hands, double paceMs)
     {
-        if (Leg != ThrowLeg.None || hands.Held || !hands.Free || Spec.Abilities.ThrowOf(hands.Wielded) is not { } spec || Rests(spec.Item)) return false;
+        if (Leg != ThrowLeg.None || !hands.Reel || hands.Held || !hands.Free || Spec.Abilities.ThrowOf(hands.Wielded) is not { } spec || Rests(spec.Item)) return false;
         (_spec, _surface, _paceMs, Leg) = (spec, hands.Surface, paceMs, ThrowLeg.Raised);
         _readyAt[spec.Item] = _clock + paceMs;
         return true;
     }
 
-    /// <summary>Ends it at once, hits and drawing, unless <paramref name="hands"/> still wield it, free, unheld, on the surface it began on.</summary>
+    /// <summary>
+    /// Ends it at once, hits and drawing, unless <paramref name="hands"/> still wield it, free, unheld, on the surface it began on;
+    /// the reel going off ends nothing, so a haul finishes.
+    /// </summary>
     public void Keep(ThrowHands hands)
     {
         if (Leg != ThrowLeg.None && (hands.Held || !hands.Free || hands.Surface != _surface || hands.Wielded != _spec!.Item)) Cancel();

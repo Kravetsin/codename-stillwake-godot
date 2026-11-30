@@ -388,6 +388,10 @@ public partial class Figure : Node2D
             _beams.Add(beam);
             AddChild(beam);
         }
+        AddChild(_thread);
+        Lit.Set(_lampDrone);
+        _lampDrone.Scale = Vector2.One * (LampDroneSize / _lampDrone.Texture.GetWidth());
+        AddChild(_lampDrone);
 
         // The body turns and leans around its middle: its parts hang from a node half its height down.
         _body = new Node2D();
@@ -599,6 +603,8 @@ public partial class Figure : Node2D
     private const double AimsPast = 48;
 
     private readonly ThrownDrawing _thrown = new();
+    /// <summary>The reel's thread (inventor-toys), from the fist to what it hauls, cast out over <see cref="WeaponThrow.CastMs"/>: stand-in art.</summary>
+    private readonly Line2D _thread = new() { TopLevel = true, Width = 0.6f, Visible = false, ZIndex = 1, DefaultColor = new Color(0.86f, 0.92f, 1, 0.85f), Antialiased = true };
     private Transform2D? _flies;
     private double _outAngle;
     private bool _threw;
@@ -607,6 +613,7 @@ public partial class Figure : Node2D
     private void FlyThrown(HeldLook? item, Hero hero, Bend arm, double wrist, double carry, double elapsedMs)
     {
         _flies = null;
+        _thread.Visible = false;
         var spec = Stillwake.Content.Abilities.ThrowOf(Wields);
         if (item == null || spec == null)
         {
@@ -621,6 +628,12 @@ public partial class Figure : Node2D
         if (_thrown.Step(elapsedMs, item, spec, flight, inFist, shoulder, ThrownDrawing.VelocityOf(hero.Vx, hero.Vy)) is not { } drawn) return;
         var x = Vector2.FromAngle((float)drawn.Angle) * (float)item.Size;
         _flies = new Transform2D(x, new Vector2(-x.Y, x.X) * (float)drawn.Side, new Vector2((float)drawn.Grip.X, (float)drawn.Grip.Y));
+        if (!_thrown.Flying || _thrown.CastMs <= 0) return;
+        // Cast from the hand, it reaches the item as the haul takes it.
+        var fist = _waist.ToGlobal(Pixel(Rig.FistOf(arm)));
+        var grip = _flies.Value.Origin;
+        _thread.Points = [fist, fist.Lerp(grip, (float)Math.Min(1, _thrown.CastMs / WeaponThrow.CastMs))];
+        _thread.Visible = true;
     }
 
     /// <summary>The held item's place in the waist's frame: by its grip in the fist of <paramref name="arm"/>.</summary>
@@ -759,19 +772,46 @@ public partial class Figure : Node2D
     }
     private string _capePicture = Stillwake.Content.Cape.Item;
 
-    /// <summary>Whether the hero's head lamp shines (0077): none gives one now, the lamp drone toy brings it back (inventor-toys).</summary>
+    /// <summary>Whether the hero's lamp drone is on (inventor-toys): it hovers by the head and carries the head lamp's light.</summary>
     public bool HeadLamp
     {
         get => _lampWorn;
         set
         {
+            if (value && !_lampWorn) _lampDroneAt = null;
             _lampWorn = value;
             _headLamp.Visible = false;
             _faceLight.Visible = _lampWorn && _helmetWorn != null;
+            _lampDrone.Visible = _lampWorn;
         }
     }
 
-    /// <summary>Whether the hero scans (2026-11-07-the-scanner): none does now, the scanner toy brings it back (inventor-toys).</summary>
+    /// <summary>The lamp drone (inventor-toys), stand-in art: its bag picture, small, hovering behind and above the head.</summary>
+    private readonly Sprite2D _lampDrone = new()
+    {
+        TopLevel = true,
+        Visible = false,
+        ZIndex = 1,
+        Texture = ItemIcons.Icon(Stillwake.Content.Toys.Lamp),
+    };
+    /// <summary>How wide the lamp drone is drawn, px, and where it hovers from the neck, the hero faced right: behind and above the head.</summary>
+    private const float LampDroneSize = 9;
+    private static readonly Vector2 LampDroneFromHead = new(-7, -11);
+    /// <summary>How fast it closes on its place, a second: it trails a moving hero a little.</summary>
+    private const double LampDroneFollow = 12;
+    private Vector2? _lampDroneAt;
+
+    /// <summary>A frame of the lamp drone: it eases toward its place by the head, bobbing slowly.</summary>
+    private void ShowLampDrone(int facing, double elapsedMs)
+    {
+        if (!_lampWorn) return;
+        var place = HeadAt + new Vector2(LampDroneFromHead.X * facing, LampDroneFromHead.Y + 1.2f * MathF.Sin((float)(_timeMs / 450)));
+        var at = _lampDroneAt is { } was ? was.Lerp(place, (float)Math.Min(1, LampDroneFollow * elapsedMs / 1000)) : place;
+        _lampDroneAt = at;
+        _lampDrone.GlobalPosition = at;
+    }
+
+    /// <summary>Whether the hero scans (2026-11-07-the-scanner): the scanner toy on (inventor-toys), its crest on the helmet.</summary>
     public bool Scanner
     {
         get => _scannerWorn;
@@ -798,7 +838,7 @@ public partial class Figure : Node2D
     /// <summary>The scanner's pictures for the helmet worn, at its mount: each helmet's hugs its dome.</summary>
     private void ShowScanner()
     {
-        _scanner.Visible = false;
+        _scanner.Visible = _scannerWorn && _helmetWorn != null;
         if (!_scanner.Visible) return;
         var (name, x, y) = ScannerInk.Of(_helmetWorn!);
         _scanner.Texture = PixelArt.Picture(name);
@@ -809,8 +849,8 @@ public partial class Figure : Node2D
     /// <summary>Whether a point of its surface stops light; none where it stands on no grid.</summary>
     public Func<double, double, bool>? StopsLight { get; set; }
 
-    /// <summary>Where its head lamp shines from, pixels of the world: its head.</summary>
-    public Vector2 HeadLampAt => HeadAt;
+    /// <summary>Where its head lamp shines from, pixels of the world: its lamp drone (inventor-toys), its head before the drone is placed.</summary>
+    public Vector2 HeadLampAt => _lampDroneAt ?? HeadAt;
 
     /// <summary>The visor's middle as drawn, in pixels of the world, turning with the head: where a breath of room air puffs off (0081).</summary>
     public Vector2 Visor => _crown.ToGlobal(VisorOn);
@@ -1479,6 +1519,7 @@ public partial class Figure : Node2D
             _scannerDot.Visible = lit < _scannerDots.Length;
             if (_scannerDot.Visible) _scannerDot.Texture = _scannerDots[lit];
         }
+        ShowLampDrone(hero.Facing, elapsedMs);
         ShowTracker();
         ShowSuit();
         // Walking backwards, away from where it faces, the stride runs backwards too. On the ground only the

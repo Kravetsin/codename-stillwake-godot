@@ -161,7 +161,10 @@ Client-authoritative (0002).
 - **Held item shows** (`HeldLook`); plans, motors twist (`Twist`, `Driven`).
 - **Aimed in use** (aim-on-use): up, `LingerMs` after, at the pointer; shots, hits wait.
 - **Left** (0107, 0108): screwdriver works plans, repairs; plan, wiring, lays cables.
-- **Right, a throw** (companion-fights): `WeaponThrow` hits, hauled, caught; nothing starts one (inventor-toys).
+- **Right, a throw** (companion-fights): only with the reel on (inventor-toys); `WeaponThrow` hits, hauled on a thread
+  drawn from the fist, caught; the haul ends even with the reel off.
+- **Toys** (inventor-toys), every hero's from `ToysOn`: the lamp drone hovers by the head carrying `HeadLamps`' light, aimed
+  at the pointer or where a friend looks; the scanner shows its crest and the readout.
 - **One aim** (`Aiming.AimAt`): plan (back walls first), machine (0099), tank, door, valve, wreck, else nearest small
   piece; outlined, `UsePrompt` why; plan in hand, E idle; armed, small ones.
 - **Hits are rays** (tool-reach, hits-pass-wrecks): a fan (`ToolRays`) to walls, through wrecks; **sparks** the haze's

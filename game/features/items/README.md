@@ -48,8 +48,8 @@ The wrist's metal, screens, keys and gauge (0074, 0081) are `game/shared/`'s (`W
 
 - **What the slots show** is the world with this peer's own commands in flight made (`Reading`,
   0014), read every 100 ms and after each send.
-- **Clicks**: left picks a stack and puts it; right picks half, rounded up, or puts one, or breathes an own
-  canister (0047). A drag let go over a slot puts, over the world throws, over a panel nothing; along
+- **Clicks**: left picks a stack and puts it; right picks half, rounded up, or puts one, breathes an own
+  canister (0047) or switches an own toy (inventor-toys), framed while on. A drag let go over a slot puts, over the world throws, over a panel nothing; along
   the closed hotbar it only chooses.
 - **Shift** sends a stack to the open machine (a fuel to its `FuelSlot`; a queued station's own kind, else first
   empty input); else quick equip (0047) for a worn kind, swapping with the first worn when none is free; else between

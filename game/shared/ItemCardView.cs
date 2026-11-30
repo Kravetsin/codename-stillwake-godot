@@ -357,7 +357,8 @@ public static class ItemCardView
     /// <summary>An electric tool's draw while it works: the battery's row, a bolt by the number.</summary>
     private static Control DrawRow(int power, CardBoost? boost)
     {
-        var drawn = Powered(power.ToString(CultureInfo.InvariantCulture), boost is { } b ? Style.Text(BoldMono, 15, TechColour(b.Tech)) : ValueText);
+        // Drawn in thousandths of a power-tick (inventor-toys), shown in power units: a toy's a fraction of one.
+        var drawn = Powered((power / (double)Stillwake.Content.Charge.Scale).ToString("0.##", CultureInfo.InvariantCulture), boost is { } b ? Style.Text(BoldMono, 15, TechColour(b.Tech)) : ValueText);
         if (boost != null) drawn.AddChild(Mark(boost));
         return SignRow(CardSign.Battery, false, T("card.draw"), null, SpecialText, drawn);
     }

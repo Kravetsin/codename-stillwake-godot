@@ -226,12 +226,12 @@ public class EnergyTabTests
         inventory[belt[0].Slot] = new Stack("battery", 1, Full / 2);
         inventory[belt[2].Slot] = new Stack("accumulator", 1, 7);
         bool Open(Place p) => p != belt[1];
-        var read = EnergyRead.Of(inventory, (Full / 2 + 7, Full + Spec.Charge.Accumulator), Open, "grinder");
+        var read = EnergyRead.Of(inventory, (Full / 2 + 7, Full + Spec.Charge.Accumulator), Open, "grinder", []);
         Assert.Equal([(Full / 2, Full), (7, Spec.Charge.Accumulator)], read.Stores);
         Assert.Equal(["battery", "accumulator"], read.Items);
-        Assert.Equal(Spec.Items.Get("grinder").Draw, read.Draw);
+        Assert.Equal(Spec.Items.Get("grinder").Draw / S, read.Draw);
         Assert.Equal(Charges.BeltMost(2), read.Belt.Most);
-        Assert.Equal(0, EnergyRead.Of(inventory, (0, 0), _ => true, null).Draw);
-        Assert.Equal([(Full / 2, Full), null, (7, Spec.Charge.Accumulator)], EnergyRead.Of(inventory, (0, 0), _ => true, "fireAxe").Stores);
+        Assert.Equal(0, EnergyRead.Of(inventory, (0, 0), _ => true, null, []).Draw);
+        Assert.Equal([(Full / 2, Full), null, (7, Spec.Charge.Accumulator)], EnergyRead.Of(inventory, (0, 0), _ => true, "fireAxe", []).Stores);
     }
 }

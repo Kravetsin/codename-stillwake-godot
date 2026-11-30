@@ -656,6 +656,9 @@ public partial class HeroView : Node2D
         _figure.Signal = m.Crew.SignalOf(client.Id);
         _figure.Jetpack = jetpack;
         _figure.LampAim = pointer is { } aim ? new Vector2((float)(aim.X * Rig.Cell), (float)(aim.Y * Rig.Cell)) : null;
+        // The toys on (inventor-toys): the lamp drone by the head, the scanner's crest and readout.
+        var toys = m.Items.ToysOn(client.Id);
+        (_figure.HeadLamp, _figure.Scanner) = (toys.Contains(Content.Toys.Lamp), toys.Contains(Content.Toys.Scanner));
         _figure.CapeWorn = cape;
         _figure.EffectSkin = SkinEffects.Of(effect);
         // The suit frosts over or scorches with the body, not the place (body-temperature, picks F2 and H3).

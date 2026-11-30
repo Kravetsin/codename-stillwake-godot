@@ -48,7 +48,7 @@ public class ThrownDrawingTests
         var thrown = new WeaponThrow();
         var drawing = new ThrownDrawing();
         drawing.Step(Frame, look, spec, null, Held(), shoulder, own);
-        Assert.True(thrown.Begin(new ThrowHands(item, true, false, 0), 500));
+        Assert.True(thrown.Begin(new ThrowHands(item, true, false, 0, true), 500));
         Assert.True(thrown.Leave(hero, new Point(hand.X + (int)(facing * 40 * Hero.Unit * Math.Cos(aim)), hand.Y + (int)(40 * Hero.Unit * Math.Sin(aim)))));
         (Vec, double) Local(HeldPlace? at) => at is { } p
             ? (new Vec((p.Grip.X - shoulder.X) * facing, p.Grip.Y - shoulder.Y), facing > 0 ? p.Angle : Math.PI - p.Angle) : (fist, turn);
@@ -179,7 +179,7 @@ public class ThrownDrawingTests
         var thrown = new WeaponThrow();
         var drawing = new ThrownDrawing();
         var seen = new RemoteHeroes();
-        Assert.True(thrown.Begin(new ThrowHands(item, true, false, 0), 500));
+        Assert.True(thrown.Begin(new ThrowHands(item, true, false, 0, true), 500));
         Assert.True(thrown.Leave(hero, new Point(hand.X + 40 * Hero.Unit, hand.Y)));
         Vec? last = null;
         Vec at = held.Grip;

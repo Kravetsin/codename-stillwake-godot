@@ -93,8 +93,22 @@ public partial class SlotBox : Panel
     private readonly ColorRect _fill = new() { MouseFilter = MouseFilterEnum.Ignore };
     private readonly Panel _keptDot = new() { MouseFilter = MouseFilterEnum.Ignore, Visible = false, Position = new Vector2(3, 3), Size = new Vector2(6, 6) };
     private readonly FavouriteStar _star = new(5.1f) { Visible = false };
+    /// <summary>The frame of a toy on (inventor-toys): a pale green edge with a soft glow, inside the slot's own.</summary>
+    private readonly Panel _toyOn = new() { MouseFilter = MouseFilterEnum.Ignore, Visible = false };
+    private static readonly StyleBoxFlat ToyFrame = ToyFrameStyle();
 
     public SlotBox() : this(new Place(0), Slots.SizeOf(SlotScale.Normal)) { }
+
+    /// <summary>Whether its stack is a toy switched on: framed, read by <see cref="Show"/>.</summary>
+    public bool ToyOn { get; set; }
+
+    private static StyleBoxFlat ToyFrameStyle()
+    {
+        var box = new StyleBoxFlat { DrawCenter = false, BorderColor = SlotLooks.Green.Lerp(Colors.White, 0.35f), ShadowColor = SlotLooks.Green with { A = 0.45f }, ShadowSize = 4 };
+        box.SetBorderWidthAll(2);
+        box.SetCornerRadiusAll(3);
+        return box;
+    }
 
     /// <param name="size">Its side in pixels, <see cref="Ui.Slot"/>.</param>
     /// <param name="key">The key that chooses it, drawn small in its top-left corner: a hotbar slot's digit; none for any other.</param>
@@ -115,6 +129,9 @@ public partial class SlotBox : Panel
         // Beside a hotbar slot's digit; in the corner elsewhere.
         _star.Position = new Vector2(key != null ? 17 : 8, 8) - _star.Size / 2;
         AddChild(_star);
+        _toyOn.AddThemeStyleboxOverride("panel", ToyFrame);
+        AddChild(_toyOn);
+        _toyOn.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(_track);
         // The charge mockup's 3 px bar, inset along the foot: 4 px from the sides, 3 from its bottom.
         _track.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomWide);
@@ -224,6 +241,7 @@ public partial class SlotBox : Panel
         Fit(_kept, stack == null ? Kept : null);
         _keptDot.Visible = Kept != null;
         _star.Visible = Favourite && stack != null;
+        _toyOn.Visible = ToyOn && stack != null;
         ShowCharge(stack);
         _count.Text = stack is { Count: > 1 } ? stack.Count.ToString() : "";
         Modulate = picked ? new Color(1, 1, 1, 0.4f) : glow == SlotGlow.Refuses ? new Color(1, 1, 1, Refused) : Colors.White;

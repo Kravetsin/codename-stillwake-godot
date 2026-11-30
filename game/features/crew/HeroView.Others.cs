@@ -57,6 +57,9 @@ public partial class HeroView
             shown.Figure.Wear(Suits.Of(m.Players, id), helmet, body, m.Players.LookOf(id));
             shown.Figure.Suit = SuitGlow.Of(crew, m.Items, id, _client.World.Tick);
             shown.Figure.Signal = crew.SignalOf(id);
+            // A friend's toys on (inventor-toys): its lamp drone, shining where its head looks, and its scanner's crest.
+            var toys = m.Items.ToysOn(id);
+            (shown.Figure.HeadLamp, shown.Figure.Scanner) = (toys.Contains(Content.Toys.Lamp), toys.Contains(Content.Toys.Scanner));
             var (strikes, heard) = _heardChops.GetValueOrDefault(id);
             var chop = heard.Last;
             var stroke = Strokes.Of(strikes);

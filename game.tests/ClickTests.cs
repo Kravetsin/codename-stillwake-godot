@@ -107,6 +107,24 @@ public class ClickTests
         Assert.Equal(new Clicked(new Picked(Box(1), 2)), Clicks.On(null, Click(Box(1), rations, right: true)));
     }
 
+    /// <summary>
+    /// A toy of the hero's own is switched by the right button, nothing picked (inventor-toys): on while off, off while on, each by
+    /// itself; in a crate, or with a stack picked, it is any stack.
+    /// </summary>
+    [Fact]
+    public void SwitchAToyOfTheHerosOwnWithTheRightButtonNothingPicked()
+    {
+        var lamp = new Stack(Spec.Toys.Lamp, 1);
+        Assert.Equal(new Clicked(null, new Run(Spec.Toys.Lamp, true)), Clicks.On(null, Click(Inv(12), lamp, right: true)));
+        var on = Click(Inv(12), lamp, right: true) with { ToysOn = [Spec.Toys.Scanner, Spec.Toys.Lamp] };
+        Assert.Equal(new Clicked(null, new Run(Spec.Toys.Lamp, false)), Clicks.On(null, on));
+        Assert.Equal(new Clicked(null, new Run(Spec.Toys.Reel, true)), Clicks.On(null, on with { Stack = new Stack(Spec.Toys.Reel, 1) }));
+        Assert.Equal(new Clicked(new Picked(Box(1), 1)), Clicks.On(null, Click(Box(1), lamp, right: true)));
+        Assert.Equal(new Clicked(null, new Move(Inv(3), Inv(12), 1)), Clicks.On(new Picked(Inv(3), 1), Click(Inv(12), lamp, right: true)));
+        // The left button picks it as any stack.
+        Assert.Equal(new Clicked(new Picked(Inv(12), 1)), Clicks.On(null, Click(Inv(12), lamp)));
+    }
+
     [Fact]
     public void BreatheACanisterOfTheHerosOwnWithTheRightButtonNothingPicked()
     {
