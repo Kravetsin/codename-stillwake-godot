@@ -93,7 +93,7 @@ public partial class SlotBox : Panel
     private readonly ColorRect _fill = new() { MouseFilter = MouseFilterEnum.Ignore };
     private readonly Panel _keptDot = new() { MouseFilter = MouseFilterEnum.Ignore, Visible = false, Position = new Vector2(3, 3), Size = new Vector2(6, 6) };
     private readonly FavouriteStar _star = new(5.1f) { Visible = false };
-    /// <summary>The frame of a toy on (inventor-toys): a pale green edge with a soft glow, inside the slot's own.</summary>
+    /// <summary>The frame of a toy on (inventor-toys): a pale turquoise edge with a soft glow, inside the slot's own.</summary>
     private readonly Panel _toyOn = new() { MouseFilter = MouseFilterEnum.Ignore, Visible = false };
     private static readonly StyleBoxFlat ToyFrame = ToyFrameStyle();
 
@@ -104,7 +104,7 @@ public partial class SlotBox : Panel
 
     private static StyleBoxFlat ToyFrameStyle()
     {
-        var box = new StyleBoxFlat { DrawCenter = false, BorderColor = SlotLooks.Green.Lerp(Colors.White, 0.35f), ShadowColor = SlotLooks.Green with { A = 0.45f }, ShadowSize = 4 };
+        var box = new StyleBoxFlat { DrawCenter = false, BorderColor = SlotLooks.Turquoise.Lerp(Colors.White, 0.35f), ShadowColor = SlotLooks.Turquoise with { A = 0.45f }, ShadowSize = 4 };
         box.SetBorderWidthAll(2);
         box.SetCornerRadiusAll(3);
         return box;

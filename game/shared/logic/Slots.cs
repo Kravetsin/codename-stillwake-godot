@@ -20,6 +20,8 @@ public enum SlotTint
     Tool,
     /// <summary>Worn (<c>ItemSpec.Equip</c>: the jetpack, the battery): the equipment's green.</summary>
     Worn,
+    /// <summary>A gadget (<see cref="Spec.Toys"/>, inventor-toys): turquoise, its frame brighter while it is on.</summary>
+    Gadget,
 }
 
 /// <summary>
@@ -81,7 +83,7 @@ public static class Slots
 
     /// <summary>How a slot holding <paramref name="item"/> is tinted.</summary>
     public static SlotTint TintOf(string item) =>
-        ItemCards.IsTool(item) ? SlotTint.Tool : Spec.Items.Get(item).Equip != null ? SlotTint.Worn : SlotTint.Plain;
+        Spec.Toys.Is(item) ? SlotTint.Gadget : ItemCards.IsTool(item) ? SlotTint.Tool : Spec.Items.Get(item).Equip != null ? SlotTint.Worn : SlotTint.Plain;
 
     /// <summary>The setting's word in the settings file.</summary>
     public static string NameOf(SlotScale scale) => scale == SlotScale.Large ? "large" : "normal";
