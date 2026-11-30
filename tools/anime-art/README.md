@@ -28,8 +28,7 @@ finish is `wash.js`, one for every subject.
 
 ## What it draws
 
-The toys' pictures (`hero_lampDrone*`, `hero_reel`, `hero_scanner*`, their `items/`) are raw paint cut by
-`tools/pick-kit/pages/toys/export.js`, which writes `ToyInk.cs` and `ScannerInk.cs` (inventor-toys); nothing here draws them.
+Not the toys (inventor-toys): raw paint cut by `tools/pick-kit/pages/toys/export.js`.
 
 | Subject | Pictures |
 | --- | --- |
