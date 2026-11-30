@@ -811,8 +811,8 @@ public partial class Figure : Node2D
     private readonly Node2D _lampDrone = new() { TopLevel = true, Visible = false, ZIndex = 1 };
     private readonly Sprite2D _lampBall = new() { Centered = false, Offset = -Pt(ToyInk.DroneMiddle) }, _lampPuff = new() { Centered = false };
     private static readonly Texture2D?[] LampPuffs = new Texture2D?[ToyInk.PuffWidths.Length];
-    /// <summary>Where it hovers from the neck, the hero faced right: behind and above the head.</summary>
-    private static readonly Vector2 LampDroneFromHead = new(-7, -11);
+    /// <summary>Where it hovers from the neck, the hero faced right: behind and above the head, the ball clear of every helmet.</summary>
+    private static readonly Vector2 LampDroneFromHead = new(-10, -19);
     /// <summary>How fast it closes on its place, a second: it trails a moving hero a little.</summary>
     private const double LampDroneFollow = 12;
     /// <summary>How fast its thruster's puff runs through its frames, a second, and how much it flickers.</summary>
