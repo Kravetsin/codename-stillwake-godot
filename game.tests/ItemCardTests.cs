@@ -182,6 +182,19 @@ public class ItemCardTests
     }
 
     [Fact]
+    public void ShowGadgetsOnTheMediumCard()
+    {
+        foreach (var toy in Spec.Toys.All)
+        {
+            var card = ItemCards.Of(toy);
+            Assert.True(card.Gadget);
+            Assert.False(card.Worn || card.Food || card.Tool);
+        }
+        Assert.False(ItemCards.Of("scrap").Gadget);
+        Assert.False(ItemCards.Of("battery").Gadget);
+    }
+
+    [Fact]
     public void WearEquipmentOnTheMediumCard()
     {
         // A battery's number is its charge, set per stack: no rows.

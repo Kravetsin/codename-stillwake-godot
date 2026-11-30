@@ -120,8 +120,11 @@ public sealed record ItemCard(
     /// <summary>Worn in an equipment slot: its card edged and its kind written in green.</summary>
     public bool Worn { get; init; }
 
-    /// <summary>Eaten: its card edged and its kind written in coral.</summary>
+    /// <summary>Eaten: its card edged and its kind written in raspberry, its slot's colour.</summary>
     public bool Food { get; init; }
+
+    /// <summary>A gadget switched on from the bag (inventor-toys): food's medium card, edged and its kind written in turquoise, its slot's colour.</summary>
+    public bool Gadget { get; init; }
 
     /// <summary>Holds a liquid, a canister or a bottle (liquid-volumes): food's card, edged and its kind written in its rows' cyan.</summary>
     public bool Liquid { get; init; }

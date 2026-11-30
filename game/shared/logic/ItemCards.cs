@@ -50,6 +50,7 @@ public static class ItemCards
             if (Spec.Modules.TryGet(item, out var module)) card = card with { Tech = TechOf(module) };
             if (Spec.Foods.Of(item) is { } food) return card with { Food = true, Rows = FoodRows(food, null) };
             if (Litres.In(item) != null) return card with { Liquid = true, Rows = LiquidRows(item, 1) };
+            if (Spec.Toys.Is(item)) return card with { Gadget = true };
             return Spec.Items.Get(item).Equip == null ? card : Worn(card);
         }
         if (item == Spec.Harpoon.Item) return new ItemCard(item, name, kind, HarpoonTiles(), key, price);

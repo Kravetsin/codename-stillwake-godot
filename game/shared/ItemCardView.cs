@@ -27,8 +27,10 @@ public static class ItemCardView
     public static readonly Color Green = new(Charges.Green);
     private static readonly Color Ground = new("0f1729"), Rule = new("1b2538"), Hint = new("8a97ab");
     private static readonly Color ToolEdge = new("a58b58"), WornEdge = new("65a36a");
-    /// <summary>Food's coral, set A's pick (2026-11-14-food-and-gear-cards): its card's edge and its kind.</summary>
-    private static readonly Color FoodEdge = new("a8705f"), FoodKind = new("f0997a");
+    /// <summary>Food's raspberry, its slot's (picked 2026-11-30): its card's edge and its kind.</summary>
+    private static readonly Color FoodEdge = new("a8648f"), FoodKind = SlotLooks.Raspberry;
+    /// <summary>A gadget's turquoise, its slot's (inventor-toys): its card's edge and its kind.</summary>
+    private static readonly Color GadgetEdge = new("4f9f95"), GadgetKind = SlotLooks.Turquoise;
     /// <summary>A canister's or a bottle's cyan, its rows' sign's: its card's edge and its kind.</summary>
     private static readonly Color LiquidEdge = new("4f8aa3"), LiquidKind = new("68c3e6");
 
@@ -51,6 +53,7 @@ public static class ItemCardView
     private static readonly LabelSettings WornKindText = Style.Text(Style.Mono, 11, Green);
     private static readonly LabelSettings FoodKindText = Style.Text(Style.Mono, 11, FoodKind);
     private static readonly LabelSettings LiquidKindText = Style.Text(Style.Mono, 11, LiquidKind);
+    private static readonly LabelSettings GadgetKindText = Style.Text(Style.Mono, 11, GadgetKind);
     private static readonly LabelSettings HintText = Style.Text(Style.Mono, 11, Hint);
     private static readonly LabelSettings DotText = Style.Text(Style.Mono, 11, Style.Slate500);
     private static readonly LabelSettings KeyText = Style.Text(BoldMono, 10, Style.Slate300);
@@ -75,7 +78,7 @@ public static class ItemCardView
     private static readonly LabelSettings DetailText = Style.Text(Style.Mono, 10, Hint);
 
     /// <summary>The card of <paramref name="card"/>, sized to its content.</summary>
-    public static Control Build(ItemCard card) => card.Tool ? ToolCard(card) : card.Worn || card.Food || card.Liquid ? WornCard(card) : Compact(card);
+    public static Control Build(ItemCard card) => card.Tool ? ToolCard(card) : card.Worn || card.Food || card.Liquid || card.Gadget ? WornCard(card) : Compact(card);
 
     /// <summary>Name and kind on one line, under them its line where it has one; a key where it has one, a drone's charge; then the bands and a station's block.</summary>
     private static Control Compact(ItemCard card)
@@ -123,14 +126,14 @@ public static class ItemCardView
     }
 
     /// <summary>
-    /// The medium card, a worn item's or food's (2026-11-14-food-and-gear-cards): the picture in its window beside the name and kind,
+    /// The medium card, a worn item's, food's or a gadget's (2026-11-14-food-and-gear-cards): the picture in its window beside the name and kind,
     /// a battery's charge under them; then its line or its rows under their groups; the key and its hint; food's price under it.
     /// </summary>
     private static Control WornCard(ItemCard card)
     {
         // Food and a liquid are kept, not worn: their price is under their rows, as on a meal's card.
         bool kept = card.Food || card.Liquid;
-        var side = Column(5, Title(card, card.Food ? FoodKindText : card.Liquid ? LiquidKindText : WornKindText));
+        var side = Column(5, Title(card, card.Food ? FoodKindText : card.Liquid ? LiquidKindText : card.Gadget ? GadgetKindText : WornKindText));
         if (card.Charge is { } charge)
         {
             var held = Powered(T("card.stored", ("n", charge.Stored), ("all", charge.Capacity)), DetailText);
@@ -160,7 +163,7 @@ public static class ItemCardView
             column.AddChild(Padded(sells, 12, 0, 12, 8));
         }
         Bottom(kept ? card with { Price = null } : card, column);
-        return Screen(column, card.Food ? FoodEdge : card.Liquid ? LiquidEdge : WornEdge, 2, WornWidth);
+        return Screen(column, card.Food ? FoodEdge : card.Liquid ? LiquidEdge : card.Gadget ? GadgetEdge : WornEdge, 2, WornWidth);
     }
 
     /// <summary>Under any card: what the open station does with it, the band while unknown, a station's block.</summary>
