@@ -23,7 +23,6 @@ public class AsteroidTests
     private static readonly string Axe = Weapons.Axe.Item, Drill = Weapons.Drill.Item;
     /// <summary>What the drill draws a tick it runs, in power-ticks (0055).</summary>
     private static readonly int Draw = Stillwake.Content.Items.Get(Weapons.Drill.Item).Draw!.Value;
-    private const int S = Stillwake.Content.Charge.Scale;
     private static readonly int Full = Stillwake.Content.Charge.Battery;
     private static readonly int Belt = Inventory.Slots + 2;
 
@@ -224,7 +223,7 @@ public class AsteroidTests
         Assert.Equal(Battery(Full), w.M.Items.Inventory(0)[Belt]);
         // Fifty hits on one tick and none on the next three cost the same: four ticks of the draw.
         Hits(w, 50, Drill).Run(4);
-        Assert.Equal(Battery(Full - 4 * Draw * S), w.M.Items.Inventory(0)[Belt]);
+        Assert.Equal(Battery(Full - 4 * Draw), w.M.Items.Inventory(0)[Belt]);
         Assert.Empty(w.Refusals);
         Assert.Equal(Weapons.Axe.Damage + 50 * Weapons.Drill.Damage, Pieces(w)[0].Damage);
     }
@@ -233,7 +232,7 @@ public class AsteroidTests
     public void ABatteryRunsTheDrillTillItsChargeIsSpentThenItsHitsAreRefusedFlat()
     {
         // A third of a battery, 600 ticks: a full one's 1800 outlast the helmet's air out here.
-        var w = Facing("asteroid", 600 * Draw * S);
+        var w = Facing("asteroid", 600 * Draw);
         // Held still, so the rock stays by the hero for the battery's whole run.
         (Pieces(w)[0].Speed, Pieces(w)[0].Vx) = (0, 0);
         Hits(w, 1, Drill).Run(600);
@@ -250,7 +249,7 @@ public class AsteroidTests
     [Fact]
     public void RefusesTheDrillFlatWithNoBatteryWornOrNoneHoldingATickTheBagsLeftAlone()
     {
-        var w = Facing("hullSection", Draw * S - 1, Draw * S - 1).Put(5, Battery(Full));
+        var w = Facing("hullSection", Draw - 1, Draw - 1).Put(5, Battery(Full));
         Hits(w, 1, Drill).Run();
         var bare = Facing("hullSection");
         Hits(bare, 1, Drill).Run();
@@ -259,7 +258,7 @@ public class AsteroidTests
         Assert.Equal(["items.flat", "items.flat"], Reasons(bare));
         Assert.Equal(0, Pieces(w)[0].Damage);
         Assert.Equal(Battery(Full), w.M.Items.Inventory(0)[5]);
-        Assert.Equal(Battery(Draw * S - 1), w.M.Items.Inventory(0)[Belt]);
+        Assert.Equal(Battery(Draw - 1), w.M.Items.Inventory(0)[Belt]);
     }
 
     [Fact]
@@ -285,7 +284,7 @@ public class AsteroidTests
     [Fact]
     public void DrillsWithoutDrainingInCreativeMode()
     {
-        var w = Facing("asteroid", Draw * S);
+        var w = Facing("asteroid", Draw);
         w.Do(new SetCreative(true)).Run();
         Hits(w, 5, Drill).Run(10);
         var bare = Facing("asteroid");
@@ -293,7 +292,7 @@ public class AsteroidTests
         Hits(bare, 5, Drill).Run(10);
         Assert.Empty(w.Refusals);
         Assert.Empty(bare.Refusals);
-        Assert.Equal(Battery(Draw * S), w.M.Items.Inventory(0)[Belt]);
+        Assert.Equal(Battery(Draw), w.M.Items.Inventory(0)[Belt]);
         Assert.Equal((5, 5), (Pieces(w)[0].Damage, Pieces(bare)[0].Damage));
     }
 
@@ -304,8 +303,8 @@ public class AsteroidTests
         Hits(w, 1, Drill);
         Hits(w, 1, Drill, peer: 1).Do(HewTesting.Hit(w, 1, Axe) with { From = 1 }).Run(2);
         Assert.Empty(w.Refusals);
-        Assert.Equal(Full - 2 * Draw * S, w.M.Items.Inventory(0)[Belt]!.Charge);
-        Assert.Equal(Full - 2 * Draw * S, w.M.Items.Inventory(1)[Belt]!.Charge);
+        Assert.Equal(Full - 2 * Draw, w.M.Items.Inventory(0)[Belt]!.Charge);
+        Assert.Equal(Full - 2 * Draw, w.M.Items.Inventory(1)[Belt]!.Charge);
         Assert.Equal(2 * Weapons.Drill.Damage + Weapons.Axe.Damage, Pieces(w)[0].Damage);
     }
 

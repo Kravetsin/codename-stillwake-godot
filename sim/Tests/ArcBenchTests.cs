@@ -179,8 +179,8 @@ public class ArcBenchTests
     {
         var w = World().Put(Belt, new Stack(Accumulator, 1, Spec.Charge.Accumulator));
         Assert.Equal((Spec.Charge.Accumulator, Spec.Charge.Accumulator), w.M.Items.BeltCharge(0));
-        int draw = Spec.Items.Get(Drill).Draw!.Value, ticks = Spec.Charge.Accumulator / Spec.Charge.Scale / draw;
-        Assert.Equal(3 * Spec.Charge.Battery / Spec.Charge.Scale / draw, ticks);
+        int draw = Spec.Items.Get(Drill).Draw!.Value, ticks = Spec.Charge.Accumulator / draw;
+        Assert.Equal(3 * Spec.Charge.Battery / draw, ticks);
         w.Do(new Run(Drill, true)).Run(ticks);
         Assert.Equal(Drill, w.M.Items.Running(0));
         Assert.Equal(0, w.M.Items.Inventory(0)[Belt]!.Charge);

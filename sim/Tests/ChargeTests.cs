@@ -279,17 +279,17 @@ public class ChargeTests
         var w = new Scenario(Layout.Empty).Put(Belt, Charged(2 * S)).Put(Belt + 1, Charged(10 * S)).Put(0, Charged(Full));
         Assert.Equal((12 * S, 2 * Full), w.M.Items.BeltCharge(0));
         // The first holds too little for 3: the second pays it whole.
-        Assert.True(w.M.Items.Drain(0, 3));
+        Assert.True(w.M.Items.Drain(0, 3 * S));
         Assert.Equal([Charged(2 * S), Charged(7 * S), null], w.M.Items.Inventory(0).Skip(Belt).Take(3));
-        Assert.True(w.M.Items.Drain(0, 1));
+        Assert.True(w.M.Items.Drain(0, 1 * S));
         Assert.Equal([Charged(S), Charged(7 * S), null], w.M.Items.Inventory(0).Skip(Belt).Take(3));
-        Assert.True(w.M.Items.Drain(0, 7));
+        Assert.True(w.M.Items.Drain(0, 7 * S));
         // Neither holds 3 now; the full battery in the bag is not worn, so it pays nothing.
-        Assert.False(w.M.Items.Drain(0, 3));
+        Assert.False(w.M.Items.Drain(0, 3 * S));
         Assert.Equal([Charged(S), Charged(0), null], w.M.Items.Inventory(0).Skip(Belt).Take(3));
         Assert.Equal(Charged(Full), w.M.Items.Inventory(0)[0]);
         Assert.Equal((S, 2 * Full), w.M.Items.BeltCharge(0));
-        Assert.False(w.M.Items.Drain(1, 1));
+        Assert.False(w.M.Items.Drain(1, 1 * S));
         Assert.Equal((0, 0), w.M.Items.BeltCharge(1));
     }
 
@@ -298,8 +298,8 @@ public class ChargeTests
     {
         var w = new Scenario(Layout.Empty).Put(Belt, Charged(10));
         w.Do(new SetCreative(true)).Run();
-        Assert.True(w.M.Items.Drain(0, 3));
-        Assert.False(w.M.Items.Drain(1, 3));
+        Assert.True(w.M.Items.Drain(0, 3 * S));
+        Assert.False(w.M.Items.Drain(1, 3 * S));
         Assert.Equal(Charged(10), w.M.Items.Inventory(0)[Belt]);
     }
 

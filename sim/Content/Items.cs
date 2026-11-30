@@ -28,8 +28,8 @@ namespace Stillwake.Content;
 /// tool runs on. Only for a stack of one, and never in a cost, so paying with one never destroys its charge.
 /// </param>
 /// <param name="Draw">
-/// An electric tool: the power it draws every tick it runs, hitting or not, as a machine draws (<see cref="Charge"/>), from the
-/// belt's batteries. Held, the energy bar shows; its card shows the draw.
+/// An electric tool or a toy: what it draws every tick it runs or is on, hitting or not, in thousandths of a power-tick (stored
+/// charge, <see cref="Charge"/>), from the belt's batteries. Held, the energy bar shows; its card shows the draw.
 /// </param>
 /// <param name="Gear">
 /// What a hero keeps when it dies: its tools, what it wears and the batteries. Everything else it carries is
@@ -246,18 +246,23 @@ public static class Items
         new("nailer", 1, Gear: true, Group: ItemGroup.Tool),
         // A gun of a sky shard (2026-10-27-the-railgun): a nail a shot and the belt's charge for it.
         new("railgun", 1, Gear: true, Group: ItemGroup.Tool),
-        // Electric: draws from the belt's batteries while it drills (0053, 0054); 1, so a battery lasts it 90 s (lighter-tools).
-        new("drill", 1, Draw: 1, Gear: true, Group: ItemGroup.Tool),
+        // Electric: draws from the belt's batteries while it drills (0053, 0054); a power-tick a tick, so a battery lasts it 90 s (lighter-tools).
+        new("drill", 1, Draw: 1000, Gear: true, Group: ItemGroup.Tool),
         // Electric: a builder working a 2×2 square while the belt pays its draw, one cell flat (power-driver).
-        new("powerDriver", 1, Draw: 1, Gear: true, Group: ItemGroup.Tool),
+        new("powerDriver", 1, Draw: 1000, Gear: true, Group: ItemGroup.Tool),
         // The salvage tools (salvage-tools): two electric, run as the drill is; two swung or thrust. The grinder draws
         // twice the drill, its price for three times the drill on wrecks (lighter-tools).
-        new("grinder", 1, Draw: 2, Gear: true, Group: ItemGroup.Tool),
-        new("plasmaCutter", 1, Draw: 1, Gear: true, Group: ItemGroup.Tool),
+        new("grinder", 1, Draw: 2000, Gear: true, Group: ItemGroup.Tool),
+        new("plasmaCutter", 1, Draw: 1000, Gear: true, Group: ItemGroup.Tool),
         new("spear", 1, Gear: true, Group: ItemGroup.Tool),
         new("sledgehammer", 1, Gear: true, Group: ItemGroup.Tool),
         // Swung as the axe, for stone once the drill is flat (the-pickaxe).
         new("pickaxe", 1, Gear: true, Group: ItemGroup.Tool),
+        // The inventor's toys (Toys), switched on from the bag, each drawing while on. Provisional (inventor-toys): a battery runs the
+        // lamp drone alone ten minutes, the scanner seven and a half, the reel half an hour.
+        new(Toys.Lamp, 1, Draw: 150, Gear: true, Group: ItemGroup.Tool),
+        new(Toys.Scanner, 1, Draw: 200, Gear: true, Group: ItemGroup.Tool),
+        new(Toys.Reel, 1, Draw: 50, Gear: true, Group: ItemGroup.Tool),
         // Equipment, worn in a slot of its kind (Inventory.Equipment).
         new("jetpack", 1, Equip: "back", Gear: true, Group: ItemGroup.Wearable),
         // Holds charge for any electric tool, worn on the belt; filled at a charging station.

@@ -141,14 +141,17 @@ public sealed partial class ItemsModule
     }
 
     /// <summary>
-    /// A run of an electric item turned on, mostly, or off; now and then of any item, so <c>items.notElectric</c> is
-    /// drawn. Turning on is refused <c>items.notHeld</c> by a sender carrying none and <c>items.flat</c> by one whose
-    /// belt cannot pay; taken, it drains the belt every tick till it is turned off or the belt is flat.
+    /// A run of an electric item turned on, mostly, or off, a toy one time in three (inventor-toys); now and then of any item, so
+    /// <c>items.notElectric</c> is drawn. Turning on is refused <c>items.notHeld</c> by a sender holding none, a toy's
+    /// <c>items.notCarried</c> by one carrying none, and <c>items.flat</c> by one whose belt cannot pay; taken, it drains the belt
+    /// every tick till it is turned off or the belt is flat.
     /// </summary>
     private static Run RunOrStop(Rng rng, int from)
     {
         var all = Content.Items.All;
-        string item = rng.Below(6) == 0 ? all[(int)rng.Below((uint)all.Count)].Id : Electric[(int)rng.Below((uint)Electric.Length)].Id;
+        string item = rng.Below(6) == 0 ? all[(int)rng.Below((uint)all.Count)].Id
+            : rng.Below(3) == 0 ? Content.Toys.All[(int)rng.Below((uint)Content.Toys.All.Count)]
+            : Electric[(int)rng.Below((uint)Electric.Length)].Id;
         return new Run(item, rng.Below(3) != 0) { From = from };
     }
 

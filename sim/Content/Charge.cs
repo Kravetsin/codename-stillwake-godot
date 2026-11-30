@@ -2,15 +2,15 @@ namespace Stillwake.Content;
 
 /// <summary>
 /// Charge, in the units machines draw power in (0053): a power-tick is one unit of power drawn for a
-/// tick, so a machine drawing 3 for 600 ticks uses 1800. A store declares a <c>Capacity</c> (a battery),
-/// a consumer a <c>Draw</c> (an electric tool), both in these units; how long a store lasts any one
+/// tick, so a machine drawing 3 for 600 ticks uses 1800. A store declares a <c>Capacity</c> (a battery) and an
+/// item a <c>Draw</c> (an electric tool, a toy), both stored as <see cref="Scale"/> says; how long a store lasts any one
 /// consumer is never shown.
 /// </summary>
 public static class Charge
 {
     /// <summary>
     /// Stored charge is in thousandths of a power-tick: a charging station's share of power, in
-    /// thousandths, adds whole numbers.
+    /// thousandths, adds whole numbers; an item's draw is too, so a toy may draw less than one a tick (inventor-toys).
     /// </summary>
     public const int Scale = 1000;
 

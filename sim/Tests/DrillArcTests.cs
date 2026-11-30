@@ -124,22 +124,22 @@ public class DrillArcTests
     public void AFittedDrillDrawsTwoATickAPlainOneOneAndRefusesToRunOnABeltShortOfTwo()
     {
         int plain = Spec.Items.Get(Drill).Draw!.Value, fitted = Boost.Cost(plain, Spec.Modules.Arc.Adds(Drill, Spec.Stat.Draw));
-        Assert.Equal((1, 2), (plain, fitted));
+        Assert.Equal((S, 2 * S), (plain, fitted));
         var w = new Scenario("S.......").Put(0, Fitted).Put(Belt, Battery(Full)).Do(new Enter(1)).Run();
         w.Do(new Run(Drill, true)).Run(4);
-        Assert.Equal(Full - 4 * fitted * S, At(w, Belt)!.Charge);
+        Assert.Equal(Full - 4 * fitted, At(w, Belt)!.Charge);
         Assert.Equal(Drill, w.M.Items.Running(0));
 
         // A belt holding a tick of the plain drill but not of the fitted one: flat, to run and to hit.
-        var short_ = new Scenario("S.......").Put(0, Fitted).Put(Belt, Battery(fitted * S - 1)).Do(new Enter(1)).Run();
+        var short_ = new Scenario("S.......").Put(0, Fitted).Put(Belt, Battery(fitted - 1)).Do(new Enter(1)).Run();
         Assert.Equal("items.flat", short_.M.Items.WeaponProblem(0, Drill, running: false));
         short_.Do(new Run(Drill, true)).Run();
         Assert.Equal(["items.flat"], Reasons(short_));
         // The same belt runs a plain drill.
-        var plainShort = new Scenario("S.......").GiveItems(0, (Drill, 1)).Put(Belt, Battery(fitted * S - 1)).Do(new Enter(1)).Run();
+        var plainShort = new Scenario("S.......").GiveItems(0, (Drill, 1)).Put(Belt, Battery(fitted - 1)).Do(new Enter(1)).Run();
         plainShort.Do(new Run(Drill, true)).Run();
         Assert.Empty(plainShort.Refusals);
-        Assert.Equal(fitted * S - 1 - plain * S, plainShort.M.Items.Inventory(0)[Belt]!.Charge);
+        Assert.Equal(fitted - 1 - plain, plainShort.M.Items.Inventory(0)[Belt]!.Charge);
     }
 
     [Fact]
@@ -189,12 +189,12 @@ public class DrillArcTests
     [Fact]
     public void ToolStatsFoldTheModulesOfAStackAndAreWhatTheSimHitsAndDrawsBy()
     {
-        Assert.Equal(new ToolStats(1, 2, 1), ToolStats.Of(new Stack(Drill, 1)));
-        Assert.Equal(new ToolStats(2, 2, 2), ToolStats.Of(Fitted));
+        Assert.Equal(new ToolStats(1, 2, 1000), ToolStats.Of(new Stack(Drill, 1)));
+        Assert.Equal(new ToolStats(2, 2, 2000), ToolStats.Of(Fitted));
         Assert.Equal(new ToolStats(2, 10, 0), ToolStats.Of(new Stack(Spec.Weapons.Axe.Item, 1)));
-        // Two modules summed first, then applied once: damage 1 × 2500 / 1000 down to 2, draw 1 × 1750 / 1000 up to 2.
-        Assert.Equal(new ToolStats(2, 2, 2), ToolStats.Of(Drill, [Spec.Modules.Arc, Fake]));
-        Assert.Equal(new ToolStats(1, 2, 1), ToolStats.Of(Drill, [Fake]));
+        // Two modules summed first, then applied once: damage 1 × 2500 / 1000 down to 2, draw 1000 × 1750 / 1000 to 1750.
+        Assert.Equal(new ToolStats(2, 2, 1750), ToolStats.Of(Drill, [Spec.Modules.Arc, Fake]));
+        Assert.Equal(new ToolStats(1, 2, 750), ToolStats.Of(Drill, [Fake]));
         // On blocks, the same gain: 40 × 2500 / 1000 to 100.
         Assert.Equal(100, ToolStats.BlockDamageOf(Drill, [Spec.Modules.Arc, Fake]));
         Assert.Equal(ToolStats.Of(Drill, [Spec.Modules.Arc, Fake]), ToolStats.Of(Drill, [Fake, Spec.Modules.Arc]));
@@ -230,7 +230,7 @@ public class DrillArcTests
         Assert.Equal((1, 3, 15), (HitsToBreak(new Stack(Drill, 1), 9), HitsToBreak(new Stack(Drill, 1), 10), HitsToBreak(new Stack(Drill, 1), 11)));
         Assert.Equal((1, 2, 8), (HitsToBreak(Fitted, 9), HitsToBreak(Fitted, 10), HitsToBreak(Fitted, 11)));
         // A battery: 1800 power-ticks, 1800 ticks (90 s) at the plain drill's 1, 900 (45 s) at the fitted 2.
-        Assert.Equal((1800, 900), (Full / S / ToolStats.Of(new Stack(Drill, 1)).Draw, Full / S / ToolStats.Of(Fitted).Draw));
+        Assert.Equal((1800, 900), (Full / ToolStats.Of(new Stack(Drill, 1)).Draw, Full / ToolStats.Of(Fitted).Draw));
     }
 
     // The module goes with its stack.

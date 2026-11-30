@@ -244,8 +244,9 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
             {
                 State.Heroes.RemoveAll(h => h.Id == c.From);
                 _playersOps.Undress(c.From);
-                // Its inventory stays for its seat; a tool it ran would drain the belt with no one at it.
+                // Its inventory stays for its seat; a tool it ran or a toy on would drain the belt with no one at it.
                 _itemsOps.StopRunning(c.From);
+                _itemsOps.StopToys(c.From);
                 // Its player comes back aboard, whatever surface it left from: its inventory waits there (0076).
                 if (Surfaces.Here != 0) Surfaces.Send(c.From, 0);
             });
@@ -294,9 +295,10 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
                     if (--hero.Eaten[i].Left <= 0) hero.Eaten.RemoveAt(i);
                 if (hero.Out > 0)
                 {
-                    // A thrust or a run sent before passing out lands on a hero already out: it thrusts and runs nothing.
+                    // A thrust, a run or a toy sent before passing out lands on a hero already out: it thrusts and runs nothing.
                     hero.Thrusting = false;
                     _itemsOps.StopRunning(hero.Id);
+                    _itemsOps.StopToys(hero.Id);
                     hero.Out -= 1;
                     if (hero.Out == 0)
                     {
@@ -361,7 +363,7 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
                 if (net < 0 && SuitOn(hero.Id) && _items.WornIn(hero.Id, Content.Suit.Slot) == Content.Suit.Regen)
                 {
                     int made = Math.Min(Content.Suit.RegenMost, -net);
-                    if (_itemsOps.Drain(hero.Id, made * Content.Suit.RegenCost)) net += made;
+                    if (_itemsOps.Drain(hero.Id, made * Content.Suit.RegenCost * Content.Charge.Scale)) net += made;
                     covered = net >= 0;
                 }
                 // A storm's grit grinds out the suit's own air, thin air or not; the cold and the heat move the body, not the air
@@ -417,6 +419,7 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
         hero.Exerting = false;
         hero.Thrusting = false;
         _itemsOps.StopRunning(hero.Id);
+        _itemsOps.StopToys(hero.Id);
         bool onGrid = hero.Cell >= 0 && hero.Cell < _grid.Width * _grid.Height;
         _itemsOps.LeaveBody(hero.Id, onGrid ? hero.Cell : State.Spawn);
     }

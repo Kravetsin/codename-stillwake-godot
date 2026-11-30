@@ -77,6 +77,6 @@ public class StructureTraitsTests
         Assert.Equal(["soil"], Materials.All.Where(m => m.Grows).Select(m => m.Id));
         Assert.All(Materials.All, m => Assert.Equal(m.Natural, m.Footing != Tread.Deck));
         Assert.Equal(["iron", Content.Vessels.Hull], Materials.All.Where(m => m.Look == MaterialLook.Panels).Select(m => m.Id));
-        Assert.Equal(2, Machines.All.Count(m => m.Fixed));
+        Assert.Equal(["lifepod"], Machines.All.Where(m => m.Fixed).Select(m => m.Kind));
     }
 }
