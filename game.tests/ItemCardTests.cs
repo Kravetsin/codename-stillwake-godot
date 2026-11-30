@@ -189,6 +189,11 @@ public class ItemCardTests
             var card = ItemCards.Of(toy);
             Assert.True(card.Gadget);
             Assert.False(card.Worn || card.Food || card.Tool);
+            // Its key on its own row and its draw as a number, never written into its words.
+            Assert.Equal(new CardKey(T($"item.{toy}.key"), T($"item.{toy}.use")), card.Use);
+            Assert.Equal(Spec.Items.Get(toy).Draw, card.Draw);
+            Assert.NotNull(card.Draw);
+            Assert.DoesNotContain(T($"item.{toy}.key"), card.About!);
         }
         Assert.False(ItemCards.Of("scrap").Gadget);
         Assert.False(ItemCards.Of("battery").Gadget);

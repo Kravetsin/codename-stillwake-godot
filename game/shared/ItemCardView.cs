@@ -152,7 +152,9 @@ public static class ItemCardView
             var box = new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = Rule, BorderWidthTop = 2, ContentMarginLeft = 12, ContentMarginRight = 12, ContentMarginTop = 7, ContentMarginBottom = 9 };
             column.AddChild(Boxed(box, words));
         }
-        if (card.Rows.Count > 0) column.AddChild(Rows(card.Rows, null, null));
+        // A gadget's draw is its row, as an electric tool's is: the battery's sign and how much, never words on where it comes from.
+        int? draw = card.Gadget ? card.Draw : null;
+        if (card.Rows.Count > 0 || draw != null) column.AddChild(Rows(card.Rows, draw, null));
         if (card.Use is { } how) column.AddChild(Ruled(UseRow(how, WornWidth)));
         else if (card.Rows.Count > 0) column.AddChild(Spacer(kept ? 6 : 2));
         // Food's price under its key, as every price is written: the coin and the number.
