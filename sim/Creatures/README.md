@@ -65,7 +65,7 @@ pinned (`CreatureContractTests`). The dead go at the blow.
   beams (`Gunfire`), `Blink`s, a `Salvo`; shut out, a `Lob`. Pounces in `Strike`. Out of `Ticks`, killed or quarryless: `CallOff`.
   Afloat (`Space`): keeps its `Range` at `Accel`, a `Barrage`, a `Missile`; its quarry in a room, thrown `Standoff` off.
 - **Packs** (companion-fights): a far piece may draw a `Nest`, which wakes struck or neared, all out or waits, gone with it.
-  `Swarm` rings the nearest hero out; one `Every` pounces (`AtTarget`, `Cuttable`). A flyer afloat is knocked along a blow.
+  `Swarm` rings the nearest hero out, none out roams `Roam` round where it lost them; one `Every` pounces. Afloat, a blow knocks it.
 - **Patches** (`PatchKind`) last `Lasts`; each breath an awake hero in one seen from its middle pays `Damage` (`Shock`, `Stings`).
 - **The warden** (`Posted`, `Ward`): on the beat at a post, its arena's relic standing, a hero in its keep box.
   Woken by a hero in the arena, a blow or a sibling, it pounces if no sibling acts (`Flies`), then `Stuck`. **Kept loop, no
