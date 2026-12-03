@@ -35,7 +35,8 @@ the principle wins and the rule gets revisited.
 
 1. **Design before code.** A non-trivial feature starts as a short design (`design-author`), cut down by
    `design-reviewer`, then a plan. Rewriting the same code three times means the first two passes were
-   design done in the most expensive medium.
+   design done in the most expensive medium. A mechanic whose feel is still open is found first in a toy
+   (Workflow), the cheapest medium; the design then describes what the toy taught.
 2. **Design the mechanic, not its first use.** A feature here is a mechanic that grows over many changes.
    Before building, name where it is heading: the users it will have this stage and next, from the
    concept and the plans. Build the shared module that serves them, rather than patching each caller and
@@ -189,7 +190,14 @@ Measure with `-- --planet --dig --speed=4 --frames`.
 - Every task in its own worktree beside the clone (`git worktree add -b <branch> ../stillwake-<task> origin/main`),
   never a branch switched in the main folder: several agents work at once, and a checkout there moves the others'
   files under them. Remove the worktree (`git worktree remove`) once its PR is merged.
-- Two stages. **Try**: build, test one project or filter (`dotnet test sim/Tests --filter Logistics`), commit on the
+- **Toy** first, for a mechanic whose feel is still open ([toy-stage](docs/decisions/2026-12-03-toy-stage.md)): a
+  throwaway in the client only, on a `toy/<name>` branch, in `game/toys/<name>/` plus the fewest hooks it needs elsewhere in
+  `game/`. Its numbers sit at the top of its file; what the sim would hold it keeps and fakes itself, and it changes the world
+  only through commands that exist. No design, review, sim, save format, tests, i18n or docs; one player, lost on restart.
+  The user plays it in the plain game within half an hour of asking. A toy never merges: after the user's yes the
+  mechanic goes the normal way below on a fresh branch, and the toy branch is deleted. An idea that needs co-op, saves
+  or host physics to be judged is not a toy: say so.
+- Then two stages. **Try**: build, test one project or filter (`dotnet test sim/Tests --filter Logistics`), commit on the
   branch, launch the room for the user to play; no full suite, push, PR, ADR or README yet. **Ship**, only once the
   user has played it and said yes: the full `dotnet test Stillwake.sln`, the docs (written once, for what ships), push,
   PR, merge on green. A try thrown away or redone costs no docs. Work the user does not play (tooling, docs,

@@ -16,13 +16,14 @@ Start here:
 
 Worktree: git -C <repo> fetch; worktree add ..\<name> -b <type>/<slug> origin/<base>.
 
-Stage: <try | ship> (CLAUDE.md, Workflow).
+Stage: <toy | try | ship> (CLAUDE.md, Workflow).
 Look at: <one frame of the case that needs eyes, e.g. the dress sheet, against main's | nothing: the user plays it>.
 The room: <game args the user will play it in>.
 
 Tests: a scenario test per rule and per refusal; a failing test first for a bug, shown failing once.
 Run: tools/test.ps1 <filter> while working. Ship only: tools/test.ps1 once at the end.
 
+Toy is done when: the game builds; it launches plain with the toy in it; commits on a toy/ branch. No tests.
 Try is done when: the touched projects' tests green; the game builds; commits on the branch, not pushed.
 Ship is done when: suite green; dotnet format Stillwake.sln --verify-no-changes clean; docs guard green;
 README sections and map lines of touched modules current; an ADR if a rule changed; PR to main, no CI waiting.
@@ -31,6 +32,9 @@ Report in under <N> lines: what changed, deviations from the rules, frame paths,
 ```
 
 A try brings no PR, ADR, README or full suite: those wait for the user's yes, then a short ship brief to the same agent.
+
+A toy brief needs only Goal, the rules the user named, Start here, Worktree, Stage and the room; its numbers are guesses
+the user tunes by playing. After the user's yes, the next brief is a design (`design-author`), not a ship.
 
 ## Notes
 
