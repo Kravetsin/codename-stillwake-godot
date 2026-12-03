@@ -224,9 +224,12 @@ public static class Creatures
     /// A pack's one drive (companion-fights): flying at the nearest hero out in space to one of eight places
     /// <paramref name="Ring"/> cells round it, its velocity turned by at most <paramref name="Accel"/> a tick on each axis up to
     /// <paramref name="Speed"/>; within <paramref name="Strike"/> cells in line it makes its first move, one of the pack beginning
-    /// one at a hero each <paramref name="Every"/> ticks. Knocked, it drifts till slowed to a quarter of its speed.
+    /// one at a hero each <paramref name="Every"/> ticks. Knocked, it drifts till slowed to a quarter of its speed. With no hero out
+    /// it keeps watch: flies to a point drawn within <paramref name="Roam"/> cells of where it lost them, at up to
+    /// <paramref name="RoamSpeed"/>, and draws the next after <paramref name="RoamLeast"/> to <paramref name="RoamMost"/> ticks.
     /// </summary>
-    public sealed record Swarm(int Ring, int Speed, int Accel, int Strike, int Every) : Drive;
+    public sealed record Swarm(int Ring, int Speed, int Accel, int Strike, int Every, int Roam, int RoamSpeed, int RoamLeast, int RoamMost)
+        : Drive;
 
     /// <summary>An act a creature makes, in phases, the suit units it takes from a hero it hits.</summary>
     public abstract record Move(int Damage);
@@ -459,7 +462,8 @@ public static class Creatures
     /// </summary>
     public static readonly Species Breaker = new("breaker", Look: "breaker", Body: new Flyer(Width: 2, Height: 2),
         Life: new(Hp: 4, Knock: 1200, Hop: 0), Faction: Machines, Lifetime: Lifetime.Wild,
-        Brain: [new Swarm(Ring: 4, Speed: 700, Accel: 150, Strike: 9, Every: 30)],
+        Brain: [new Swarm(Ring: 4, Speed: 700, Accel: 150, Strike: 9, Every: 30, Roam: 10, RoamSpeed: 300, RoamLeast: 15,
+            RoamMost: 45)],
         Moves: [new Pounce(WindUp: 12, Speed: 1500, Ticks: 6, Damage: 1, Cuttable: true, AtTarget: true)],
         Yields: [new("scrapChunk", 1, 1)]);
 
