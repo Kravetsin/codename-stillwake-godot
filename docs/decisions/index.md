@@ -445,3 +445,4 @@ stale. Read an ADR only when a README, plan or this list points you to it. A new
 | [wreck-guards](2026-11-25-wreck-guards.md) | Wreck guards | accepted |  |
 | [drone-abilities](2026-11-27-drone-abilities.md) | The drone's core is its stamina, and its wheel has two branches | accepted | inventor-toys (in part) |
 | [inventor-toys](2026-11-30-inventor-toys.md) | The inventor's toys: a lamp drone, a scanner and a reel, switched on in the bag | accepted |  |
+| [toy-stage](2026-12-03-toy-stage.md) | A mechanic's feel is found in a toy | accepted |  |
