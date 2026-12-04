@@ -57,9 +57,10 @@ public partial class GainSpotsView : Control
                 float x = left.X;
                 if (!body)
                 {
-                    var icon = new Rect2(x, left.Y - IconPx / 2, IconPx, IconPx);
-                    DrawTextureRect(GoodIcons.Of(line.Key), icon.Grow(1.5f), false, Shade with { A = 0.5f * a });
-                    DrawTextureRect(GoodIcons.Of(line.Key), icon, false, Colors.White with { A = a });
+                    var picture = GoodIcons.Of(line.Key);
+                    var icon = GoodIcons.Fitted(picture, new Rect2(x, left.Y - IconPx / 2, IconPx, IconPx));
+                    DrawTextureRect(picture, icon.Grow(1.5f), false, Shade with { A = 0.5f * a });
+                    DrawTextureRect(picture, icon, false, Colors.White with { A = a });
                     x += IconPx + Gap;
                 }
                 string text = body ? $"{T(line.Key)} +{line.Count}" : $"+{line.Count}";
