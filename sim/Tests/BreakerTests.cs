@@ -109,7 +109,7 @@ public class BreakerTests
     }
 
     [Fact]
-    public void LetBeItSlowsToRest()
+    public void LetBeItKeepsWatchRoamingAboutWhereItLostThem()
     {
         var w = World();
         var c = Put(w, 80, 40);
@@ -117,8 +117,31 @@ public class BreakerTests
         ((CrewState)w.M.Crew.Slice).Heroes[0].Out = 1000;
         w.Run();
         Assert.InRange(c.VX, 1, Swarm.Speed - 1);
-        w.Run(40);
-        Assert.Equal(0, Run(c));
+        w.Run(10);
+        var seen = new HashSet<(int, int)>();
+        for (int i = 0; i < 400; i++)
+        {
+            w.Run();
+            Assert.InRange(Run(c), 0, Swarm.RoamSpeed);
+            Assert.InRange(Far(c, 80, 40), 0, (Swarm.Roam + 2) * Unit);
+            Assert.False(Pouncing(c));
+            seen.Add((c.X / Unit, c.Y / Unit));
+        }
+        // Still it never is: it goes from point to point, not hanging where it lost them.
+        Assert.True(seen.Count > 20, $"only {seen.Count} cells visited");
+    }
+
+    [Fact]
+    public void OffWatchItFliesAtAHeroOutAgain()
+    {
+        var w = World();
+        var c = Put(w, 80, 40);
+        var hero = ((CrewState)w.M.Crew.Slice).Heroes[0];
+        hero.Out = 1000;
+        w.Run(100);
+        hero.Out = 0;
+        w.Run(100);
+        Assert.InRange(Far(c, 40, 40), 0, 16 * Unit);
     }
 
     [Theory]
@@ -305,10 +328,12 @@ public class BreakerTests
         // The room with no back wall is afloat, and no less a room.
         Assert.Equal(!backed, w.M.Rooms.Afloat(40 * Width + 40));
         var c = Put(w, 49, 40);
-        int x0 = c.X;
-        w.Run(40);
-        Assert.False(Pouncing(c));
-        Assert.Equal(x0, c.X);
+        for (int i = 0; i < 100; i++)
+        {
+            w.Run();
+            Assert.False(Pouncing(c));
+            Assert.InRange(Run(c), 0, Swarm.RoamSpeed);
+        }
     }
 
     [Fact]
@@ -317,9 +342,10 @@ public class BreakerTests
         var w = World();
         var c = Put(w, 46, 40);
         ((CrewState)w.M.Crew.Slice).Heroes[0].Out = 1000;
-        int x = c.X;
-        w.Run(20);
-        Assert.False(Pouncing(c));
-        Assert.Equal(x, c.X);
+        for (int i = 0; i < 100; i++)
+        {
+            w.Run();
+            Assert.False(Pouncing(c));
+        }
     }
 }

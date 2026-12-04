@@ -5,11 +5,13 @@ namespace Stillwake.Sim.Creatures;
 /// <summary>
 /// The swarm (the breakers, companion-fights): a pack's one drive. It flies at the nearest hero out in space, to its own place of a
 /// ring round it, and pounces at it when the pack's gate is open; knocked, it drifts till slow, then steers again. With no hero out
-/// it eases to rest. What it keeps: when it last began a pounce (the clock plus one) and at whom (the peer plus one).
+/// it keeps watch, roaming about where it lost them. What it keeps: when it last began a pounce (the clock plus one) and at whom
+/// (the peer plus one); on watch, where it lost them and the point it flies to, till when.
 /// </summary>
 internal sealed class SwarmDrive : DriveRule
 {
     internal const string BeganAt = "beganAt", BeganFor = "beganFor";
+    private const string HomeX = "homeX", HomeY = "homeY", WayX = "wayX", WayY = "wayY", WayTill = "wayTill";
 
     /// <summary>Its step while it drifts from a knock.</summary>
     internal const int Thrown = 1;
@@ -41,9 +43,10 @@ internal sealed class SwarmDrive : DriveRule
         int x = c.X, y = c.Y - spec.Body.Height * unit / 2;
         if (m.NearestOut(CreaturesModule.Down(c.X, unit), CreaturesModule.Down(c.Y - 1, unit)) is not var (peer, at, distance))
         {
-            m.Slow(c, spec);
+            Patrol(m, c, spec, swarm);
             return true;
         }
+        Forget(c);
         if (distance <= swarm.Strike && m.MayPounce(peer, swarm.Every) && m.InLine(c, spec, at))
         {
             c.Target = Ref.Hero(peer);
@@ -53,14 +56,56 @@ internal sealed class SwarmDrive : DriveRule
             return true;
         }
         var place = Places[c.Id % Places.Length];
-        long dx = m.Middle(at.X) + place.X * swarm.Ring - x, dy = m.Middle(at.Y) + place.Y * swarm.Ring - y;
+        Steer(c, swarm, m.Middle(at.X) + place.X * swarm.Ring - x, m.Middle(at.Y) + place.Y * swarm.Ring - y, swarm.Speed);
+        return true;
+    }
+
+    /// <summary>
+    /// No hero out: it keeps watch round where it lost them, flying to a point drawn within its roam and drawing the next when its
+    /// time there is up. Where nothing floats it simply stops.
+    /// </summary>
+    private static void Patrol(CreaturesModule m, Creature c, Spec.Species spec, Spec.Swarm swarm)
+    {
+        if (!m.Drifts(spec))
+        {
+            m.Slow(c, spec);
+            return;
+        }
+        const int unit = CreaturesModule.Unit;
+        // A body's middle is never at 0, so 0 means no home yet.
+        if (c.Recall(HomeX) == 0)
+        {
+            c.Keep(HomeX, c.X);
+            c.Keep(HomeY, c.Y);
+        }
+        if (c.Recall(WayX) == 0 || m.Clock >= c.Recall(WayTill))
+        {
+            int roam = swarm.Roam * unit, s = spec.Body.Width * unit;
+            int wx = c.Recall(HomeX) - roam + (int)m.Rand.Below((uint)(2 * roam + 1));
+            int wy = c.Recall(HomeY) - roam + (int)m.Rand.Below((uint)(2 * roam + 1));
+            c.Keep(WayX, Math.Clamp(wx, s, m.GridWidth * unit - s));
+            c.Keep(WayY, Math.Clamp(wy, spec.Body.Height * unit + unit, m.GridHeight * unit - unit));
+            c.Keep(WayTill, m.Clock + swarm.RoamLeast + (int)m.Rand.Below((uint)(swarm.RoamMost - swarm.RoamLeast + 1)));
+        }
+        Steer(c, swarm, c.Recall(WayX) - c.X, c.Recall(WayY) - c.Y, swarm.RoamSpeed);
+    }
+
+    /// <summary>Turns its velocity toward (dx, dy) away, up to <paramref name="top"/>, slower over the last of its way.</summary>
+    private static void Steer(Creature c, Spec.Swarm swarm, long dx, long dy, int top)
+    {
         long far = Math.Max(Math.Abs(dx), Math.Abs(dy));
         // Slower over the last of its way, so it rests on its place rather than shaking about it; toward none.
-        long speed = Math.Min(swarm.Speed, far / 4);
+        long speed = Math.Min(top, far / 4);
         int wantX = far == 0 ? 0 : (int)(dx * speed / far), wantY = far == 0 ? 0 : (int)(dy * speed / far);
         c.VX += Math.Clamp(wantX - c.VX, -swarm.Accel, swarm.Accel);
         c.VY += Math.Clamp(wantY - c.VY, -swarm.Accel, swarm.Accel);
-        return true;
+    }
+
+    /// <summary>A hero out again: its watch is over, and the next begins where it loses them next.</summary>
+    private static void Forget(Creature c)
+    {
+        if (c.Recall(HomeX) == 0) return;
+        foreach (var key in (ReadOnlySpan<string>)[HomeX, HomeY, WayX, WayY, WayTill]) c.Keep(key, 0);
     }
 
     internal override bool Hurt(CreaturesModule m, Creature c, Spec.Species spec, Spec.Drive d, int at, in Hit hit)
