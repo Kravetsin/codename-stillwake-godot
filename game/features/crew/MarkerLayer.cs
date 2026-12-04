@@ -210,7 +210,8 @@ public partial class MarkerLayer : CanvasLayer
             else if (marker.Icon == MarkerIcon.Delivery && marker.Good is { } good)
             {
                 float icon = 1.2f * r;
-                DrawTextureRect(GoodIcons.Of(good, IconBake), new Rect2(middle - Vector2.One * icon / 2, Vector2.One * icon), false);
+                var picture = GoodIcons.Of(good, IconBake);
+                DrawTextureRect(picture, GoodIcons.Fitted(picture, new Rect2(middle - Vector2.One * icon / 2, Vector2.One * icon)), false);
             }
             else if (marker.Icon == MarkerIcon.Body)
             {
