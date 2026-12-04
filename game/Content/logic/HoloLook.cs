@@ -3,7 +3,7 @@ namespace Stillwake.Game;
 /// <summary>A machine window's hologram colour, by the kind of station it is: its fire, its power, or neither (machine-holograms).</summary>
 public enum HoloTone
 {
-    /// <summary>Neither fire nor power: crates, trade stations, the workbench, the arc bench, the lifepod, the drop pod.</summary>
+    /// <summary>Neither fire nor power: crates, the workbench, the arc bench, the lifepod, the drop pod.</summary>
     Neutral,
     /// <summary>A fire: furnaces and burning generators.</summary>
     Warm,

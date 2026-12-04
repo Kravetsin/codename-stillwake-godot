@@ -8,27 +8,24 @@ using Xunit;
 
 namespace Stillwake.Game.Tests;
 
-/// <summary>The market's goods and what their tiles say ([market-grid](../docs/decisions/2026-11-03-market-grid.md)).</summary>
+/// <summary>The market's goods and what their rows on the terminal say (terminal-market).</summary>
 public class MarketGoodsTests
 {
-    private static readonly TechTab Tab = Content.Research.Tabs.Single(t => t.Id == Content.Research.Market);
-    private static readonly IReadOnlyList<MarketGood> Goods = MarketGoods.Of(Tab);
+    private static readonly IReadOnlyList<MarketGood> Goods = MarketGoods.Of(Content.Research.Nodes);
 
     private static MarketGood Good(string id) => Goods.Single(g => g.Id == id);
 
-    /// <summary>What the sim says with levels up to <paramref name="met"/> reached and <paramref name="bought"/> had.</summary>
-    private static MarketState State(string id, int met, string[] bought, string? problem = null)
+    /// <summary>What the sim says with <paramref name="bought"/> had and <paramref name="problem"/> the reason the next cannot be bought.</summary>
+    private static MarketState State(string id, string[] bought, string? problem = null)
     {
         var had = new HashSet<string>(bought, StringComparer.Ordinal);
-        return MarketGoods.StateOf(Good(id), n => had.Contains(n.Id), n => n.Ring <= met, _ => problem);
+        return MarketGoods.StateOf(Good(id), n => had.Contains(n.Id), _ => problem);
     }
 
-    private static Func<TechNode, bool> Met(int met) => n => n.Ring <= met;
-
     [Fact]
-    public void EachKindOfUpgradeIsOneGoodItsBlocksInOrderThenTheRest()
+    public void EachKindOfUpgradeIsOneGoodItsLotsInOrderThenTheRestInTheListsOrder()
     {
-        Assert.Equal(["bag", "tradeSlots", "belt", "stim", "powerDriver", "heavyHelmet", "confiscated", "solarPanel", "salvageDrone", "plasmaCutter", "regenSuit"], Goods.Select(g => g.Id));
+        Assert.Equal(["bag", "belt", "stim", "powerDriver", "heavyHelmet", "confiscated", "solarPanel", "salvageDrone", "plasmaCutter", "regenSuit"], Goods.Select(g => g.Id));
         Assert.Equal(Enumerable.Range(1, 11).Select(i => "bag" + i), Good("bag").Steps.Select(s => s.Id));
         Assert.Equal(MarketShelf.Upgrades, Good("belt").Shelf);
         Assert.Equal(MarketShelf.Blueprints, Good("solarPanel").Shelf);
@@ -46,63 +43,37 @@ public class MarketGoodsTests
     }
 
     [Fact]
-    public void EveryGoodFitsTheGridAtTheReferenceWindow() =>
-        Assert.True(Goods.Count <= MarketGrid.Capacity(1188, 472), $"{Goods.Count} goods: the grid needs to scroll");
+    public void ALadderOffersItsFirstStepNotBought() =>
+        Assert.Equal(new MarketState(MarketTile.Affordable, Content.Research.Node("bag2"), 1, 11), State("bag", ["bag1"]));
 
     [Fact]
-    public void ALadderOffersItsFirstOpenedStepNotBought()
+    public void ShortOfCreditsOrAResourceItIsDear()
     {
-        var state = State("bag", 1, ["bag1"]);
-        Assert.Equal(new MarketState(MarketTile.Affordable, Content.Research.Node("bag2"), 1, 4), state);
+        Assert.Equal(MarketTile.Dear, State("bag", ["bag1"], "research.noCredits").Tile);
+        Assert.Equal(MarketTile.Dear, State("heavyHelmet", [], "items.notEnough").Tile);
     }
 
     [Fact]
-    public void ShortOfCreditsItIsDear() =>
-        Assert.Equal(MarketTile.Dear, State("bag", 1, ["bag1"], "research.noCredits").Tile);
-
-    [Fact]
-    public void WithEveryOpenedStepBoughtItIsLockedOnTheNextStep()
+    public void BoughtOutItIsOwnedWithNothingNext()
     {
-        var state = State("bag", 0, ["bag1", "bag2"]);
-        Assert.Equal(new MarketState(MarketTile.Locked, Content.Research.Node("bag3"), 2, 2), state);
-        Assert.Equal(new MarketState(MarketTile.Locked, Content.Research.Node("solarPanel"), 0, 0), State("solarPanel", 3, []));
-    }
-
-    [Fact]
-    public void BoughtOutItIsOwned()
-    {
-        Assert.Equal(MarketTile.Owned, State("belt", 5, ["belt1", "belt2"]).Tile);
-        Assert.Equal(MarketTile.Owned, State("solarPanel", 4, ["solarPanel"]).Tile);
+        Assert.Equal(new MarketState(MarketTile.Owned, null, 2, 2), State("belt", ["belt1", "belt2"]));
+        Assert.Equal(MarketTile.Owned, State("solarPanel", ["solarPanel"]).Tile);
     }
 
     [Fact]
     public void AHoleInAnOldSavesLadderIsOfferedFirst()
     {
-        var state = State("bag", 1, ["bag1", "bag3"]);
+        var state = State("bag", ["bag1", "bag3"]);
         Assert.Equal("bag2", state.Next!.Id);
-        Assert.Equal((2, 4), (state.Bought, state.Opened));
+        Assert.Equal(2, state.Bought);
     }
 
     [Fact]
-    public void EveryGoodIsShownWhatTheMafiaDoesNotSellYetLastNearestFirst() =>
-        Assert.Equal(["bag", "tradeSlots", "belt", "stim", "powerDriver", "confiscated", "heavyHelmet", "plasmaCutter", "solarPanel", "salvageDrone", "regenSuit"],
-            MarketGoods.Sorted(Goods, Met(1), null).Select(g => g.Id));
-
-    [Fact]
-    public void UpgradesComeFirstThenBlueprintsNewestFirst()
+    public void ABlueprintIsNoUpgradeNoGearAndNotTheSeizedLot()
     {
-        var goods = Goods.Append(new MarketGood("older", MarketShelf.Blueprints, [Content.Research.Node("bag1")!]));
-        Assert.Equal(["bag", "tradeSlots", "belt", "regenSuit", "plasmaCutter", "solarPanel", "salvageDrone", "confiscated", "heavyHelmet", "powerDriver", "stim", "older"], MarketGoods.Sorted(goods, Met(5), null).Select(g => g.Id));
-        Assert.Equal(["regenSuit", "plasmaCutter", "solarPanel", "salvageDrone", "confiscated", "heavyHelmet", "powerDriver", "stim", "older"], MarketGoods.Sorted(goods, Met(5), MarketShelf.Blueprints).Select(g => g.Id));
-    }
-
-    [Fact]
-    public void AGoodWithAStepInTheRowsDecipheringDeciphersItsPrice()
-    {
-        Func<int, bool> second = row => row == 2;
-        Assert.Equal(MarketFresh.More, MarketGoods.FreshOf(Good("belt"), Met(2), second));
-        Assert.Equal(MarketFresh.More, MarketGoods.FreshOf(Good("bag"), Met(2), second));
-        Assert.Equal(MarketFresh.None, MarketGoods.FreshOf(Good("solarPanel"), Met(2), second));
-        Assert.Equal(MarketFresh.None, MarketGoods.FreshOf(Good("bag"), Met(2), _ => false));
+        Assert.True(MarketGoods.IsBlueprint(Good("solarPanel")));
+        Assert.False(MarketGoods.IsBlueprint(Good("bag")));
+        Assert.False(MarketGoods.IsBlueprint(Good("heavyHelmet")));
+        Assert.False(MarketGoods.IsBlueprint(Good(Content.Research.Confiscated)));
     }
 }

@@ -136,7 +136,7 @@ public static class Items
         new("magnetite", 250),
         // Yellow lumps out of the deep stone's pockets (blasting-charge): the blasting charge's.
         new("sulfur", 250),
-        // What the deep caches give (blasting-charge): sold at the trade station, used in nothing.
+        // What the deep caches give (blasting-charge): sold at the market's terminal, used in nothing.
         new("opal", 50),
         // Two sulfur in an iron tube (blasting-charge): thrown, it bursts where it lands, breaking the ground round it.
         new("blastCharge", 50),
@@ -182,7 +182,7 @@ public static class Items
         // The stretches' wreckage (docs/decisions/2026-11-15-stretches-of-space.md): an ice block broken into ice, a contraband crate into its contraband.
         new("iceBlock", 1, Group: ItemGroup.Other),
         new("contrabandCrate", 1, Group: ItemGroup.Other),
-        // The mafia's goods out of a contraband crate: sold at a trade station, wanted by the mafia at every level.
+        // The mafia's goods out of a contraband crate: sold at the market's terminal for their worth (terminal-market).
         new(Stretches.Contraband, 50),
         // Parts, made at the Fabricator (Crafts) of materials; then assemblies, of parts.
         new("wire", 250),

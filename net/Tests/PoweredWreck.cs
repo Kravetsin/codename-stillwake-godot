@@ -3,7 +3,7 @@ using Stillwake.Sim;
 namespace Stillwake.Net.Tests;
 
 /// <summary>
-/// A ship with what the starting one no longer has: a panel cabled to a lamp and a generator, a vent, a trade station, and
+/// A ship with what the starting one no longer has: a panel cabled to a lamp and a generator, a vent, and
 /// a tank of liquid oxygen piped to the generator's input, its air to the vent (liquid-oxygen). The generic runs on it
 /// draw cuts of cables and keep power and piped air in their desync coverage.
 /// </summary>
@@ -15,8 +15,8 @@ internal static class PoweredWreck
             "                  #################         ",
             "                  .......#....L...#         ",
             "                 ........D.....OOOD..D      ",
-            "                ..TT.$$..DGG...OOOD..D      ",
-            "               ...TT.$$..DGGV..OOOD..D      ",
+            "                ..TT.....DGG...OOOD..D      ",
+            "               ...TT.....DGGV..OOOD..D      ",
             "              ###########################   ",
         ],
         ["", "", "", "", "                   o       --", "                  --------- -"],

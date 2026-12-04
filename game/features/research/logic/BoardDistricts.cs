@@ -29,7 +29,7 @@ public static class BoardDistricts
         new("machines", 0,
         [
             "drone", "salvageDrone", "vent", "generator", "electrolyser", "solarPanel", "treadWheel", "burnerGenerator", "biofuelGenerator", "lamp",
-            "arcLamp", "charger", "capacitorBank", "furnace", "workbench", "tradeStation", "autoTradeStation", "former", "crusher", "smelter", "assembler",
+            "arcLamp", "charger", "capacitorBank", "furnace", "workbench", "former", "crusher", "smelter", "assembler",
             "growCapsule", "galley", "fermenter", "arcBench", "crate", "net", "droneBay", "tank", "cistern", "fuelTank", "dropPod", "computer",
             "radarAntenna", "crewShuttle", "engine",
         ]),

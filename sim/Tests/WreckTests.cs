@@ -240,25 +240,22 @@ public class WreckTests
         Assert.Equal(1, w.M.Items.Totals(0).Single(t => t.Item == "plate").Count);
     }
 
-    /// <summary>The first credits (docs/decisions/2026-11-05-the-board.md): chunks sold at a trade station built in the room, the market's first slot bought.</summary>
+    /// <summary>The first credits (terminal-market): chunks sold from the bag at the tablet's terminal, the market's first slot bought.</summary>
     [Fact]
-    public void SellsChunksAtATradeStationBuiltOfSalvageAndBuysTheFirstSlot()
+    public void SellsChunksFromTheBagAndBuysTheFirstSlot()
     {
         var w = AiredWreck();
-        int trade = Build(w, "tradeStation", At(44, 17));
         int chunk = Stillwake.Content.Market.PriceOf("scrapChunk")!.Value, price = Prices.Of(ResearchSpec.Node("bag1")!), chunks = price / chunk + 1;
         w.GiveItems(0, ("scrapChunk", chunks));
-        w.Do(new Move(new Slot(SlotOf(w, "scrapChunk")), new Target(Crate: trade), chunks)).Run();
-        w.Do(new Stillwake.Sim.Trade.SendCapsule(trade)).Run(Stillwake.Content.Market.CapsuleFlight);
+        w.Do(new SellStock("scrapChunk", chunks)).Run();
         Assert.Equal(chunks * chunk, w.M.Research.Credits);
         Assert.False(w.M.Items.SlotOpen(0, new Slot(Stillwake.Content.Inventory.Start)));
         w.Do(new BuyBlock("bag1")).Run();
         Assert.Empty(w.Refusals);
         Assert.Equal(chunks * chunk - price, w.M.Research.Credits);
-        Mafia.Receive(w);
+        ResearchTesting.Receive(w);
         Assert.True(w.M.Items.SlotOpen(0, new Slot(Stillwake.Content.Inventory.Start)));
     }
-
     [Fact]
     public void FindsTheLeftLockTheRoomAndTheRightLockTheHoldIsSpace()
     {

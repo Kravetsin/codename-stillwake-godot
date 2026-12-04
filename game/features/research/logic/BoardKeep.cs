@@ -32,14 +32,14 @@ public sealed class BoardKeep(string folder)
         if (world == _world) return;
         var kept = BoardFile.Read(BoardFile.PathOf(folder, world));
         var seen = kept.Seen == null && kept.Marked == null ? null : (kept.Seen ?? []).Concat(kept.Marked ?? []);
-        (_world, _pinMoved, _pinned, Seen) = (world, false, kept.Pinned, new BoardSeen(seen, kept.Orders, kept.Batches));
+        (_world, _pinMoved, _pinned, Seen) = (world, false, kept.Pinned, new BoardSeen(seen, kept.Batches));
     }
 
     /// <summary>Writes what has changed since it last did; false only if it could not.</summary>
     public bool Write()
     {
         if (_world == 0 || !(_pinMoved || Seen.Unwritten)) return true;
-        if (!BoardFile.Write(BoardFile.PathOf(folder, _world), new BoardKept([.. Seen.Seen], Seen.OrdersSeen, null, [.. Seen.Batches], _pinned))) return false;
+        if (!BoardFile.Write(BoardFile.PathOf(folder, _world), new BoardKept([.. Seen.Seen], null, [.. Seen.Batches], _pinned))) return false;
         (_pinMoved, Seen.Unwritten) = (false, false);
         return true;
     }

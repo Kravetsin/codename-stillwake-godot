@@ -46,7 +46,7 @@ Every stack of items (0008).
 - **Gains** (head-tally): `GiveOrDrop` notes at its cell in unsaved `Gains`, a grab not; `NoteDelivered` a good.
 - **Give and take** all of a cost or none (0008): giving fills stacks of the item in slot order, then empty
   own slots; taking empties own slots from the last, the hotbar last. `Spawn` (creative) gives what
-  fits, batteries full. `TakeStock`/`GiveStock`: the same over own slots, then each crate (craft-from-crates).
+  fits, batteries full. `TakeStock`/`GiveStock`: the same over own slots, then each crate (craft-from-crates). `TakeHeld`: up to a count held.
 - **Move** (0008) takes the least of `Count`, what `Src` holds and what fits, onto an empty slot or a stack alike; part
   of a stack onto one not alike is refused. No `Dst` slot: that side's open slots. A machine with `Inputs` takes items
   only into its first `Inputs` slots (`items.takeOnly`, 0057); one with none takes nothing. A charger holds only
@@ -58,7 +58,7 @@ Every stack of items (0008).
   through walls, holding the item, nearest then by id.
 - **Charge** (0053): `Power` fills it, never past full; `Drain(peer, thousandths)` whole from the first belt battery
   holding it; creative none.
-- **Creative**, a peer's (creative-per-player): `Take*` take nothing, return it whole; `ShortOf*` pass; its slots and trash open.
+- **Creative**, a peer's (creative-per-player): other `Take*` take nothing, return it whole; `ShortOf*` pass; its slots and trash open.
 - **Running** (0055): `Run(Item, On)`, one thing a hero; a toy (`Toys`) switches alone, any on at once. Each tick, by peer,
   a run draws its stack's boosted `Draw` (thousandths) through `Drain`, then the peer's toys their summed `Draw` through one;
   each stops when the belt cannot pay (all toys), the hand lets go, a toy leaves its own slots, or the hero passes out or
@@ -70,7 +70,7 @@ Every stack of items (0008).
 - **Inputs remember** their last item (`KeptAt`) till a hand empties one; deliveries go where `Receiving` says (0062).
 - **Surfaces** (0076): `Depart`/`Arrive` (`ICarries`) carry a peer's inventory, run, toys, hand; `Inherit` keeps `Creative`.
 - **The floor**: a drop is thrown the way its hero faces. Each tick, by id: a stack
-  inside anything built is pushed out breadth-first to `PushReach`, a room's open cell first, ties by index, else rises a cell. Afloat it flies on, drifting only outside with no back wall; else falls (`Fall`), bounces (`BounceOf`, loot-pieces), slides. Gone past the grid's edge or `Lasts`
+  inside anything built is pushed out breadth-first to `PushReach`, a room's open cell first, ties by index, else up a cell. Afloat it flies on, drifting only outside with no back wall; else falls (`Fall`), bounces (`BounceOf`, loot-pieces), slides. Gone past the grid's edge or `Lasts`
   after a drop. Alike stacks resting in a cell merge, the later time kept.
   `Spray` (kill-feel): loot a unit a piece up to `SprayMost` (a burst's `BurstPieces`), away from the striker.
 - **Machines and ladders hold no stack** (0106). **Picking up** gives what fits; the dropper waits `OwnPickupDelay`; `Lift` one whole.
@@ -98,6 +98,6 @@ cost throws.
 
 - An inventory or body is a peer id's: after a load, whoever joins in it; a body outlasts its owner.
 - Reach is the client's, a stash's `Cell` too. A stale pick, or a drone after a sort, takes what is there.
-- A stack pushed out of a wall in space with no room in reach drifts away.
+- A stack pushed out of a wall in space, no room in reach, drifts away.
 - A module in a machine gone not by `Building` stays in `Fitted`: none goes so.
-- A fit shows once its tick runs (0014). Charge never leaks; short of a tick's draw, it waits (0053).
+- A fit shows once its tick runs (0014). Short of a tick's draw, charge waits (0053).

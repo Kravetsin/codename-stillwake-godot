@@ -19,7 +19,7 @@ public class BuildMenuDataTests
                 + "backWallAlloy floor ladder door hatch",
             "air: vent generator electrolyser",
             "power: solarPanel treadWheel burnerGenerator biofuelGenerator lamp arcLamp charger capacitorBank",
-            "production: furnace workbench tradeStation autoTradeStation former crusher smelter assembler growCapsule galley fermenter arcBench",
+            "production: furnace workbench former crusher smelter assembler growCapsule galley fermenter arcBench",
             "storage: crate net droneBay tank cistern fuelTank",
             "ship: launchPlatform dropPod computer radarAntenna crewShuttle engine",
         ], Tools.Tabs.Select(Ids));

@@ -37,17 +37,14 @@ public class PowerDriverTests
     }
 
     [Fact]
-    public void IsSoldByTheMafiaInTheSecondOrdersRingAsAnItemAndNeverCrafted()
+    public void IsSoldByTheMafiaAsAnItemAndNeverCrafted()
     {
         var w = new Scenario(Layout.Parse(Room) with { Known = Tree.StartKnown }, doubled: true);
         Assert.False(Crafts.TryGet(Driver, out _));
-        Assert.Equal("order2", Tree.Node(Driver)!.Needs.Single());
-        w.M.Knowledge.Earn(Prices.Of(Tree.Node(Driver)!));
-        Mafia.Reach(w, 2);
-        w.Do(new BuyBlock(Driver)).Run();
+        w.Afford(Driver).Do(new BuyBlock(Driver)).Run();
         Assert.Empty(w.Refusals);
         Assert.True(w.M.Knowledge.InFlight(Driver));
-        Mafia.Receive(w);
+        ResearchTesting.Receive(w);
         Assert.Contains(w.M.Items.Inventory(0), s => s?.Item == Driver);
     }
 
@@ -64,7 +61,7 @@ public class PowerDriverTests
     [Fact]
     public void EveryBlockOfTheMarketHasAPrice()
     {
-        foreach (var node in Tree.Nodes.Where(n => !n.Gate)) Assert.True(Prices.Of(node) > 0, node.Id);
+        foreach (var node in Tree.Nodes) Assert.True(Prices.Of(node) > 0, node.Id);
     }
 
     [Fact]

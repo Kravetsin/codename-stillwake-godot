@@ -49,7 +49,7 @@ public static class TechLinks
     private static readonly Dictionary<string, Blueprint> Prints = Blueprints.All.ToDictionary(b => b.Id, StringComparer.Ordinal);
 
     /// <summary>Everything that may take something or be made at something.</summary>
-    private static readonly string[] Users = [.. Blueprints.All.Select(b => b.Id).Concat(Crafts.All.Select(c => c.Item)).Concat(Content.Research.Nodes.Where(n => !n.Gate).Select(n => n.Id)).Distinct(StringComparer.Ordinal)];
+    private static readonly string[] Users = [.. Blueprints.All.Select(b => b.Id).Concat(Crafts.All.Select(c => c.Item)).Concat(Content.Research.Nodes.Select(n => n.Id)).Distinct(StringComparer.Ordinal)];
 
     private static readonly ConcurrentDictionary<string, TechLink> ById = new(StringComparer.Ordinal);
 

@@ -3,13 +3,10 @@ namespace Stillwake.Content;
 /// <summary>An upgrade bought on the tree (2026-10-30-room-upgrades): one more step of its <c>Kind</c> for the whole crew, a slot, for <c>Credits</c>.</summary>
 public sealed record Upgrade(string Id, string Kind, int Credits);
 
-/// <summary>What the credits can buy besides blueprints: more room. Each is a node of <see cref="Research.Tabs"/>, granted as a blueprint is.</summary>
+/// <summary>What the credits can buy besides blueprints: more room. Each is a lot of <see cref="Research.Nodes"/>, granted as a blueprint is.</summary>
 public static class Upgrades
 {
-    public const string Bag = "bag", Belt = "belt", TradeSlots = "tradeSlots";
-
-    /// <summary>The slots of a trade station open from the start; <see cref="MachineSpec.Slots"/> is how many it can come to.</summary>
-    public const int TradeStart = 2;
+    public const string Bag = "bag", Belt = "belt";
 
     public static readonly IReadOnlyList<Upgrade> All =
     [
@@ -26,12 +23,6 @@ public static class Upgrades
         new("bag11", Bag, 15000),
         new("belt1", Belt, 2000),
         new("belt2", Belt, 8000),
-        new("tradeSlots1", TradeSlots, 300),
-        new("tradeSlots2", TradeSlots, 500),
-        new("tradeSlots3", TradeSlots, 1200),
-        new("tradeSlots4", TradeSlots, 1800),
-        new("tradeSlots5", TradeSlots, 4000),
-        new("tradeSlots6", TradeSlots, 5000),
     ];
 
     private static readonly Dictionary<string, Upgrade> ById = All.ToDictionary(u => u.Id, StringComparer.Ordinal);

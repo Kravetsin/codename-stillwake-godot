@@ -130,7 +130,7 @@ public static class Debris
 
     /// <summary>
     /// The zone id of the mafia's deliveries (2026-11-08-mafia-deliveries): no entry of <see cref="Zones"/>, so no beat, no cap and no despawn
-    /// but the stream's end; spawned one by one on the lane of a trade station, not by a draw.
+    /// but the stream's end; spawned one by one on the row of the lifepod's hatch, not by a draw.
     /// </summary>
     public const string DeliveryZone = "delivery";
 

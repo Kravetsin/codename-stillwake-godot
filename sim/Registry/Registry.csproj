@@ -18,7 +18,6 @@
     <ProjectReference Include="../Debris/Debris.csproj" />
     <ProjectReference Include="../Logistics/Logistics.csproj" />
     <ProjectReference Include="../Creatures/Creatures.csproj" />
-    <ProjectReference Include="../Trade/Trade.csproj" />
     <ProjectReference Include="../Water/Water.csproj" />
     <ProjectReference Include="../Fuel/Fuel.csproj" />
     <ProjectReference Include="../Liquids/Liquids.csproj" />

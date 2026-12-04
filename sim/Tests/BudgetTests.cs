@@ -451,34 +451,30 @@ public class BudgetTests(ITestOutputHelper output)
     }
 
     /// <summary>
-    /// A thousand furnaces and a thousand trade stations at work, in aired rooms of their own: each finds its
+    /// A thousand furnaces at work, in aired rooms of their own: each finds its
     /// machine, slots and records at once, so the tick grows with the machines, not with their square.
     /// </summary>
     [Fact]
-    public void KeepsAThousandFurnacesAndTradeStationsAtWorkUnderBudget()
+    public void KeepsAThousandFurnacesAtWorkUnderBudget()
     {
         // Each room's tank feeds a vaporizer, powered by a panel in the row of space under the room, and it a vent (liquid-oxygen).
-        string[] tile = ["########", "#FF.$$.#", "#FF.$$.#", "#......#", "#TTGGV.#", "#TTGG..#", "########", "PPP     "];
+        string[] tile = ["########", "#FF....#", "#FF....#", "#......#", "#TTGGV.#", "#TTGG..#", "########", "PPP     "];
         string[] under = ["", "", "", "", " o  --", " ---", "", ""];
         string[] Rows(string[] of) => [.. Enumerable.Range(0, 256).Select(y => string.Concat(Enumerable.Repeat(of[y % 8].PadRight(8), 32)))];
         var cables = from ty in Enumerable.Range(0, 32) from tx in Enumerable.Range(0, 32) select ((8 * tx, 8 * ty + 7), (8 * tx + 3, 8 * ty + 4));
         // Knowing little, so the rule's walk is timed too: the furnaces move what it follows every tick.
         var w = new Scenario(Layout.Parse(Rows(tile), Rows(under), [.. cables]) with { Known = Content.Research.StartKnown }, doubled: true);
         foreach (var m in w.M.Grid.Machines)
-        {
             if (m.Kind == "furnace") w.FillCrate(m.Id, ("scrapChunk", 10), ("planks", 50));
-            if (m.Kind == "tradeStation") w.FillCrate(m.Id, ("scrap", 100));
-        }
         // Aired first, so the timed ticks burn, smelt and breathe.
         Time(w.World, 100, _ => []);
         var ticks = Time(w.World, 300, _ => []);
         var furnaces = w.M.Grid.Machines.Where(m => m.Kind == "furnace").ToList();
         int burning = furnaces.Count(m => w.M.Furnace.At(m.Id).Burning);
-        int selling = w.M.Grid.Machines.Count(m => m.Kind == "tradeStation" && w.M.Trade.Worth(m.Id) > 0);
-        output.WriteLine($"{w.M.Grid.Machines.Count} machines, {burning} of {furnaces.Count} furnaces burning, {selling} trade stations selling");
+        output.WriteLine($"{w.M.Grid.Machines.Count} machines, {burning} of {furnaces.Count} furnaces burning");
         output.WriteLine($"tick: {ticks.Mean:F3} ms mean, {ticks.Max:F3} ms max");
-        Assert.True(burning > 1000 && selling > 1000, "the machines stand idle");
-        // Two thousand machines, more than a world will hold: twice the budget. A desk took about 2.6 ms before liquid oxygen,
+        Assert.True(burning > 1000, "the machines stand idle");
+        // Thousands of machines, more than a world will hold: twice the budget. A desk took about 2.6 ms before liquid oxygen,
         // 3.2–3.7 ms with a vaporizer and a panel to each room, 4 by 2026-11-16; 3.1 once the panels' stars were kept.
         Assert.True(ticks.Mean < Within(4), "a tick is far over its budget");
     }

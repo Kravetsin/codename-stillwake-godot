@@ -28,7 +28,7 @@ public partial class InventoryPanel
             _slots.RemoveAll(s => s.Place.Crate != null && !_lent.Contains(s));
             _shown.RemoveChild(_frame);
             _frame.QueueFree();
-            (_frame, _progress, _problem, _tooCold, _crateGrid, _crateKey, _send, _draw, _drawCount, _switch, _liquid, _lasts) = (null, null, null, null, null, null, null, null, null, null, null, null);
+            (_frame, _progress, _problem, _tooCold, _crateGrid, _crateKey, _draw, _drawCount, _switch, _liquid, _lasts) = (null, null, null, null, null, null, null, null, null, null, null);
             _chargerLines.Clear();
         }
         if (want is not var (crate, kind)) return;
@@ -55,7 +55,6 @@ public partial class InventoryPanel
         // Its body by what it is (0113): a fire smelting its inputs or making power, a fed station, a bay, a charging station.
         _frame.Add(kind switch
         {
-            _ when spec.Is(Content.MachineTrait.Sells) => TradeBody(crate, spec),
             _ when spec.Is(Content.MachineTrait.Gas) => DrawBody(crate, spec, n => new Stillwake.Sim.Atmosphere.DrawCanister(crate, n)),
             _ when spec.Is(Content.MachineTrait.HoldsWater) => DrawBody(crate, spec, n => new Stillwake.Sim.Water.DrawWater(crate, n)),
             // A fuel store that is nothing else (a fuel tank, the pod, the engine); a fire's or a station's draw row comes under its body.
@@ -282,16 +281,6 @@ public partial class InventoryPanel
         _frame?.Light(charging);
     }
 
-    /// <summary>A trade station's body: its slots and its capsule's key; what the ship has earned stands under the bag.</summary>
-    private VBoxContainer TradeBody(int crate, Content.MachineSpec spec)
-    {
-        var body = Style.Gap(new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore }, 6);
-        body.AddChild(_crateGrid = Grid(Enumerable.Range(0, spec.Slots ?? 0).Select(i => new Place(i, crate))));
-        body.AddChild(_send = Style.Button("", () => Send(new Stillwake.Sim.Trade.SendCapsule(crate))));
-        _send.Icon = Signs.Credit();
-        return body;
-    }
-
     /// <summary>
     /// A liquid store's body (industrial-oxygen): its hopper, which hands and drones fill, and a slider of how many to draw
     /// out with the key beside it, <paramref name="draw"/> the command for a count.
@@ -381,18 +370,6 @@ public partial class InventoryPanel
             n => T("tank.draw", ("n", n), ("held", Litres.Of(held)), ("all", Litres.Of(Content.Air.TankCapacity)), ("whole", held / Content.Air.Canister)));
     }
 
-    /// <summary>The capsule's key: what it would carry while home, what it carries and when it comes back while away, dark with nothing to send.</summary>
-    private void ShowCapsule(int station)
-    {
-        if (_send == null || Trade == null) return;
-        var flight = Trade.FlightOf(station);
-        _send.Disabled = Trade.SendProblem(station) != null;
-        string text = flight != null
-            ? T("trade.back", ("s", (flight.Left + 19) / 20), ("n", flight.Credits))
-            : T("trade.send", ("n", Trade.Worth(station)));
-        if (_send.Text != text) _send.Text = text;
-    }
-
     /// <summary>
     /// Whether the open furnace or generator burns and why it stands still; how
     /// far the furnace's work is; the frame's bolt lit while the machine works.
@@ -400,7 +377,6 @@ public partial class InventoryPanel
     private void ShowMachine(Reading reading)
     {
         var spec = reading.Kind is string kind && MachineSpecs.TryGet(kind, out var s) ? s : null;
-        if (spec?.Is(Content.MachineTrait.Sells) == true && Crate is int sells) ShowCapsule(sells);
         if (spec?.Is(Content.MachineTrait.Gas) == true && Crate is int tank) ShowTank(tank);
         if (_switch != null && Switching != null && Crate is int switched)
         {

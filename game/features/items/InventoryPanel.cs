@@ -84,7 +84,6 @@ public partial class InventoryPanel : CanvasLayer
     /// <summary>The star by the pointer while Alt is held in the open inventory: a click marks (2026-11-06-quick-stash).</summary>
     private FavouriteStar _pointerStar = null!;
     private SortButton? _crateKey;
-    private Button? _send;
     /// <summary>The open tank's key: a canister drawn out of it (industrial-oxygen).</summary>
     private Button? _draw;
     /// <summary>How many the open tank's or cistern's key draws out.</summary>
@@ -169,9 +168,6 @@ public partial class InventoryPanel : CanvasLayer
 
     /// <summary>What a furnace or a burner generator is doing, by machine id: the furnace module's <c>At</c>.</summary>
     public Func<int, Smelting>? Furnace { get; set; }
-
-    /// <summary>The trade module, for a trade station's capsule: what it would carry and whether it is away.</summary>
-    public Stillwake.Sim.Trade.TradeModule? Trade { get; set; }
 
     /// <summary>The air, for an open tank: what it holds and whether a canister can be drawn out (industrial-oxygen).</summary>
     public Stillwake.Sim.Atmosphere.AtmosphereModule? Air { get; set; }

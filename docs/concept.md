@@ -40,21 +40,19 @@ A living document: what is decided about the game and what is still open. Techni
 - **The world** is 2048×1024 cells of space with the wreck in its middle; the ship is built only
   within the middle 1024×512, the build zone, and the space round it is there to fly out into
   ([0048](decisions/0048-a-big-world-a-build-zone-inside-it.md)).
-- **Room is bought:** a hero starts with the hotbar and two rows of bag on the wrist ([inventor-toys](decisions/2026-11-30-inventor-toys.md)), one belt slot, and two slots in a trade station. The black
-  market's rings sell more for credits, a slot at a time, for the whole crew ([upgrades](decisions/2026-10-30-room-upgrades.md)).
+- **Room is bought:** a hero starts with the hotbar and two rows of bag on the wrist ([inventor-toys](decisions/2026-11-30-inventor-toys.md)), and one belt slot. The black
+  market sells more for credits, a slot at a time, for the whole crew ([upgrades](decisions/2026-10-30-room-upgrades.md)).
 - **Things are learned by having them,** each player for themselves: a blueprint or craft is understood once that player has had one of each of its parts caught, made,
   taken apart, dug, felled or looted, and a craft once a machine making it stands
   too; known stays known, and a purchase is known to everyone ([own-knowledge](decisions/2026-11-21-own-knowledge.md)). The wreck knows nothing from its start: the first walls at the first chunk. A hologram holds a board that writes
   itself: a note for each thing this player found, threads to pale shapes of what is closest to done, each saying what it lacks; a note picked
   shows what it takes, where it is made and what it goes into ([the-board](decisions/2026-11-05-the-board.md)).
-- **Salvage is sold:** a trade station, of plates, wire and a found circuit so it comes after the first benches
-  ([trade-station-later](decisions/2026-11-06-trade-station-later.md)), sends what is put in it off by capsule, thirty seconds till its credits come back, however
-  much it carries, at prices that never fall and always pay more for what is refined; drones keep it stocked. What things are worth
-  is worked out from their recipes ([trade-and-tech](decisions/2026-10-30-trade-and-tech.md)). Credits buy only on the black market,
-  the hologram's other page: room, and what cannot be made. Every good is shown, its price ciphered until the mafia's
-  reputation reaches its level; a level rises by selling, what it wants at full worth and anything else at a seventh
-  ([market-grid](decisions/2026-11-03-market-grid.md), [mafia-reputation](decisions/2026-11-08-mafia-reputation.md)).
-  A purchase drifts in along a trade station's row, to be caught or broken open: an upgrade a parcel, the rest a crate; gear
+- **Salvage is sold** at the black market's terminal, the tablet's other page (M), from the first minute and from
+  anywhere: what is priced in the bag and the crates sells at once, at prices that never fall and always pay more for
+  what is refined. What things are worth is worked out from their recipes ([trade-and-tech](decisions/2026-10-30-trade-and-tech.md)).
+  Credits buy only there: room, and what cannot be made. Every lot is open from the start, paid in credits and a few
+  resources from the buyer's bag and crates ([terminal-market](decisions/2026-12-04-terminal-market.md)).
+  A purchase drifts in along the lifepod hatch's row, to be caught or broken open: an upgrade a parcel, the rest a crate; gear
   is sold as items, again and again, and a confiscated container breaks into a random lot
   ([mafia-deliveries](decisions/2026-11-08-mafia-deliveries.md)).
   Every electric thing
@@ -64,7 +62,7 @@ A living document: what is decided about the game and what is still open. Techni
   time in two, quartz, which the electric smelter melts into silicon; four gravel melt there into a glass; a planet's
   rock crushes into gravel, a quartz only one time in twelve ([the-crusher](decisions/2026-10-28-the-crusher.md)). The
   solar panel is built of solar cells, silicon and glass assembled with wire, and of a photosensitive panel nothing makes:
-  the hold's cargo pile holds a world's only one, and its blueprint is sold on the black market, once circuits are sold, for many credits
+  the hold's cargo pile holds a world's only one, and its blueprint is sold on the black market for many credits
   ([black-market](decisions/2026-10-31-black-market.md), [hold-piles](decisions/2026-10-31-hold-piles.md), [trade-and-tech](decisions/2026-10-30-trade-and-tech.md),
   [0041](decisions/0041-wreckage-of-many-kinds-and-circuits.md),
   [photo-panel](decisions/2026-10-29-photo-panel.md)).
@@ -83,7 +81,7 @@ A living document: what is decided about the game and what is still open. Techni
   empty a hero is hungry, as the pod prints it: running costs more air and work goes slower, shown by a sign. Rations are found in supply
   pods, rations and canned meat in drifting fridges and in derelicts' vending machines; a seed may be eaten as a snack.
   The farm grows fruit and glowberries; the galley, a range needing no power, cooks them with rations, meat, fat and
-  water into five dishes, each stronger than what went in. Food of every kind sells at the trade station.
+  water into five dishes, each stronger than what went in. Food of every kind sells at the terminal.
   The regen suit, a body sold there with the belt's third slot, turns belt charge into air while its mode is on (V): a
   unit a breath at most, so it holds the air at rest and only slows its fall in flight ([regen-suit](decisions/2026-11-03-the-regen-suit.md)).
 - **Parts are made by machines only,** as in Subnautica and RimWorld: wire of scrap; plates, gears and

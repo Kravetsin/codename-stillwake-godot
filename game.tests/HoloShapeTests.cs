@@ -58,7 +58,6 @@ public class HoloShapeTests
     [InlineData("assembler", HoloTone.Cold)]
     [InlineData("droneBay", HoloTone.Cold)]
     [InlineData("crate", HoloTone.Neutral)]
-    [InlineData("tradeStation", HoloTone.Neutral)]
     [InlineData("workbench", HoloTone.Neutral)]
     [InlineData("arcBench", HoloTone.Neutral)]
     [InlineData("lifepod", HoloTone.Neutral)]

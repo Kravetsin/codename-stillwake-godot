@@ -14,13 +14,12 @@ public sealed record BoardBatch(string Cause, List<string> By, List<string> Thin
 /// <summary>
 /// What is new on the board for this player (board-islands): each read that brought something known is a batch, its cause fixed then; a
 /// thing is unread while it is in a batch and not seen, and hovering or clicking sees it. The research key counts the batches with something unread
-/// while the tablet is away. And the market's orders met, which light it until the market is shown. With nothing kept, the first read sees all
+/// while the tablet is away. With nothing kept, the first read sees all
 /// that is known, so a new world or a late guest has nothing new.
 /// </summary>
 /// <param name="seen">What was kept as seen; null for nothing.</param>
-/// <param name="orders">How many orders met were kept as seen; null for nothing.</param>
 /// <param name="batches">The batches kept, oldest first; null for none.</param>
-public sealed class BoardSeen(IEnumerable<string>? seen, int? orders = null, IEnumerable<BoardBatch>? batches = null)
+public sealed class BoardSeen(IEnumerable<string>? seen, IEnumerable<BoardBatch>? batches = null)
 {
     /// <summary>The causes of a batch: items newly obtained, machines newly standing, or neither (a blueprint picked up, a purchase).</summary>
     public const string CauseFound = "found", CauseBuilt = "built", CauseOpened = "opened";
@@ -30,7 +29,6 @@ public sealed class BoardSeen(IEnumerable<string>? seen, int? orders = null, IEn
 
     private HashSet<string>? _seen = seen?.ToHashSet(StringComparer.Ordinal);
     private readonly List<BoardBatch> _batches = batches?.Where(b => b is { By: not null, Things: not null }).ToList() ?? [];
-    private int? _ordersSeen = orders;
     private bool _open;
 
     /// <summary>What the last read knew, had, saw standing and saw almost: what the next is compared with; null before this run's first read.</summary>
@@ -44,9 +42,6 @@ public sealed class BoardSeen(IEnumerable<string>? seen, int? orders = null, IEn
 
     /// <summary>Every batch kept, oldest first.</summary>
     public IReadOnlyList<BoardBatch> Batches => _batches;
-
-    /// <summary>How many orders met were last seen, to keep; null before a read.</summary>
-    public int? OrdersSeen => _ordersSeen;
 
     /// <summary>Whether what is kept has changed since it was last written.</summary>
     public bool Unwritten { get; set; }
@@ -123,27 +118,6 @@ public sealed class BoardSeen(IEnumerable<string>? seen, int? orders = null, IEn
         if (_seen == null) return;
         foreach (var batch in _batches) _seen.UnionWith(batch.Things);
         Unwritten = true;
-    }
-
-    /// <summary>A read of how many of the market's orders are met: with nothing kept, they are seen as things stand.</summary>
-    public void ReadOrders(int met)
-    {
-        if (_ordersSeen != null) return;
-        _ordersSeen = met;
-        Unwritten = true;
-    }
-
-    /// <summary>
-    /// The market on the screen with <paramref name="met"/> orders met, as the sim says now: they are seen from here on. How many were seen before it, for what to decipher; with
-    /// nothing kept it starts as things stand, and nothing plays.
-    /// </summary>
-    public int SeeOrders(int met)
-    {
-        int was = _ordersSeen ?? met;
-        if (_ordersSeen != null && met <= was) return was;
-        _ordersSeen = met;
-        Unwritten = true;
-        return was;
     }
 
     public void Opened() => _open = true;

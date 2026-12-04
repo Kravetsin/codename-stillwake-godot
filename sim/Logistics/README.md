@@ -38,7 +38,7 @@ unless marked.
     craft's cost × units not begun (endless: no end), at most a stack, wanted under half that or under one unit's
     cost. A paid head entry, or none, wants nothing;
   - a hopper (`SlotTakes`): its item even empty, kept at its stack;
-  - an empty input remembering nothing, crates, bays and the charger want nothing; a trade station only what has a price.
+  - an empty input remembering nothing, crates, bays and the charger want nothing.
 - **Offers**, by item: what served crates in the flood and served machines' outputs (slots past inputs, the pod's
   and queued stations' too) hold, less **reservations** by drones coming: at a crate their counts, so drones share
   it; at outputs all of it, so one drone at a time takes them.

@@ -92,7 +92,7 @@ public static class Testbed
     /// Room one holds the lifepod with the tools crate on it, the crates, the drone bay, the workbench on a vent and a crate, the air's chain (liquid-oxygen): a tank
     /// piped along the floor to an oxygen vaporizer, the vaporizer's air to the vent; and a capacitor bank on the supply crate by the pod; room two
     /// a tank by its door, the arc bench with a fuel tank on it (fuel-liquid), the
-    /// furnace, the Former with the crusher on it, the electric smelter, the circuit assembler, the grow capsule and the farm's crate, the trade station on the drone bay, the charging station
+    /// furnace, the Former with the crusher on it, the electric smelter, the circuit assembler, the grow capsule and the farm's crate, the charging station
     /// and the burner generator, the galley by the airlock's door, two cisterns over the smelter and the assembler, the first piped to the second, and two vaporizers
     /// one over the other right of the grow capsule, the tank's liquid along the floor to both, their air to the vent past the farm's crate;
     /// then the airlock, no vent in it. The ship's computer hangs over room one's vaporizer, the radar
@@ -124,10 +124,10 @@ public static class Testbed
             "   NN".PadRight(51) + "PPP PPP PPP",
             "   NN  PPP  PPPPPP PPPPPPPPP PPP PPP PPP PPP   PPP" + "##################",
             "  #################################################" + "..^^^^^^^^^^^^.L#",
-            "  ##KK...LUUUII###!!TTL.kk.cc.ccJ.GG.yy.L.$$..#..L#" + "..^^^^^^^^^^^^..#",
-            "  #.OOOQQ.UUUIIRRD!!TT..kk.cc.ccggGG.yy...$$&&DZZ.D" + "..^^^^^^^^^^^^..D",
-            "  #.OOOQQTTGGIIRRDWW.FF.MM.EE.YYggGG.yyAACBB&&DZZ.D" + "..^^^^^^^^^^^^..D",
-            "  #.OOOKKTTGGVKK.DWW.FF.MM.EE.YYggGGKKVAACBB&&DZZ.D" + "..^^^^^^^^^^^^..D",
+            "  ##KK...LUUUII###!!TTL.kk.cc.ccJ.GG.yy.L.....#..L#" + "..^^^^^^^^^^^^..#",
+            "  #.OOOQQ.UUUIIRRD!!TT..kk.cc.ccggGG.yy.....&&DZZ.D" + "..^^^^^^^^^^^^..D",
+            "  #.OOOQQTTGGIIRRDWW.FF.MM.EE.YYggGG.yy..CBB&&DZZ.D" + "..^^^^^^^^^^^^..D",
+            "  #.OOOKKTTGGVKK.DWW.FF.MM.EE.YYggGGKKV..CBB&&DZZ.D" + "..^^^^^^^^^^^^..D",
             "  #o#########www###############################__##" + "##____________###",
             "  #XXXL.uuqqqwww#n",
             "  #XXX..uuqqqwww#n",

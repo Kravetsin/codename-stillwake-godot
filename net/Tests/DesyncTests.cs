@@ -666,18 +666,20 @@ public class DesyncTests(ITestOutputHelper output)
     [Fact]
     public void KeepsEveryClientAndAJoinerInSyncSellingAndBuyingOnTheMarket()
     {
-        // Trade and the market (docs/decisions/2026-11-05-the-board.md): a stocked trade station earns on its beat, a joiner comes in mid-beat,
-        // the credits and the counter in its welcome, and before its next sale the first client spends them on the first ring's blocks: without them in its welcome it refuses.
-        var layout = Layout.Parse(["##########", "#$$......#", "#$$......#", "##########"]).Doubled() with { Known = Content.Research.StartKnown };
+        // The market's terminal (terminal-market): the first client sells from a stocked crate before a joiner comes in, the credits
+        // in its welcome, and after it spends them and the crate's iron on lots: without them in its welcome it refuses.
+        var layout = Layout.Parse(["##########", "#KK......#", "#........#", "##########"]).Doubled() with { Known = Content.Research.StartKnown };
         static string Stocked(string save)
         {
             var root = JsonNode.Parse(save)!;
-            int station = (int)root["slices"]!["grid"]!["machines"]!.AsArray().First(m => (string?)m!["kind"] == "tradeStation")!["id"]!;
-            var slots = new JsonArray(new JsonObject { ["item"] = "frame", ["count"] = 50 }, new JsonObject { ["item"] = "wire", ["count"] = 50 }, null, null);
-            root["slices"]!["items"]!["crates"]!.AsArray().Add(new JsonObject { ["id"] = station, ["slots"] = slots });
+            int crate = (int)root["slices"]!["grid"]!["machines"]!.AsArray().First(m => (string?)m!["kind"] == "crate")!["id"]!;
+            var crates = root["slices"]!["items"]!["crates"]!.AsArray();
+            foreach (var held in crates.Where(h => (int)h!["id"]! == crate).ToList()) crates.Remove(held);
+            var slots = new JsonArray(new JsonObject { ["item"] = "frame", ["count"] = 50 }, new JsonObject { ["item"] = "iron", ["count"] = 50 }, null, null);
+            crates.Add(new JsonObject { ["id"] = crate, ["slots"] = slots });
             return root.ToJsonString();
         }
-        string[] blocks = ["bag1", "tradeSlots1"];
+        string[] lots = ["bag1", "bag3"];
         Covering(23, tried =>
         {
             var game = new Definition(() => new Registry().All, Stocked);
@@ -687,15 +689,15 @@ public class DesyncTests(ITestOutputHelper output)
                 var first = clients[0];
                 var knowledge = game.Module<Sim.Knowledge.KnowledgeModule>(first.World);
                 earned = Math.Max(earned, knowledge.Credits);
-                // A block bought is on its way first (2026-11-08-mafia-deliveries): queued in the welcome too.
-                bought = Math.Max(bought, blocks.Count(b => knowledge.Granted(b) || knowledge.InFlight(b)));
-                if (tick <= 503 || tick % 40 != 25) return;
-                foreach (string block in blocks) first.Send(new Sim.Research.BuyBlock(block));
+                // A lot bought is on its way first (2026-11-08-mafia-deliveries): queued in the welcome too.
+                bought = Math.Max(bought, lots.Count(b => knowledge.Granted(b) || knowledge.InFlight(b)));
+                if (tick % 40 != 25) return;
+                if (tick <= 503) first.Send(new Sim.Research.SellStock("frame", 5));
+                else foreach (string lot in lots) first.Send(new Sim.Research.BuyBlock(lot));
             });
-            return (run, earned > 100 && bought == 2 ? null : $"{earned} credits at most, {bought} blocks bought");
+            return (run, earned > 100 && bought == 2 ? null : $"{earned} credits at most, {bought} lots bought");
         });
     }
-
     [Fact]
     public void KeepsEveryClientAndAJoinerInSyncAsTheRuleGrants()
     {

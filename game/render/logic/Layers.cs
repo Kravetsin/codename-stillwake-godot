@@ -14,9 +14,6 @@ public static class Layers
     /// <summary>A breaker still coming out from beneath its nest's piece (creatures, breakers-look).</summary>
     public const int UnderDebris = Debris - 1;
 
-    /// <summary>A trade station's capsule going off behind the hull (research, 2026-10-30-trade-capsule).</summary>
-    public const int Capsules = -15;
-
     // What runs behind the ship's structure: back walls, pipes and their valves, cables (grid's and power's behind).
     public const int BackWalls = -11, Pipes = -6, Valves = -5, Cables = -4;
 

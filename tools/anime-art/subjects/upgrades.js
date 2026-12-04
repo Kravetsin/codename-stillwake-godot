@@ -1,4 +1,4 @@
-// What the market sells that is no item: the bag, the belt, the trade station's slot (picked with the market, the market-decrypt ADR) and the canisters' twice the air (heavy-helmet).
+// What the market sells that is no item: the bag, the belt (picked with the market, the market-decrypt ADR) and the canisters' twice the air (heavy-helmet).
 (function () {
 'use strict';
 const { ell, rr, poly } = Anime;
@@ -66,21 +66,6 @@ const PICTURES = {
     K.rust(a, 11.2, 12.3, .5);
     K.chip(a, 13.2, 5.7, 1.3, '#9c8866');
     a.line('M12.4 10.2L13.4 10.1', { w: .8 });
-  },
-  tradeSlots(a) {
-    a.shape(poly(3.2, 11, 5.2, 9, 5.2, 14, 3, 15.2), K.M.GUN, { shade: poly(3, 13.6, 5.2, 12.8, 5.2, 14, 3, 15.2) });
-    a.shape(poly(12.8, 11, 10.8, 9, 10.8, 14, 13, 15.2), K.M.GUN, { shade: poly(11.6, 10, 12.8, 11, 13, 15.2, 11.6, 14.6) });
-    a.shape('M5.6 12.6L10.4 12.6L11 14.9L5 14.9Z', K.M.DARK, { lines: ['M5.8 13.6L10.2 13.6'] });
-    a.shape('M8 .7C10.4 2.4 11.6 5 11.6 8L11.6 12.8L4.4 12.8L4.4 8C4.4 5 5.6 2.4 8 .7Z', K.M.STEEL, {
-      shade: 'M9.8 1.8L12 3L12 13L9.8 13Z', deep: 'M4.4 12L11.6 12L11.6 12.9L4.4 12.9Z', lite: 'M5.6 5L6.6 3.4L6.8 11.6L5.6 11.6Z', lines: ['M4.6 8.4L11.4 8.4', 'M6 3.2L10 3.2'] });
-    a.flat(ell(8, 6, 1.9), '#14162a');
-    a.flat(ell(8, 6, 1.4), '#4da3d6');
-    a.flat(poly(7, 5.6, 7.9, 4.9, 8.4, 5.1, 7.3, 6.2), '#c8e4f4');
-    a.flat(K.band(4.4, 9.4, 11.6, 10.8), '#d99a2c');
-    a.flat(poly(9.6, 9.4, 10.6, 9.4, 10.2, 10.8, 9.3, 10.8), '#14162a');
-    K.rivet(a, 5.4, 11.7, .32); K.rivet(a, 10.6, 11.7, .32);
-    K.rust(a, 4.9, 8.9, .5);
-    a.line('M9.2 6.8L9.9 7.5', { w: .8 });
   },
   // Canisters give twice the air (2026-11-03-the-heavy-helmet), as picked: two bottles strapped, their valves joined by a brass tee.
   canister(a) {

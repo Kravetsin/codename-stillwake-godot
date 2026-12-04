@@ -55,9 +55,8 @@ Game words → code. One line a term: Russian / English → identifiers → modu
 - генератор / generator **≠** → `"generator"` is the oxygen vaporizer (Atmosphere); `"burnerGenerator"` burns fuel for power, `"biofuelGenerator"` (биотопливный генератор) biofuel alone, 16 a tick (Furnace, Power)
 - испаритель / vaporizer → machine `generator`: a tank's liquid oxygen into air on power (2026-10-30-liquid-oxygen) → Atmosphere
 - жидкий кислород / liquid oxygen → fluid `liquidOxygen`: what a tank holds and a liquid pipe carries → Atmosphere, Pipes
-- чёрный рынок / black market → tab `blackMarket` of `Content.Research.Tabs` → Research; `MarketPage` drawn in f/research
-- товар, плитка рынка / a good, a market tile → `MarketGood`, `MarketGoods` (client): a kind of upgrade's blocks as one ladder, or a blueprint
-- расшифровка, каша / the decipher, garbage → `MarketReveal`, `Cipher` (client)
+- чёрный рынок, терминал / black market, terminal → `Content.Research.Nodes`, `BuyBlock`, `SellStock` → Research; `MarketPage` on the tablet (M) in f/research (terminal-market)
+- товар, строка рынка / a good, a market row → `MarketGood`, `MarketGoods` (client): a kind of upgrade's lots as one ladder, or one lot
 - панель / solar panel → machine `solarPanel` → Power (also: a UI panel, `*Panel.cs`)
 - светочувствительная панель / photosensitive panel → item `photoPanel`, in the solar panel's cost, had only of one taken apart
 - аккумулятор / accumulator → item `accumulator` (belt equipment); the machine is `capacitorBank` "Capacitor bank" **≠** → Items, Power
@@ -84,19 +83,17 @@ Game words → code. One line a term: Russian / English → identifiers → modu
 - найдено, счёт / obtained, count → `Knowledge.Obtained` (`Tally`), `ObtainedOf`, counted in `Items` → Knowledge, Items
 - понять / understood (the rule: one of each part, a machine for a craft) → `ResearchModule`'s walk, `Knowledge.Granted` → Research
 - своё знание, найдено игроком / own knowledge, found → `Learner` (`Peer`, `Found`, `Granted`), `Knowledge.Learners`, `Knows(peer, id)`, `KnowsAny`, `HasFound`, `Find`, `Grant(peer, id)`; Items' `Finds`: each player learns what they hold, purchases are everyone's (own-knowledge) → Knowledge, Items, Research
-- продано / sold → `Knowledge.Sold`, `SoldOf`, counted at a capsule's launch → Knowledge, Trade
-- строка рынка, блок, заказ / market ring, block, order → `Content.Research.Tabs` (the one `blackMarket`), `TechRing`, `TechNode` (`Gate`, `Order`: what a level wants sold) → Research
-- репутация, уровень мафии / reputation, level → `Knowledge.Level`, `Research.Standing()` (2026-11-08-mafia-reputation) → Knowledge, Research
+- продать / sell → `SellStock` (Items' `TakeHeld`, `Knowledge.Earn`), from the bag and crates at once → Research
+- лот, блок, оплата / lot, block, pay → `TechNode` (`Id`, `Times`, `Pay`: the resources a lot asks besides credits) → Research
 - связи ноды / a node's ties → `TechLinks` (client)
 - ценность, наценка / worth, markup → `Content.Market.WorthOf`, `Markup`; цена блока → `Research.Prices` → Research
-- улучшения, слоты инвентаря, пояса, терминала / upgrades → `Content.Upgrades`, `Items.SlotOpen` → Items, Research
+- улучшения, слоты инвентаря, пояса / upgrades → `Content.Upgrades`, `Items.SlotOpen` → Items, Research
 - откат баллона / canister cooldown → `Crew.CanisterCooldown`, `Hero.CanisterIn`, `crew.canisterCooling` → Crew
 - еда, блюдо, голод / food, meal, hunger → `Content.Foods`, `Content.Diet`, `Hero.Meals`, `Eat`, `Hungry`; паёк `ration`, тушёнка `cannedMeat`, фрукт `fruit`, светоягода `glowberry` (crops, crushed or eaten for their seed back), семечко `seed` (a snack); блюда (dishes, the galley's): каша `porridge`, рагу `hash`, бульон `broth`, жаркое `roast`, похлёбка `stew` → Crew
 - холодильник, торговый автомат / fridge, vending machine → debris `fridge` (`Content.Loot`), salvage `salvageVending` (`Vessels.Salvage`) → Debris
 - спокойствие, глубокий вдох, работа / calm, deep, work (a food's rates) → `Content.Rates`, `RatesOf` → Crew
-- торговая станция / trade station → machine `tradeStation`, `TradeModule` → Trade; авто / auto trade station → `autoTradeStation`
-- капсула с товаром / trade capsule → `SendCapsule`, `Flight`, `Market.CapsuleFlight` → Trade; `CapsuleFlights` drawn in f/research
-- кредиты, цены / credits, prices → `Knowledge.Credits`; `Content.Market` → Trade
+- торговая станция / trade station → gone (terminal-market): selling is the terminal's
+- кредиты, цены / credits, prices → `Knowledge.Credits`; `Content.Market` (`PriceOf`) → Research
 - чертёж / blueprint → `Blueprint`, `Blueprints` → Research
 - ящик / crate → machine `crate`; item `cargoCrate` is salvage → Items; запас, крафт из ящиков / stock → `TakeStock`, `StockTotals` (craft-from-crates, build-from-crates) → Items, Crafting, Building
 - дрон / drone → item `drone`, `Drone`, `LogisticsModule`, machine `droneBay` (its fuel slot of canisters: `SlotTakes`) → Logistics, Items
@@ -161,7 +158,7 @@ Game words → code. One line a term: Russian / English → identifiers → modu
 - залежь, рудный карман / ore pocket → `Pockets` (`c/Veins.cs`), `Terrain.PaintPockets` → Core
 - подрывной заряд, взрывчатка, бомба / blasting charge → item and gun `blastCharge` (`Shots.Thrown`, `Shots.BlastCharge`), `Blasting.Charge` (c/`Blasting.cs`); its burst `Wave` (sim/Core), `IBuildingOps.Blast` → Creatures, Building
 - тайник, клад / deep cache **≠** the spire's cache → growths `frostCache`, `bloomCache`, `amberCache`, `emberCache` (`Flora.Cave`, in the rock) → Building
-- опал / opal → item `opal`, a cache's yield, only sold (`Market`) → Items, Trade
+- опал / opal → item `opal`, a cache's yield, only sold (`Market`) → Items, Research
 - рудная зона / lode → `PlanetType.LodeWave`, `LodeOver`, `CaveKind.Lode` (crystals by the veins) → Core
 - расщелина, разлом / chasm, rift → `Ground.Chasms`, `ChasmDeep`, `RiftDeep` (one chasm down to the band over the core), `Terrain.Landmarks` → Core
 - слой планеты, пласт / depth band, stratum **≠** a grid layer → `PlanetType.Bands`, `Terrain.BandOf` → Core

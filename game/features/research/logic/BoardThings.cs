@@ -35,7 +35,7 @@ public static class BoardThings
     public static BoardThing? Of(string id) => ById.GetValueOrDefault(id);
 
     /// <summary>Whether only the black market opens <paramref name="id"/>.</summary>
-    public static bool Market(string id) => Content.Research.Node(id) is { Tab: Content.Research.Market };
+    public static bool Market(string id) => Content.Research.Node(id) is not null;
 
     /// <summary>Whether <paramref name="id"/> is a machine that makes or works something.</summary>
     public static bool Machine(string id) => Machines.Contains(id, StringComparer.Ordinal);

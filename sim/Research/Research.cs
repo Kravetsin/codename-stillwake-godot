@@ -9,24 +9,17 @@ namespace Stillwake.Sim.Research;
 /// <param name="Placement">What a blueprint places; null for a craft, named by the item it makes.</param>
 public sealed record Recipe(string Id, Placement? Placement, IReadOnlyList<(string Item, int Count)> Cost, bool Known);
 
-/// <summary>Buys the tree's block <paramref name="Block"/>, with the ship's credits, from anywhere.</summary>
+/// <summary>Buys the market's lot <paramref name="Block"/> from anywhere: the ship's credits and its resources from the sender's bag, then the crates.</summary>
 public sealed record BuyBlock(string Block) : Command;
 
-/// <summary>A good the next level wants: how many are sold since the level opened, and how many it asks.</summary>
-public sealed record Want(string Item, int Sold, int Count);
-
-/// <summary>
-/// Where the mafia's reputation stands (2026-11-08-mafia-reputation): the gate of the next level, null past the last; what it wants; its points and
-/// target, in sevenths of a credit's worth sold.
-/// </summary>
-public sealed record Standing(TechNode? Next, IReadOnlyList<Want> Wanted, long Points, long Target);
-
+/// <summary>Sells up to <c>Count</c> of <c>Item</c> from the sender's bag, then the crates, paid at once (terminal-market).</summary>
+public sealed record SellStock(string Item, int Count) : Command;
 
 /// <summary>What the rule grants by: a thing, its parts, and for a craft the machines that make it; null for a blueprint.</summary>
 internal sealed record Walkable(string Id, string[] Parts, string[]? Stations);
 
 /// <summary>
-/// The research slice: empty, as what is known, earned and sold is the world's <c>Knowledge</c>. Public so modules can be
+/// The research slice: empty, as what is known and earned is the world's <c>Knowledge</c>. Public so modules can be
 /// typed by it.
 /// </summary>
 public sealed class ResearchState;
@@ -45,22 +38,18 @@ public interface IResearchQueries
     /// <summary>The ship's credits.</summary>
     int Credits { get; }
     /// <summary>
-    /// Whether <paramref name="node"/> is done for <paramref name="peer"/>: a block the crew bought, all it opens known or on its way
-    /// (2026-11-08-mafia-deliveries); a gate the crew's level reached; every one in their creative mode. Never gear or the confiscated container.
+    /// Whether lot <paramref name="node"/> is done for <paramref name="peer"/>: bought by the crew, all it opens known or on its way
+    /// (2026-11-08-mafia-deliveries); every one in their creative mode. Never gear or the confiscated container.
     /// </summary>
     bool Done(int peer, TechNode node);
-    /// <summary>Whether all <paramref name="node"/> needs are bought by the crew, creative mode aside.</summary>
-    bool Reached(TechNode node);
-    /// <summary>Where the mafia's reputation stands: the next level, what it wants and how far it is.</summary>
-    Standing Standing();
 
-    /// <summary>Why block <paramref name="block"/> cannot be bought now; null when it can.</summary>
-    string? BuyProblem(TechNode block);
+    /// <summary>Why <paramref name="peer"/> cannot buy lot <paramref name="block"/> now; null when it can.</summary>
+    string? BuyProblem(TechNode block, int peer);
 }
 
 /// <summary>
-/// Knowing blueprints and crafts (docs/decisions/2026-11-05-the-board.md): what the world knows, what the rule grants it, and the market's rings it
-/// buys more from. The state is the world's <c>Knowledge</c>; research holds the rules.
+/// Knowing blueprints and crafts (docs/decisions/2026-11-05-the-board.md): what the world knows, what the rule grants it, and the market's terminal
+/// it buys more from and sells to (terminal-market). The state is the world's <c>Knowledge</c>; research holds the rules.
 /// </summary>
 public sealed class ResearchModule : Module<ResearchState>, IResearchQueries
 {
@@ -80,30 +69,30 @@ public sealed class ResearchModule : Module<ResearchState>, IResearchQueries
     /// </summary>
     internal static readonly Walkable[] Walked =
     [
-        .. Every.Where(e => Content.Research.Node(e.Id) is not { Tab: Content.Research.Market }).Select(e => new Walkable(
+        .. Every.Where(e => Content.Research.Node(e.Id) is null).Select(e => new Walkable(
             e.Id,
             [.. e.Cost.Select(c => c.Item).Where(item => !Content.Inventory.Kit.Any(k => k.Item == item))],
             e.Placement != null ? null : [.. Content.Stations.All.Where(s => s.Rows.Any(r => r.Contains(e.Id))).Select(s => s.Machine)])),
     ];
 
-    /// <summary>The market's gates in ring order: level <c>n</c>'s is the <c>n - 1</c>th.</summary>
-    private static readonly TechNode[] Gates = [.. Content.Research.Nodes.Where(n => n is { Gate: true, Tab: Content.Research.Market }).OrderBy(n => n.Ring)];
-
     private readonly IGridQueries _grid;
     private readonly IItemsQueries _items;
+    private readonly IItemsOps _itemsOps;
     private readonly IKnowledgeQueries _knowledge;
     private readonly IKnowledgeOps _knowledgeOps;
     private int _knowledgeSeen = -1, _gridSeen = -1;
 
     public override string Id => "research";
 
-    public ResearchModule(IGridQueries grid, IItemsQueries items, IKnowledgeQueries knowledge, IKnowledgeOps knowledgeOps)
+    public ResearchModule(IGridQueries grid, IItemsQueries items, IItemsOps itemsOps, IKnowledgeQueries knowledge, IKnowledgeOps knowledgeOps)
     {
         _grid = grid;
         _items = items;
+        _itemsOps = itemsOps;
         _knowledge = knowledge;
         _knowledgeOps = knowledgeOps;
         Handles<BuyBlock>(c => BuyProblem(c), Apply);
+        Handles<SellStock>(SellProblem, Sell);
         System(Phase.Derivation, Walk);
     }
 
@@ -116,13 +105,11 @@ public sealed class ResearchModule : Module<ResearchState>, IResearchQueries
     }
 
     /// <summary>
-    /// Raises the mafia's level when its target is met, every tick, then grants what the rule allows (docs/decisions/2026-11-05-the-board.md), when a
-    /// count or the grid has moved. One pass is enough: the rule reads
+    /// Grants what the rule allows (docs/decisions/2026-11-05-the-board.md), when a count or the grid has moved. One pass is enough: the rule reads
     /// counts and the grid, never what is granted, and a loaded world walks on its first tick, so it matches one that kept running.
     /// </summary>
     internal void Walk()
     {
-        Rise();
         if (_knowledge.Version == _knowledgeSeen && _grid.Version == _gridSeen) return;
         // Each player understands from what they have held (own-knowledge); a grant moves the version, so the next tick walks once more, finding nothing.
         var learners = _knowledge.Learners;
@@ -134,49 +121,6 @@ public sealed class ResearchModule : Module<ResearchState>, IResearchQueries
         }
         _knowledgeSeen = _knowledge.Version;
         _gridSeen = _grid.Version;
-    }
-
-    /// <summary>Opens the next level once its points reach its target, counting the one after from what is sold now: one level a tick at most.</summary>
-    private void Rise()
-    {
-        if (Next() is not { } next || Points(next) < Target(next)) return;
-        var after = GateOf(next.Ring + 1);
-        var start = after == null ? [] : after.Order.Select(d => new Tally(d.Item, _knowledge.SoldOf(d.Item))).ToList();
-        // Contraband is wanted at every level (docs/decisions/2026-11-15-stretches-of-space.md): counted from here too.
-        if (after != null) start.Add(new Tally(Stretches.Contraband, _knowledge.SoldOf(Stretches.Contraband)));
-        _knowledgeOps.Open(next.Ring, start, _knowledge.SoldWorth);
-    }
-
-    private static TechNode? GateOf(int ring) => ring >= 1 && ring <= Gates.Length ? Gates[ring - 1] : null;
-
-    private TechNode? Next() => GateOf(_knowledge.Level + 1);
-
-    /// <summary>What <paramref name="gate"/>'s level asks, in sevenths: everything it wants at full worth.</summary>
-    private static long Target(TechNode gate)
-    {
-        long target = 0;
-        foreach (var (item, count) in gate.Order) target += (long)count * Market.WorthOf(item) * Content.Research.OffWanted;
-        return target;
-    }
-
-    /// <summary>
-    /// How far toward <paramref name="gate"/>'s level, in sevenths: a wanted good up to its count at full worth, past it at a seventh, and everything
-    /// else sold since the level opened at a seventh, never below none, as a later build may lower a worth. Contraband, wanted at every level
-    /// with no count (docs/decisions/2026-11-15-stretches-of-space.md), all at full worth.
-    /// </summary>
-    private long Points(TechNode gate)
-    {
-        long points = 0, wanted = 0;
-        foreach (var (item, count) in gate.Order)
-        {
-            long sold = _knowledge.SoldOf(item) - _knowledge.BaseOf(item), worth = Market.WorthOf(item);
-            points += Math.Min(sold, count) * worth * Content.Research.OffWanted + Math.Max(sold - count, 0) * worth;
-            wanted += sold * worth;
-        }
-        long smuggled = (_knowledge.SoldOf(Stretches.Contraband) - _knowledge.BaseOf(Stretches.Contraband)) * (long)Market.WorthOf(Stretches.Contraband);
-        points += smuggled * Content.Research.OffWanted;
-        wanted += smuggled;
-        return points + Math.Max(0, _knowledge.SoldWorth - _knowledge.BaseWorth - wanted);
     }
 
     /// <summary>Whether <paramref name="peer"/> has held each part of <paramref name="thing"/> and, for a craft, a machine that makes it stands on this surface.</summary>
@@ -204,52 +148,60 @@ public sealed class ResearchModule : Module<ResearchState>, IResearchQueries
 
     public bool Done(int peer, TechNode node) => _items.Creative(peer) || Bought(node);
 
-    /// <summary>Done, creative mode aside: a gate is the crew's level, a block the crew's purchase, known to everyone or on its way.</summary>
-    private bool Bought(TechNode node) =>
-        node.Gate ? node.Ring <= _knowledge.Level : !Repeats(node.Id) && (_knowledge.Granted(node.Id) || _knowledge.InFlight(node.Id));
+    /// <summary>Done, creative mode aside: the crew's purchase, known to everyone or on its way; never a lot that repeats.</summary>
+    private bool Bought(TechNode node) => !Repeats(node.Id) && (_knowledge.Granted(node.Id) || _knowledge.InFlight(node.Id));
 
     /// <summary>Whether <paramref name="good"/> is sold again and again: gear, one to a hero, and the confiscated container.</summary>
     public static bool Repeats(string good) => good == Content.Research.Confiscated || Content.Research.GearSold.Contains(good, StringComparer.Ordinal);
 
-    public bool Reached(TechNode node)
-    {
-        foreach (string need in node.Needs)
-            if (!Bought(Content.Research.Node(need)!)) return false;
-        return true;
-    }
-
-    public Standing Standing()
-    {
-        if (Next() is not { } next) return new Standing(null, [], 0, 0);
-        var wanted = next.Order.Select(d => new Want(d.Item, _knowledge.SoldOf(d.Item) - _knowledge.BaseOf(d.Item), d.Count)).ToList();
-        return new Standing(next, wanted, Points(next), Target(next));
-    }
-
-    public string? BuyProblem(TechNode block)
+    public string? BuyProblem(TechNode block, int peer)
     {
         if (Bought(block)) return "research.bought";
-        if (block.Gate) return "research.locked";
-        if (!Reached(block)) return "research.reputation";
-        return Prices.Of(block) > _knowledge.Credits ? "research.noCredits" : null;
+        if (Prices.Of(block) > _knowledge.Credits) return "research.noCredits";
+        return _items.ShortOfStock(peer, block.Pay);
     }
 
     // Commands.
 
-    private string? BuyProblem(BuyBlock c) => Content.Research.Node(c.Block) is { } block ? BuyProblem(block) : "research.locked";
+    private string? BuyProblem(BuyBlock c) => Content.Research.Node(c.Block) is { } block ? BuyProblem(block, c.From) : "research.locked";
 
+    /// <summary>The credits leave, then the resources, the bag's before the crates'; a creative buyer pays credits alone, as <c>TakeStock</c> takes nothing of it.</summary>
     private void Apply(BuyBlock c)
     {
         var block = Content.Research.Node(c.Block)!;
         _knowledgeOps.Spend(Prices.Of(block));
+        _itemsOps.TakeStock(c.From, block.Pay);
         // Granted to the crew only when its piece is caught or broken (2026-11-08-mafia-deliveries).
         _knowledgeOps.Deliver(block.Id);
     }
 
-    /// <summary>Buys by hand, refused ones too, at any node.</summary>
+    /// <summary>
+    /// Refused with none asked, an item the terminal never buys (gear, tools, toys: no <c>Market.PriceOf</c>), or none really held: a
+    /// creative sender sells only what it holds.
+    /// </summary>
+    private string? SellProblem(SellStock c)
+    {
+        bool held = _items.StockTotals(c.From).Any(t => t.Item == c.Item && t.Count > 0);
+        return c.Count < 1 || Market.PriceOf(c.Item) == null || !held ? "research.nothingToSell" : null;
+    }
+
+    /// <summary>Takes up to the count asked of what is held and earns its price for each taken, at once.</summary>
+    private void Sell(SellStock c)
+    {
+        int taken = _itemsOps.TakeHeld(c.From, c.Item, c.Count);
+        _knowledgeOps.Earn((long)taken * Market.PriceOf(c.Item)!.Value);
+    }
+
+    /// <summary>Buys at any lot and sells any item now and then, refused ones too.</summary>
     public override Command? Fuzz(Rng rng, int from)
     {
         if (rng.Below(8) != 0) return null;
-        var nodes = Content.Research.Nodes;
-        return new BuyBlock(nodes[(int)rng.Below((uint)nodes.Count)].Id) { From = from };
+        if (rng.Below(2) == 0)
+        {
+            var nodes = Content.Research.Nodes;
+            return new BuyBlock(nodes[(int)rng.Below((uint)nodes.Count)].Id) { From = from };
+        }
+        var items = Content.Items.All;
+        return new SellStock(items[(int)rng.Below((uint)items.Count)].Id, (int)rng.Below(21)) { From = from };
     }
 }

@@ -42,16 +42,40 @@ public sealed partial class ItemsModule
         if (Stacks.IsNothing(cost)) return [];
         if (Creative(peer)) return [.. cost];
         var left = new List<(string Item, int Count)>(Stacks.Entries(cost));
-        var inventory = Inventory(peer);
-        if (TakenPart(inventory, left, Own(peer)) is { } slots) Stacks.SetInventory(State, peer, slots);
+        TakeFromStock(peer, left);
+        if (!Stacks.IsNothing(left)) throw new InvalidOperationException("items.takeStock: not enough; check ShortOfStock first");
+        return [.. cost];
+    }
+
+    /// <summary>
+    /// Takes up to <paramref name="count"/> of <paramref name="item"/> that <paramref name="peer"/>'s stock really holds, creative mode
+    /// or not, in <see cref="TakeStock"/>'s order, and returns how many it took (terminal-market): what a sale takes.
+    /// </summary>
+    public int TakeHeld(int peer, string item, int count)
+    {
+        int held = CountIn(Inventory(peer), item, Own(peer));
+        foreach (var crate in _grid.MachinesWith(MachineTrait.Container))
+        {
+            var slots = Crate(crate.Id);
+            held += CountIn(slots, item, slots.Count);
+        }
+        int taken = Math.Min(count, held);
+        if (taken <= 0) return 0;
+        var left = new List<(string Item, int Count)> { (item, taken) };
+        TakeFromStock(peer, left);
+        return taken;
+    }
+
+    /// <summary><paramref name="left"/> taken from <paramref name="peer"/>'s own open slots, the last first, then each crate by id, as far as they hold it.</summary>
+    private void TakeFromStock(int peer, List<(string Item, int Count)> left)
+    {
+        if (TakenPart(Inventory(peer), left, Own(peer)) is { } slots) Stacks.SetInventory(State, peer, slots);
         foreach (var crate in _grid.MachinesWith(MachineTrait.Container))
         {
             if (Stacks.IsNothing(left)) break;
             var held = Crate(crate.Id);
             if (TakenPart(held, left, held.Count) is { } taken) Stacks.SetCrate(State, crate.Id, taken);
         }
-        if (!Stacks.IsNothing(left)) throw new InvalidOperationException("items.takeStock: not enough; check ShortOfStock first");
-        return [.. cost];
     }
 
     /// <summary>Gives <paramref name="cost"/> to <paramref name="peer"/>'s stock, its own slots first, in creative mode too. Check <see cref="FullForStock"/> first.</summary>

@@ -110,7 +110,7 @@ public sealed record CardOutput(
 /// <param name="Item">The item, whose picture the card shows.</param>
 /// <param name="Tiles">A tool's tiles, its key number first; null for an item that is no tool.</param>
 /// <param name="Use">How it is used: its key and a hint.</param>
-/// <param name="Price">What a unit sells for at a trade station; null for what no one buys.</param>
+/// <param name="Price">What a unit sells for at the market's terminal; null for what no one buys.</param>
 public sealed record ItemCard(
     string Item, string Name, string Kind, IReadOnlyList<CardTile>? Tiles, CardKey? Use, int? Price)
 {

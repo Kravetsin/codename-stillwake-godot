@@ -369,14 +369,14 @@ public partial class ContentTests
         var known = new HashSet<string>(Content.Research.StartKnown, StringComparer.Ordinal);
         if (bought)
         {
-            foreach (var node in Content.Research.Nodes.Where(n => n.Tab == Content.Research.Market)) known.Add(node.Id);
+            foreach (var node in Content.Research.Nodes) known.Add(node.Id);
             // The mafia's deliveries: its gear had whole, and the kinds it comes as; the seized container's loot is had otherwise (2026-11-08-mafia-deliveries).
             foreach (var gear in Content.Research.GearSold) had.Add(gear);
             had.UnionWith(DebrisSpec.DeliveryKinds);
         }
         var built = new HashSet<string>(StringComparer.Ordinal);
-        var walked = Stillwake.Sim.Research.Blueprints.All.Where(b => Content.Research.Node(b.Id)?.Tab != Content.Research.Market).Select(b => (b.Id, b.Cost, Craft: false))
-            .Concat(Crafts.All.Where(c => Content.Research.Node(c.Item)?.Tab != Content.Research.Market).Select(c => (Id: c.Item, c.Cost, Craft: true))).ToList();
+        var walked = Stillwake.Sim.Research.Blueprints.All.Where(b => Content.Research.Node(b.Id) == null).Select(b => (b.Id, b.Cost, Craft: false))
+            .Concat(Crafts.All.Where(c => Content.Research.Node(c.Item) == null).Select(c => (Id: c.Item, c.Cost, Craft: true))).ToList();
         for (bool more = true; more;)
         {
             more = false;
@@ -468,16 +468,17 @@ public partial class ContentTests
         Assert.All(Unpriced, id => Assert.Null(Market.PriceOf(id)));
     }
 
-    /// <summary>Every need names a node listed before it: the order the window looks for what to do next.</summary>
+    /// <summary>Every lot's resources are none, one or two kinds of real items, each named once, more than none of each (terminal-market).</summary>
     [Fact]
-    public void EveryNeedIsANodeListedBeforeIt()
+    public void EveryLotPaysNoneOneOrTwoKindsOfRealItems()
     {
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var node in Content.Research.Nodes)
+        foreach (var lot in Content.Research.Nodes)
         {
-            Assert.All(node.Needs, need => Assert.True(seen.Contains(need), $"{node.Id} needs {need}"));
-            seen.Add(node.Id);
+            Assert.InRange(lot.Pay.Count, 0, 2);
+            Assert.Equal(lot.Pay.Count, lot.Pay.Select(p => p.Item).Distinct().Count());
+            Assert.All(lot.Pay, p => Assert.True(Content.Items.TryGet(p.Item, out _) && p.Count > 0, $"{lot.Id} pays {p.Count} {p.Item}"));
         }
+        Assert.Equal(Content.Research.Nodes.Count, Content.Research.Nodes.Select(n => n.Id).Distinct().Count());
     }
 
     /// <summary>The formula, pinned on a chain worked by hand: a chunk of 20 smelted in 3 seconds into 4 scrap, 2 of it wired in 1.5.</summary>
@@ -501,17 +502,14 @@ public partial class ContentTests
     }
 
     /// <summary>
-    /// The first credits need nothing bought: no softlock can stand between the wreck's start and its first sale. They come
-    /// after the bench's plates and a found circuit, not off raw salvage (2026-11-06-trade-station-later).
+    /// The first credits need nothing bought and nothing built: the wreck's start gives something the terminal buys, so no
+    /// softlock stands between it and the first sale (terminal-market).
     /// </summary>
     [Fact]
-    public void TheFirstCreditsNeedNothingBoughtButComeWithTheBenchesPlatesAndAFoundCircuit()
+    public void TheWrecksStartGivesSomethingPricedWithNothingBought()
     {
-        var (had, known) = Walk([Stations.Get("furnace"), Stations.Get("workbench")], planet: false, bought: false, []);
-        Assert.Contains("tradeStation", known);
-        Assert.All(Machines.Get("tradeStation").Cost, c => Assert.Contains(c.Item, had));
-        Assert.DoesNotContain("tradeStation", Reachable([]).Known);
-        Assert.Contains(Machines.Get("tradeStation").Cost, c => c.Item == "circuit");
+        var (had, _) = Walk([], planet: false, bought: false, []);
+        Assert.Contains(had, item => Market.PriceOf(item) != null);
     }
 
     /// <summary>The invariant: every item there is can be had from the wreck, caught, dug on a planet or made at a station reachable.</summary>
@@ -720,8 +718,6 @@ public partial class ContentTests
         Assert.Contains(("photoPanel", 1), Machines.Get("solarPanel").Cost);
         Assert.DoesNotContain("solarPanel", Content.Research.StartKnown);
         var listing = Content.Research.Node("solarPanel")!;
-        Assert.Equal("blackMarket", listing.Tab);
-        Assert.Equal(["order4"], listing.Needs);
         // Dear: more than any upgrade but the last bag's.
         Assert.InRange(Stillwake.Sim.Research.Prices.Of(listing), 8000, 15000);
         var given = DebrisSpec.Zones.SelectMany(z => z.Tiers).SelectMany(t => t.Kinds).Select(k => k.Item)
@@ -736,11 +732,11 @@ public partial class ContentTests
     }
 
     /// <summary>
-    /// The salvage drone (salvage-drones): a battery as a drone's, made at the assembler beside it, never sold, opened by a block
-    /// on the market's fourth row priced within a fifth of the solar panel's.
+    /// The salvage drone (salvage-drones): a battery as a drone's, made at the assembler beside it, never sold, opened by a lot
+    /// of the market priced within a fifth of the solar panel's.
     /// </summary>
     [Fact]
-    public void TheSalvageDroneIsAnAssemblerCraftOnTheMarketsFourthRowWithinAFifthOfTheSolarPanelsPrice()
+    public void TheSalvageDroneIsAnAssemblerCraftSoldWithinAFifthOfTheSolarPanelsPrice()
     {
         var item = Content.Items.Get(Content.Logistics.SalvageDrone);
         Assert.Equal((1, Charge.Drone, ItemGroup.Other), (item.Stack, item.Capacity, item.Group));
@@ -748,8 +744,6 @@ public partial class ContentTests
         Assert.Contains(Stations.Get("assembler").Rows, row => row.Contains(Content.Logistics.Drone) && row.Contains(Content.Logistics.SalvageDrone));
         Assert.Null(Market.PriceOf(Content.Logistics.SalvageDrone));
         var block = Content.Research.Node(Content.Logistics.SalvageDrone)!;
-        Assert.Equal("blackMarket", block.Tab);
-        Assert.Equal(["order4"], block.Needs);
         int price = Stillwake.Sim.Research.Prices.Of(block), solar = Stillwake.Sim.Research.Prices.Of(Content.Research.Node("solarPanel")!);
         Assert.InRange(price * 5, solar * 4, solar * 6);
     }

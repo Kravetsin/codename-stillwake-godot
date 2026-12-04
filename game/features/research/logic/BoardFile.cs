@@ -5,13 +5,12 @@ using System.Text.Json;
 
 namespace Stillwake.Game.Features.Research;
 
-/// <summary>What is kept of a world's board. A file from before the islands also holds where things were dragged, which is dropped.</summary>
+/// <summary>What is kept of a world's board. A file from before the islands also holds where things were dragged, and one from before the terminal market the orders seen, both dropped.</summary>
 /// <param name="Seen">What this player has seen; none if there has been no read yet.</param>
-/// <param name="Orders">How many of the market's orders met this player last saw; none if there has been no read yet.</param>
 /// <param name="Marked">An older file's notes landed and not touched yet: read as seen, never written.</param>
 /// <param name="Batches">What the reads brought, oldest first.</param>
 /// <param name="Pinned">The goal pinned; none for none.</param>
-public sealed record BoardKept(List<string>? Seen = null, int? Orders = null, List<string>? Marked = null, List<BoardBatch>? Batches = null, string? Pinned = null);
+public sealed record BoardKept(List<string>? Seen = null, List<string>? Marked = null, List<BoardBatch>? Batches = null, string? Pinned = null);
 
 /// <summary>
 /// What this machine's player keeps of a world's board, in a file of its own (board-islands).
