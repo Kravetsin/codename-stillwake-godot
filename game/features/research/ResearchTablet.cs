@@ -55,8 +55,7 @@ public partial class ResearchTablet : CanvasLayer
         AddChild(root);
         root.AddChild(_tablet);
         _pages.Add(_board = new BoardPage(_view, _parts, () => _sinceRead = ReadEvery, worldId, surfaces, me, _keep));
-        var tab = Content.Research.Tabs.Single(t => t.Id == Content.Research.Market);
-        _pages.Add(_market = new MarketPage(tab, _view, _parts, send, () => _sinceRead = ReadEvery, () => _keep.Seen, me));
+        _pages.Add(_market = new MarketPage(_view, _parts, send, () => _sinceRead = ReadEvery, me));
         _page = _board;
         _view.GuiInput += e => _page.Pointer(e);
         _detail.AddChild(_parts.Facts);
@@ -95,9 +94,6 @@ public partial class ResearchTablet : CanvasLayer
 
     /// <inheritdoc cref="TabletKey.Credits"/>
     public int Credits => _key.Credits;
-
-    /// <inheritdoc cref="TabletKey.MarketShows"/>
-    public bool MarketCapShows => _key.MarketShows;
 
     /// <summary>T and the tablet's key: take it out on the board, go to the board from the market, or put it away from the board.</summary>
     private void Toggle()
@@ -199,16 +195,14 @@ public partial class ResearchTablet : CanvasLayer
         _parts.Action.Position = new Vector2(_detail.Size.X - ButtonWide - pad, pad);
         _parts.Action.Size = new Vector2(ButtonWide, DetailTall - 2 * pad);
         _view.Position = new Vector2(pad, pad);
-        _view.Size = new Vector2(width - 2 * pad, _detail.Position.Y - 2 * pad);
+        // The market's terminal has its bill beside its table: no strip under it.
+        _detail.Visible = _page != _market;
+        _view.Size = new Vector2(width - 2 * pad, (_detail.Visible ? _detail.Position.Y : height) - 2 * pad);
         _market.Body.Size = new Vector2(width, height);
     }
 
-    /// <summary>The board and the market made for <paramref name="m"/>'s world as a surface loads, not on the first opening.</summary>
-    public void Warm(Registry m)
-    {
-        _board.Warm(m);
-        _market.Warm(m);
-    }
+    /// <summary>The board made for <paramref name="m"/>'s world as a surface loads, not on the first opening.</summary>
+    public void Warm(Registry m) => _board.Warm(m);
 
     /// <summary>Every page: each restyles only what has changed.</summary>
     private void Read(Registry m)
@@ -227,21 +221,17 @@ public partial class ResearchTablet : CanvasLayer
         PaintDetail();
     }
 
-    /// <summary>The strip in the look of the page shown: the market's its own.</summary>
-    private void PaintDetail()
-    {
-        var look = _page == _market ? Style.Box(MarketPage.StripFill, MarketPage.Edge, radius: 3) : Style.Box(new Color("0d1218"), Line, radius: 2);
-        _detail.AddThemeStyleboxOverride("panel", look);
-    }
+    /// <summary>The strip in the board's look: the market shows none.</summary>
+    private void PaintDetail() => _detail.AddThemeStyleboxOverride("panel", Style.Box(new Color("0d1218"), Line, radius: 2));
 
-    /// <summary>The market's accent to be pressed, dark with its reason when it cannot.</summary>
+    /// <summary>The strip's button in its accent to be pressed, dark with its reason when it cannot.</summary>
     private void PaintAction()
     {
         var action = _parts.Action;
-        action.AddThemeStyleboxOverride("normal", Style.Box(MarketPage.Accent, MarketPage.Accent, radius: 3));
+        action.AddThemeStyleboxOverride("normal", Style.Box(new Color("d9512f"), new Color("d9512f"), radius: 3));
         action.AddThemeStyleboxOverride("hover", Style.Box(new Color("e3633f"), new Color("e3633f"), radius: 3));
         action.AddThemeStyleboxOverride("pressed", Style.Box(new Color("b8432a"), new Color("b8432a"), radius: 3));
-        action.AddThemeStyleboxOverride("disabled", Style.Box(MarketPage.Off, MarketPage.OffEdge, radius: 3));
+        action.AddThemeStyleboxOverride("disabled", Style.Box(new Color("16191c"), new Color("2d3238"), radius: 3));
     }
 
     /// <summary>Tab, E and B put it away and go on to what they do.</summary>

@@ -451,9 +451,9 @@ public partial class Main : Node2D, ITogether
         edge.Put(_hands.Air.Cap, "overlay.key");
         edge.Put(_hands.Menu.Cap, "build.key");
         edge.Put(tech.Cap, "research.key", () => tech.CapShows);
-        edge.Put(tech.MarketCap, "research.marketKey", () => tech.MarketCapShows);
+        edge.Put(tech.MarketCap, "research.marketKey");
         edge.Put(handbook.Cap, "handbook.key");
-        edge.Readout(new CreditHolo(() => tech.Credits), "research.creditsTip", () => tech.MarketCapShows);
+        edge.Readout(new CreditHolo(() => tech.Credits), "research.creditsTip", () => true);
         foreach (var tablet in (Tablet[])[_hands.Menu.Tablet, handbook.Tablet, tech.Tablet]) edge.Follow(tablet);
         AddChild(edge);
         AddChild(new FindScanView(tech.Scan, inWorld, () => edge.Art, () => tech.Cap.IsVisibleInTree() ? tech.Cap.GetGlobalRect() : null,
@@ -730,7 +730,6 @@ public partial class Main : Node2D, ITogether
         SyncGrid(client);
         _frameLog?.Mark("grid");
         if (_items != null) _items.Panel.Furnace = _m.Furnace.At;
-        if (_items != null) _items.Panel.Trade = _m.Trade;
         if (_items != null) _items.Panel.Air = _m.Atmosphere;
         if (_items != null) _items.Panel.Water = _m.Water;
         if (_items != null) _items.Panel.Fuel = _m.Fuel;

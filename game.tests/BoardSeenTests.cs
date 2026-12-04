@@ -178,14 +178,13 @@ public sealed class BoardSeenTests : IDisposable
     }
 
     [Fact]
-    public void AnOldFilesMarkedReadsAsSeenItsDraggedPlacesDropped()
+    public void AnOldFilesMarkedReadsAsSeenItsDraggedPlacesAndOrdersDropped()
     {
         Directory.CreateDirectory(_folder);
         File.WriteAllText(BoardFile.PathOf(_folder, 9), """{"Moved":{"scrap":{"X":1,"Y":2}},"Seen":["scrap"],"Orders":2,"Marked":["iron"]}""");
         var keep = new BoardKeep(_folder);
         keep.Of(9);
         Assert.Equal(["iron", "scrap"], keep.Seen.Seen.Order(StringComparer.Ordinal));
-        Assert.Equal(2, keep.Seen.OrdersSeen);
         keep.Seen.Read(Read(["scrap", "iron"], []));
         Assert.Empty(keep.Seen.Batches);
     }
@@ -198,71 +197,5 @@ public sealed class BoardSeenTests : IDisposable
         keep.Pinned = "plate";
         Assert.True(keep.Write());
         Assert.False(Directory.Exists(_folder));
-    }
-
-    [Fact]
-    public void ANewlyMetOrderPlaysWhenTheMarketIsShownWhateverTheTabletDidAndLightsNoFind()
-    {
-        var seen = new BoardSeen([], 0);
-        seen.ReadOrders(1);
-        seen.Opened();
-        seen.Closed();
-        Assert.False(seen.Lit);
-        Assert.Equal(0, seen.SeeOrders(1));
-        Assert.Equal(1, seen.SeeOrders(1));
-    }
-
-    [Fact]
-    public void TheMarketShownSaysHowManyOrdersWereSeenAndPlaysNoneTwice()
-    {
-        var seen = new BoardSeen([], 1);
-        Assert.Equal(1, seen.SeeOrders(3));
-        Assert.Equal(3, seen.OrdersSeen);
-        Assert.Equal(3, seen.SeeOrders(3));
-        Assert.True(seen.Unwritten);
-    }
-
-    [Fact]
-    public void TheKeysLagOverAnOrderAlreadySeenLightsNothing()
-    {
-        var seen = new BoardSeen([], 1);
-        seen.SeeOrders(2);
-        seen.ReadOrders(1);
-        seen.ReadOrders(2);
-        Assert.Equal(2, seen.SeeOrders(2));
-    }
-
-    [Fact]
-    public void WithNothingKeptTheFirstShowingPlaysNothing()
-    {
-        var seen = new BoardSeen([]);
-        Assert.Equal(4, seen.SeeOrders(4));
-    }
-
-    [Fact]
-    public void AnOlderWorldThanWasSeenPlaysNothing()
-    {
-        var seen = new BoardSeen([], 3);
-        Assert.Equal(3, seen.SeeOrders(1));
-        Assert.Equal(3, seen.OrdersSeen);
-    }
-
-    [Fact]
-    public void AnOrderMetStillPlaysAfterARelaunchAndAFileFromBeforeOrdersStartsAsThingsStand()
-    {
-        var keep = new BoardKeep(_folder);
-        keep.Of(7);
-        keep.Seen.Read(Nothing);
-        keep.Seen.ReadOrders(1);
-        Assert.True(keep.Write());
-        var again = new BoardKeep(_folder);
-        again.Of(7);
-        again.Seen.Read(Nothing);
-        again.Seen.ReadOrders(2);
-        Assert.Equal(1, again.Seen.SeeOrders(2));
-        Assert.True(BoardFile.Write(BoardFile.PathOf(_folder, 8), new BoardKept([])));
-        again.Of(8);
-        again.Seen.ReadOrders(2);
-        Assert.Equal(2, again.Seen.SeeOrders(2));
     }
 }

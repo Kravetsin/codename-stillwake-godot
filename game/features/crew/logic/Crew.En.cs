@@ -65,8 +65,6 @@ public static partial class En
         ["use.open.furnace"] = "[{key:use}] Open furnace",
         ["use.open.burnerGenerator"] = "[{key:use}] Open generator",
         ["use.open.biofuelGenerator"] = "[{key:use}] Open generator",
-        ["use.open.tradeStation"] = "[{key:use}] Open trade station",
-        ["use.open.autoTradeStation"] = "[{key:use}] Open auto trade station",
         ["use.open.charger"] = "[{key:use}] Open charging station",
         ["use.open.tank"] = "[{key:use}] Open oxygen tank",
         ["use.open.cistern"] = "[{key:use}] Open cistern",

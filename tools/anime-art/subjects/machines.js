@@ -243,19 +243,6 @@ const burnerGenerator = (a) => {
   for (let i = 0; i < 4; i++) a.flat(band(20 + i * 1.8, 17.2, 20.8 + i * 1.8, 23.2), '#4c2830');
   feet(a, 29, 2.8, [4, 3.4], [23, 3.4]);
 };
-/** A brass terminal: the trade station's, a chart on its screen, a green bar; the automatic one's a lamp where the bar is. */
-const terminal = (auto) => (a) => {
-  a.shape(band(2.6, 1.6, 29, 26.6), BRASS, { lite: band(2.6, 1.6, 29, 2.3), shade: band(27.8, 1.6, 29, 26.6) });
-  a.shape(band(4.4, 3.2, 27.2, 13.8), DARK, { outer: false, deep: band(4.4, 3.2, 27.2, 4) });
-  a.flat(poly(5.8, 6, 12, 6, 12, 7, 17, 7, 17, 9, 22, 9, 22, 10, 16, 10, 16, 8, 10, 8, 10, 7, 5.8, 7), '#f0c460');
-  if (!auto) a.flat(band(4.4, 13.2, 27.2, 14), '#54ba74');
-  inner(a, 4.4, 15, 22.8, 6.6, { ...BRASS, base: '#5c4a30', lite: '#7c6440', shade: '#3e3024' });
-  if (auto) { led(a, 7, 13, '#54ba74'); led(a, 25, 13, '#f0c460'); }
-  a.flat(rr(6, 23, 3.6, 1, .2), '#f6e6b4');
-  a.flat(rr(23, 23, 3.6, 1, .2), '#f6e6b4');
-  box(a, 1, 26.6, 30, 5.4, BRASS, { spec: true });
-  a.flat(band(1.6, 31.4, 30.4, 32), '#4c3a2c');
-};
 const lifepod = (a) => {
   for (const x of [0.6, 4.4]) cyl(a, x, 24, 3.8, 24, TEAL, { r: .5 });
   // The console at its right.
@@ -1082,7 +1069,7 @@ Subjects.machines = function () {
   const fuelled = (draw, x, y, edge) => (a) => { draw(a); fitting(a, x, y, edge); };
   const whole = { furnace: [32, 32, blowable(furnace)], former: [32, 32, former], crusher: [32, 32, crusher], assembler: [32, 32, assembler], workbench: [32, 40, workbench], arcBench: [32, 32, arcBench],
     vent: [16, 16, vent], crate: [32, 16, crate], cistern: [32, 32, cistern], growCapsule: [32, 48, growCapsule], charger: [16, 32, charger], burnerGenerator: [32, 32, blowable(burnerGenerator)],
-    autoTradeStation: [32, 32, terminal(true)], tradeStation: [32, 32, terminal(false)], lifepod: [48, 48, lifepod], generator: [32, 32, generator], tank: [32, 32, tank],
+    lifepod: [48, 48, lifepod], generator: [32, 32, generator], tank: [32, 32, tank],
     computer: [48, 32, computer], capacitorBank: [32, 32, capacitorBank], engine: [72, 32, fuelled(engine, 68, 20, 72)], solarPanel: [48, 16, solarPanel], lamp: [16, 16, lamp], arcLamp: [16, 16, arcLampBody(false)], dropPod: [32, 56, fuelled(dropPod, 4, 36, 0)], electrolyser: [32, 48, electrolyser],
     fuelTank: [32, 32, fuelTank], fermenter: [32, 32, fuelled(fermenter, 28, 20, 32)], galley: [32, 40, blowable(galleyA)], biofuelGenerator: [48, 32, fuelled(blowable(biofuelGenerator), 4, 12, 0)], treadWheel: [48, 48, treadWheel] };
   for (const [kind, [w, h, draw]] of Object.entries(whole)) out(`machine_${kind}`, bake({ w, h, draw }));

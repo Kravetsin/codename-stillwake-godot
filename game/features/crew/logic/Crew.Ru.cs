@@ -65,8 +65,6 @@ public static partial class Ru
         ["use.open.furnace"] = "[{key:use}] Открыть печь",
         ["use.open.burnerGenerator"] = "[{key:use}] Открыть генератор",
         ["use.open.biofuelGenerator"] = "[{key:use}] Открыть генератор",
-        ["use.open.tradeStation"] = "[{key:use}] Открыть торговую станцию",
-        ["use.open.autoTradeStation"] = "[{key:use}] Открыть автоторговую станцию",
         ["use.open.charger"] = "[{key:use}] Открыть зарядную станцию",
         ["use.open.tank"] = "[{key:use}] Открыть кислородный бак",
         ["use.open.cistern"] = "[{key:use}] Открыть цистерну",

@@ -354,9 +354,9 @@ public class BuildingToolsTests
         // The tank and the wall of the scrap the hull is of, in a world knowing little.
         var w = new TestWorld(Layout.Parse(["############", "#TTTT .....#", "#TTTT......#", "#TTTT......#", "#TTTT......#", "############"])
             with
-        { Known = ["tradeStation", "wallScrap"] });
+        { Known = ["workbench", "wallScrap"] });
         var known = Tools.All.Where(each => Tools.Known(each, w.M.Research, 0)).Select(What).ToList();
-        Assert.Contains("tradeStation", known);
+        Assert.Contains("workbench", known);
         Assert.DoesNotContain("furnace", known);
         Assert.DoesNotContain("crate", known);
         Assert.False(Tools.Known(Card("tank"), w.M.Research, 0));

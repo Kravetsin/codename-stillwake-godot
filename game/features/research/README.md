@@ -15,12 +15,7 @@ anywhere. A trade station is worked as a crate is, through the items feature's p
 | `FindScanView.cs` | a find scanned over the hero's head, its ember flying to the research key | yes |
 | `MarketPage.cs` | the black market: what the mafia wants, tabs and a grid of goods | yes |
 | `StripParts.cs` | what pages write with: the strip's controls, a thing's words and pictures | yes |
-| `StationScreens.cs` | a trade station's screen, drawn over its picture | yes |
-| `CapsuleFlights.cs` | a trade station's capsule flying off and back | yes |
-| `logic/Cipher.cs` | The market's garbage | no |
-| `logic/MarketReveal.cs` | How far each level's prices have deciphered | no |
 | `logic/MarketGoods.cs` | The market's goods and what each tile says | no |
-| `logic/MarketGrid.cs` | Where the wanted card, the tabs and the tiles lie | no |
 | `logic/BoardFile.cs` | What this machine's player saw and pinned on a world's board, in its own file | no |
 | `logic/BoardInk.cs` | A stylus's strokes, for the radar | no |
 | `logic/BoardKeep.cs` | The board as this machine keeps it, for the world played | no |
@@ -34,7 +29,6 @@ anywhere. A trade station is worked as a crate is, through the items feature's p
 | `logic/BoardThings.cs` | Every blueprint and craft as the board sees it | no |
 | `logic/BoardView.cs` | What a frame shows: unknown, almost or known, and what it lacks | no |
 | `logic/FindScan.cs` | The find scan's stages and times, a batch at a time | no |
-| `logic/CapsulePath.cs` | Where a capsule is drawn along its flight | no |
 | `logic/Research.En.cs` | Its player text (`En`) | no |
 | `logic/Research.Ru.cs` | Russian | no |
 | `logic/TechCamera.cs` | How the map lies in the view: dragged, zoomed, kept in bounds | no |

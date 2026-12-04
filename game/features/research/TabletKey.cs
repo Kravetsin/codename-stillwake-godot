@@ -10,16 +10,12 @@ namespace Stillwake.Game.Features.Research;
 /// <summary>
 /// What the research and market keys on the tablet's edge tell (hologram-keys), read for themselves on a timer, for the tablet reads nothing while away: the
 /// research key shows from the first thing known, amber while a batch of finds is unread, the batches waiting on it less those whose record has not reached it; the market's
-/// shows from the first credit or good bought, amber while anything on it can be bought, and the credits are read for the readout beside it. It tells the
-/// drone's scan what is new.
+/// always shows, for its terminal sells from the first minute (terminal-market), amber while anything on it can be bought, and the credits are read for the readout
+/// beside it. It tells the drone's scan what is new.
 /// </summary>
 public partial class TabletKey : Node
 {
     private const double RefreshS = 0.25;
-    /// <summary>The market's orders, read here for its decipher: a sale moves no version, so they are read on the timer.</summary>
-    private static readonly Content.TechNode[] Orders = [.. Content.Research.Nodes.Where(n => n is { Gate: true, Tab: Content.Research.Market })];
-    /// <summary>Everything the market has: one of them done, it has been used.</summary>
-    private static readonly Content.TechNode[] Market = [.. Content.Research.Nodes.Where(n => n.Tab == Content.Research.Market)];
 
     private readonly Func<Registry?> _world;
     private readonly Func<World?> _surfaces;
@@ -52,9 +48,6 @@ public partial class TabletKey : Node
     /// <summary>Whether the research key shows: anything on the board is known.</summary>
     public bool Shows => _keep.Seen.Any;
 
-    /// <summary>Whether the market's key shows: the crew has credits, or has bought from it.</summary>
-    public bool MarketShows { get; private set; }
-
     /// <summary>Whether anything on the market can be bought now: the market's key glows amber.</summary>
     public bool Affordable { get; private set; }
 
@@ -76,10 +69,8 @@ public partial class TabletKey : Node
             _readAt = at;
             _keep.Seen.Read(BoardRead.Of(world, me));
         }
-        _keep.Seen.ReadOrders(Orders.Count(n => m.Research.Done(me, n)));
         Credits = m.Research.Credits;
-        MarketShows = Credits > 0 || Market.Any(n => m.Research.Done(me, n));
-        Affordable = Market.Any(n => m.Research.BuyProblem(n) == null);
+        Affordable = Content.Research.Nodes.Any(n => m.Research.BuyProblem(n, me) == null);
         _unread = _keep.Seen.UnreadBatches;
         _scan.Read(_keep.Seen, _keep.Seen.Batches, _keep.Seen.Open);
     }
