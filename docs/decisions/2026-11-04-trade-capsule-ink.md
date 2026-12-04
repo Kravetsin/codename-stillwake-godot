@@ -1,6 +1,6 @@
 # The trade capsule is a freight canister in ink
 
-- Status: accepted
+- Status: superseded by [terminal-market](2026-12-04-terminal-market.md)
 - Date: 2026-11-04
 - Changes [trade-capsule](2026-10-30-trade-capsule.md)'s look: its pixel picture and round flame are gone
 

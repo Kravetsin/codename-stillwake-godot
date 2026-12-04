@@ -171,10 +171,10 @@ stale. Read an ADR only when a README, plan or this list points you to it. A new
 | [magnetic-flare](2026-10-30-magnetic-flare.md) | A magnetic flare breaks machines until they are repaired | accepted | free-repair (in part) |
 | [room-upgrades](2026-10-30-room-upgrades.md) | Room is bought on the tree | accepted | drone-companion (in part) |
 | [tablet-tree](2026-10-30-tablet-tree.md) | The tech tree lives on the tablet | accepted | market-key, the-board (in part) |
-| [tech-graph](2026-10-30-tech-graph.md) | A tech tree drawn as a graph, priced by a formula | accepted | trade-station-later (in part) |
+| [tech-graph](2026-10-30-tech-graph.md) | A tech tree drawn as a graph, priced by a formula | accepted |  |
 | [tech-rings](2026-10-30-tech-rings.md) | The tech tree is rings round a hub | superseded | market-decrypt, the-board |
-| [trade-and-tech](2026-10-30-trade-and-tech.md) | Trade and a tech tree | partly | tech-graph, trade-capsule, trade-station-later |
-| [trade-capsule](2026-10-30-trade-capsule.md) | Goods leave by capsule | accepted |  |
+| [trade-and-tech](2026-10-30-trade-and-tech.md) | Trade and a tech tree | partly | tech-graph, trade-capsule |
+| [trade-capsule](2026-10-30-trade-capsule.md) | Goods leave by capsule | superseded | terminal-market |
 | [black-market](2026-10-31-black-market.md) | The black market | accepted |  |
 | [ci-scope](2026-10-31-ci-scope.md) | A PR runs what its paths can break | accepted |  |
 | [ci-tests-in-release](2026-10-31-ci-tests-in-release.md) | CI runs the tests in Release | accepted |  |
@@ -218,7 +218,7 @@ stale. Read an ADR only when a README, plan or this list points you to it. A new
 | [hero-lights](2026-11-03-hero-lights.md) | The hero's own lights light what is round them | accepted |  |
 | [ink-signs](2026-11-03-ink-signs.md) | Ink signs: the bolt, the credit chip and the air lamps | accepted |  |
 | [loss-shows-white](2026-11-03-loss-shows-white.md) | Every loss shows white | accepted |  |
-| [market-grid](2026-11-03-market-grid.md) | The black market is a grid of goods | accepted |  |
+| [market-grid](2026-11-03-market-grid.md) | The black market is a grid of goods | superseded | mafia-reputation, terminal-market |
 | [market-key](2026-11-03-market-key.md) | The black market has its own key on the tablet's edge, the tablet no tabs, the credits always in sight | accepted | hologram-keys (in part) |
 | [pixel-art-removed](2026-11-03-pixel-art-removed.md) | The pixel art is removed | accepted |  |
 | [pixels-unsupported](2026-11-03-pixels-unsupported.md) | The pixel art is unsupported | accepted |  |
@@ -241,7 +241,7 @@ stale. Read an ADR only when a README, plan or this list points you to it. A new
 | [pointer-looks](2026-11-04-pointer-looks.md) | What stands in for the pointer | superseded | mode-glyph |
 | [salvage-tools](2026-11-04-salvage-tools.md) | The salvage tools | accepted |  |
 | [salvage-trips](2026-11-04-salvage-trips.md) | Salvage trips | accepted |  |
-| [trade-capsule-ink](2026-11-04-trade-capsule-ink.md) | The trade capsule is a freight canister in ink | accepted |  |
+| [trade-capsule-ink](2026-11-04-trade-capsule-ink.md) | The trade capsule is a freight canister in ink | superseded | terminal-market |
 | [aim-on-use](2026-11-05-aim-on-use.md) | An aimed item comes up only in use | accepted |  |
 | [air-bubbles](2026-11-05-air-bubbles.md) | Air is a bubble round each source | accepted | leaks-tripled (in part) |
 | [air-wash](2026-11-05-air-wash.md) | The air overlay is a wash to leave on | accepted |  |
@@ -267,7 +267,7 @@ stale. Read an ADR only when a README, plan or this list points you to it. A new
 | [quick-stash](2026-11-06-quick-stash.md) | The bag stashed into nearby crates with one key | accepted |  |
 | [settings-menu](2026-11-06-settings-menu.md) | The Esc menu on the tablet, Settings in categories | accepted |  |
 | [the-power-chain](2026-11-06-the-power-chain.md) | The power chain | accepted | fuel-liquid (in part) |
-| [trade-station-later](2026-11-06-trade-station-later.md) | The trade station comes with circuits | accepted | one-to-understand (in part) |
+| [trade-station-later](2026-11-06-trade-station-later.md) | The trade station comes with circuits | superseded | tech-graph, trade-and-tech, one-to-understand, terminal-market |
 | [air-feedback](2026-11-07-air-feedback.md) | Air and power answer the player loudly | accepted |  |
 | [back-focus-clear](2026-11-07-back-focus-clear.md) | The back walls' focus hides the front | accepted | back-focus-faint (in part) |
 | [battery-workbench](2026-11-07-battery-workbench.md) | The workbench makes batteries | accepted |  |
@@ -311,7 +311,7 @@ stale. Read an ADR only when a README, plan or this list points you to it. A new
 | [lobbed-glob](2026-11-08-lobbed-glob.md) | Lobbed glob | accepted |  |
 | [lurker-attacks](2026-11-08-lurker-attacks.md) | Lurker attacks | accepted | lobbed-glob (in part) |
 | [mafia-deliveries](2026-11-08-mafia-deliveries.md) | The mafia delivers what it sells | accepted |  |
-| [mafia-reputation](2026-11-08-mafia-reputation.md) | The black market opens by the mafia's reputation | accepted |  |
+| [mafia-reputation](2026-11-08-mafia-reputation.md) | The black market opens by the mafia's reputation | superseded | terminal-market |
 | [planet-frame-rate](2026-11-08-planet-frame-rate.md) | Planet frame rate | accepted |  |
 | [planet-layers](2026-11-08-planet-layers.md) | A planet's layers show, and a rift shows the way down | accepted |  |
 | [radar-contacts](2026-11-08-radar-contacts.md) | Radar contacts | accepted | solar-system (in part) |
@@ -446,3 +446,4 @@ stale. Read an ADR only when a README, plan or this list points you to it. A new
 | [drone-abilities](2026-11-27-drone-abilities.md) | The drone's core is its stamina, and its wheel has two branches | accepted | inventor-toys (in part) |
 | [inventor-toys](2026-11-30-inventor-toys.md) | The inventor's toys: a lamp drone, a scanner and a reel, switched on in the bag | accepted |  |
 | [toy-stage](2026-12-03-toy-stage.md) | A mechanic's feel is found in a toy | accepted |  |
+| [terminal-market](2026-12-04-terminal-market.md) | The black market is a terminal: every lot open, paid in credits and resources, sold to at once | accepted |  |

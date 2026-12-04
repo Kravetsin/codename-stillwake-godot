@@ -30,9 +30,7 @@ B still sees what A does in the world, as B sees any teammate's work: walls goin
   overloads `Knows(int peer, …)` and `Done(int peer, node)` add `Creative(peer)`. Command checks (`PlacePlan`, `Craft`)
   use the sender's. This fixes a leak: `Hazards/Flares.cs` arms magnetic flares from `Knows(MagneticFlares.ArmedBy)`,
   so today creative mode arms them for everyone.
-- **Slots.** `Own` becomes `Own(peer)`: a creative peer's inventory opens every slot, the others' as their upgrades say. A
-  trade station's slots (`InputsOf`) belong to the machine and count upgrades only: today creative opens them for
-  everyone.
+- **Slots.** `Own` becomes `Own(peer)`: a creative peer's inventory opens every slot, the others' as their upgrades say.
 - **Air** (`Crew.cs`): a creative peer's hero keeps full air and takes no room air, as today, per hero.
 - **Death:** `LeaveBody(peer)` leaves nothing for a creative peer only.
 - **Spawn:** refused `items.notCreative` unless the sender is creative.

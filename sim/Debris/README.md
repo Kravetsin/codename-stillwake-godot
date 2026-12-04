@@ -58,7 +58,7 @@ each stretch's (`ByHull`, stretches-of-space).
   `Below(hp) < Cut` wins each line half again.
   Refused `debris.notOutside`, `debris.nothingToHit`, `items.flat`, then `items.notRunning` (0055).
 - **Deliveries** (mafia-deliveries): on the ship, before the beats, the first queued one with
-  no piece out spawns at the stream's start on a trade station's row, zone `delivery`, never netted. A
+  no piece out spawns at the stream's start on the hatch's row (`Crew.Spawn`), zone `delivery`, never netted. A
   `parcel` is grabbed, a `deliveryCrate` or the container broken, only the container found; past its `End`, lost.
 - **Found** (0066): every catch (grab, break, net, drone) records the kind, the items `LootOf` drew and the
   look worn (`Content.Looks.Of`), each once.

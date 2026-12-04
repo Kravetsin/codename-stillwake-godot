@@ -1,6 +1,6 @@
 # The black market opens by the mafia's reputation
 
-- Status: accepted
+- Status: superseded by [terminal-market](2026-12-04-terminal-market.md)
 - Date: 2026-11-08
 - Amends [the-board](2026-11-05-the-board.md): the market's later rings open by reputation, not by orders met
 - Amends [market-grid](2026-11-03-market-grid.md): every good is shown, only its price ciphered; the order card becomes the wanted card

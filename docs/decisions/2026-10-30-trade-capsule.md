@@ -1,6 +1,6 @@
 # Goods leave by capsule
 
-- Status: accepted
+- Status: superseded by [terminal-market](2026-12-04-terminal-market.md)
 - Date: 2026-10-30
 - Supersedes the selling a unit at a time of [trade-and-tech](2026-10-30-trade-and-tech.md)
 
