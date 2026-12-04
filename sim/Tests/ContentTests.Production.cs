@@ -442,7 +442,7 @@ public partial class ContentTests
         foreach (var craft in Crafts.All.Where(c => Market.PriceOf(c.Item) != null && c.Item != "soil"))
         {
             int inputs = craft.Cost.Sum(c => (Market.PriceOf(c.Item) ?? 0) * c.Count);
-            Assert.True(Market.PriceOf(craft.Item) > inputs, $"{craft.Item}: {Market.PriceOf(craft.Item)} for {inputs}");
+            Assert.True(Market.PriceOf(craft.Item) * craft.Makes > inputs, $"{craft.Item}: {craft.Makes} x {Market.PriceOf(craft.Item)} for {inputs}");
         }
         // Scrap into iron is the one smelt at a loss (2026-11-08-scrap-to-iron): a way out for what piles up.
         foreach (var item in Content.Items.All.Where(i => i.Yields != null && Market.PriceOf(i.Id) != null && i.Id != "scrap"))
@@ -491,6 +491,13 @@ public partial class ContentTests
         Assert.Equal(8, Market.WorthOf("scrap")); // (20 + 3) x 1.25 / 4 = 7.19
         Assert.Equal(22, Market.WorthOf("wire")); // (2 x 8 + 1.5) x 1.25 = 21.875
         Assert.Equal(116, Market.WorthOf("coil")); // (4 x 22 + 4.5) x 1.25 = 115.625
+    }
+
+    /// <summary>A craft that makes a batch shares its inputs among the batch: a nail is a tenth of its ten scrap, not all of it.</summary>
+    [Fact]
+    public void ACraftMakingABatchIsWorthItsShareOfIt()
+    {
+        Assert.Equal(11, Market.WorthOf("nail")); // (10 x 8 + 1) x 1.25 / 10 = 10.125
     }
 
     /// <summary>

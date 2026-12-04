@@ -19,6 +19,7 @@ tools and gear never do ([food-and-gear-cards](../../docs/decisions/2026-11-14-f
 - A machine with `MachineTrait.Sells` is a trade station. `SendCapsule` takes everything priced from its slots at once, however
   much, for what it is worth at that moment, and `Market.CapsuleFlight` ticks on, launch tick counted, earns that sum. What
   left is sold from that tick, with its worth (`Knowledge.Sell`), by hand or from an auto station.
+- A worth (`Market.WorthOf`) is a unit's share of its craft's inputs and time, marked up: a nail is a tenth of its batch.
 - One capsule a station. Slots fill as usual while it is away, for the next one. Two are open at first, the rest by upgrades
   (`Items.SlotOpen`).
 - `MachineTrait.AutoSends`: the station launches by itself in the simulation phase whenever `SendCapsule` would be taken, so
