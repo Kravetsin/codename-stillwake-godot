@@ -91,7 +91,7 @@ public static class Market
         if (!working.Add(id)) throw new InvalidOperationException($"market: {id} is made of itself; price one of its chain by hand");
         int worth = 0;
         if (Raw.TryGetValue(id, out int raw)) worth = raw;
-        else if (Crafts.TryGet(id, out var craft) && craft.Cost.Count > 0) worth = Marked(craft.Cost.Sum(c => c.Count * Worth(c.Item, worths, working)), craft.Ticks, 1);
+        else if (Crafts.TryGet(id, out var craft) && craft.Cost.Count > 0) worth = Marked(craft.Cost.Sum(c => c.Count * Worth(c.Item, worths, working)), craft.Ticks, craft.Makes);
         else if (Items.All.Where(i => i.Yields?.Any(y => y.Item == id) == true).ToList() is { Count: > 0 } sources)
             // Smelted from several, it is worth its cheapest: iron its hull plate's, never the four scrap smelted at a loss.
             worth = sources.Min(s => Marked(s.SmeltTakes * Worth(s.Id, worths, working), s.SmeltTicks ?? 0, s.Yields!.Sum(y => y.Count)));
