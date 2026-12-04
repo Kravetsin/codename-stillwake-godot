@@ -412,4 +412,59 @@ public class MigrationsTests
         // Amber to lime; teal, violet, green, blue and pink to themselves.
         Assert.Equal([0, 1, 5, 7, 2, 6], kept.Select(w => w!["colour"]!.GetValue<int>()));
     }
+
+    [Fact]
+    public void DropsTheTradeStationsTheirCapsulesAndTheReputationOfAFormatSeventyFiveSaveTheCreditsKept()
+    {
+        // A format-75 ship and planet, each with a station holding goods and a capsule away, a reputation, a queued slot upgrade
+        // drifting in, a station planned, and a learner knowing the station: after the upgrade none of it is left, the credits are.
+        string[] rows = ["####################", "#..................#", "#S.KK..............#", "####################"];
+        var w = new Scenario(Layout.Parse(rows, null), doubled: true);
+        w.Do(new Crew.Enter(w.M.Crew.Spawn)).Do(new OpenSurface(Content.Surfaces.TestStrip.Id)).Run();
+        int crate = w.M.Grid.MachinesOf("crate").Single().Id;
+        w.FillCrate(crate, ("wire", 5));
+        // All known, so a lot that repeats, its good renamed below.
+        w.M.Knowledge.Earn(Research.Prices.Of(Content.Research.Node(Content.Research.Confiscated)!));
+        w.Do(new Research.BuyBlock(Content.Research.Confiscated)).Do(new Building.PlacePlan(w.At(12, 2), new Grid.Placement("machine", "crate"))).Run();
+        Assert.Empty(w.Refusals);
+        int credits = w.M.Knowledge.Credits, delivery = w.M.Knowledge.Deliveries.Single().Id;
+        Assert.Contains(w.M.Debris.Pieces, p => p.Delivery == delivery);
+
+        var save = JsonNode.Parse(w.World.Save())!.AsObject();
+        save["format"] = 75;
+        var knowledge = save["slices"]!["knowledge"]!.AsObject();
+        knowledge["sold"] = new JsonArray(new JsonObject { ["item"] = "wire", ["count"] = 40 });
+        knowledge["soldWorth"] = 4000;
+        knowledge["reputation"] = JsonNode.Parse("""{"level":2,"base":[{"item":"wire","count":40}],"baseWorth":4000}""");
+        knowledge["granted"]!.AsArray().Add("tradeSlots1");
+        knowledge["deliveries"]!.AsArray().Single()!["good"] = "tradeSlots3";
+        knowledge["learners"]!.AsArray().First()!["granted"]!.AsArray().Add("tradeStation");
+        foreach (var slices in new[] { save["slices"]!, save["surfaces"]![0]!["slices"]! })
+        {
+            var grid = slices["grid"]!.AsObject();
+            int id = grid["nextMachineId"]!.GetValue<int>();
+            grid["nextMachineId"] = id + 1;
+            var station = (grid["machines"]!.AsArray().FirstOrDefault() ?? save["slices"]!["grid"]!["machines"]![0])!.DeepClone();
+            station["id"] = id;
+            station["kind"] = "tradeStation";
+            grid["machines"]!.AsArray().Add(station);
+            slices["items"]!["crates"]!.AsArray().Add(new JsonObject { ["id"] = id, ["slots"] = new JsonArray(new JsonObject { ["item"] = "wire", ["count"] = 7 }) });
+            slices["items"]!["kept"]!.AsArray().Add(new JsonObject { ["machine"] = id, ["slot"] = 0, ["item"] = "wire" });
+            slices["logistics"]!["off"]!.AsArray().Add(id);
+            slices.AsObject()["trade"] = JsonNode.Parse($$"""{"flights":[{"machine":{{id}},"left":40,"credits":700}]}""");
+        }
+        save["slices"]!["building"]!["plans"]!.AsArray().Single()!["place"]!["kind"] = "tradeStation";
+
+        string upgraded = Migrations.Upgrade(save.ToJsonString());
+        foreach (var gone in new[] { "tradeStation", "tradeSlots", "\"trade\"", "reputation", "soldWorth", "\"sold\"" }) Assert.DoesNotContain(gone, upgraded);
+        w.Reload(upgraded);
+        Assert.Equal(credits, w.M.Knowledge.Credits);
+        Assert.Empty(w.M.Knowledge.Deliveries);
+        Assert.DoesNotContain(w.M.Debris.Pieces, p => p.Delivery != 0);
+        Assert.Equal([crate], w.M.Grid.Machines.Select(m => m.Id));
+        Assert.Equal(5, w.M.Items.Crate(crate).Sum(s => s?.Item == "wire" ? s.Count : 0));
+        Assert.Empty(w.M.Building.Plans);
+        w.Run(100);
+        Assert.Equal(credits, w.M.Knowledge.Credits);
+    }
 }

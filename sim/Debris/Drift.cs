@@ -260,15 +260,16 @@ public sealed partial class DebrisModule
 
     /// <summary>
     /// The first delivery on its way with no piece out, spawned on the ship's lane (2026-11-08-mafia-deliveries): at the stream's start, on
-    /// the middle row of the trade station with the lowest id, drifting as the slowest of the stream and gone at its end; once no delivery piece
+    /// the row of the lifepod's hatch (terminal-market), drifting as the slowest of the stream and gone at its end; once no delivery piece
     /// lies within <c>DeliveryGap</c> of that start, so a row of purchases spaces itself. No draw: the crew's own purchase, so not pushed
-    /// out of a hero's view. With no trade station, or no hull, deliveries wait.
+    /// out of a hero's view. With no hull, deliveries wait.
     /// </summary>
     private void SpawnDelivery()
     {
         var deliveries = _knowledge.Deliveries;
         if (deliveries.Count == 0 || Rules.Id != Content.Surfaces.Ship.Id) return;
-        if (Lane() is not int row || Hull() is not { } hull) return;
+        if (Hull() is not { } hull) return;
+        int row = _crew.Spawn / _grid.Width;
         var s = State;
         int start = Math.Min(_grid.Width - 1, hull.Right + Content.Debris.Lead) * Unit + Unit / 2;
         foreach (var piece in s.Pieces)
@@ -296,16 +297,6 @@ public sealed partial class DebrisModule
         Content.Upgrades.Of(good) != null ? Content.Debris.Parcel
         : good == Content.Research.Confiscated ? Content.Research.Confiscated
         : Content.Debris.DeliveryCrate;
-
-    /// <summary>The middle row of the trade station with the lowest id, or null with none standing.</summary>
-    private int? Lane()
-    {
-        Machine? first = null;
-        foreach (var m in _grid.MachinesWith(MachineTrait.Sells))
-            if (first == null || m.Id < first.Id) first = m;
-        if (first == null) return null;
-        return first.Cell / _grid.Width + Content.Machines.Get(first.Kind).Height / 2;
-    }
 
     /// <summary><paramref name="piece"/> put out, last in id order, moving at its own drift, turned and tumbling as its id says (<see cref="TumbleOf"/>).</summary>
     private void Spawned(Piece piece)

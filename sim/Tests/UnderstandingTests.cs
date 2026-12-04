@@ -40,7 +40,7 @@ public class UnderstandingTests
         w.M.Knowledge.Find(0, "scrapChunk");
         Assert.True(w.Run().M.Research.Knows(0, Placement.Wall("scrap")));
         Assert.True(w.M.Research.Knows(0, Placement.BackWall("scrap")));
-        Assert.False(w.M.Research.Knows(0, new Placement("machine", "tradeStation")));
+        Assert.False(w.M.Research.Knows(0, "solarPanel"));
     }
 
     [Fact]
@@ -185,7 +185,7 @@ public class UnderstandingTests
 
     private static bool Allowed(Scenario w, Recipe recipe, HashSet<string> blueprints)
     {
-        if (Content.Research.Node(recipe.Id) is { Tab: Content.Research.Market }) return false;
+        if (Content.Research.Node(recipe.Id) is not null) return false;
         // A part every hero comes aboard with waits for nothing.
         if (recipe.Cost.Any(c => !w.M.Knowledge.HasFound(0, c.Item) && !Inventory.Kit.Any(k => k.Item == c.Item))) return false;
         return blueprints.Contains(recipe.Id) || Stations.All.Any(s => s.Rows.Any(r => r.Contains(recipe.Id)) && w.M.Grid.MachinesOf(s.Machine).Count > 0);

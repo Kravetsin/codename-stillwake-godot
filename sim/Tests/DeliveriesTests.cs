@@ -10,21 +10,20 @@ using Tree = Stillwake.Content.Research;
 
 namespace Stillwake.Sim.Tests;
 
-/// <summary>The mafia's deliveries (2026-11-08-mafia-deliveries): a purchase drifts in on the trade station's row, caught or broken to be had.</summary>
+/// <summary>The mafia's deliveries (2026-11-08-mafia-deliveries): a purchase drifts in on the lifepod hatch's row (terminal-market), caught or broken to be had.</summary>
 public class DeliveriesTests
 {
-    /// <summary>A hull with a trade station, space all round: doubled, 80 cells wide, the hull's right edge at column 39, the lane row 6.</summary>
+    /// <summary>A hull with no station, space all round: doubled, 80 cells wide, the hull's right edge at column 39, the hatch on the hull's middle rows.</summary>
     private static readonly string[] Rows =
     [
         "                                        ",
         "          ##########                    ",
-        "          #$$......#                    ",
-        "          #$$......#                    ",
+        "          #........#                    ",
+        "          #S.......#                    ",
         "          ##########                    ",
         "                                        ",
     ];
     private const int Width = 80;
-    private const int Lane = 6;
     private const int Unit = 1000;
     private static readonly int Start = (Width - 1) * Unit + Unit / 2;
     /// <summary>A cell in space, right of the hull, where a hero catches and breaks what drifts by.</summary>
@@ -40,9 +39,14 @@ public class DeliveriesTests
     /// <summary>The delivery pieces out, in spawn order.</summary>
     private static List<Piece> Sent(Scenario w) => [.. w.M.Debris.Pieces.Where(p => p.Delivery != 0)];
 
+    /// <summary>Each good bought, its resources given to hero 0 first.</summary>
     private static Scenario Buy(Scenario w, params string[] goods)
     {
-        foreach (var good in goods) w.Do(new BuyBlock(good));
+        foreach (var good in goods)
+        {
+            if (Tree.Node(good) is { Pay.Count: > 0 } lot) w.GiveItems(0, [.. lot.Pay]);
+            w.Do(new BuyBlock(good));
+        }
         return w.Run();
     }
 
@@ -63,12 +67,13 @@ public class DeliveriesTests
     }
 
     [Fact]
-    public void APurchaseOnTheShipSpawnsItsPieceAtTheStreamsStartOnTheLaneTheSameTick()
+    public void APurchaseOnTheShipSpawnsItsPieceAtTheStreamsStartOnTheHatchsRowTheSameTick()
     {
         var w = Buy(World(), "bag1");
         Assert.Empty(w.Refusals);
         var piece = Assert.Single(Sent(w));
-        Assert.Equal((DebrisSpec.Parcel, DebrisSpec.DeliveryZone, Start, Lane * Unit + Unit / 2), (piece.Item, piece.Zone, piece.X, piece.Y));
+        int lane = w.M.Crew.Spawn / Width;
+        Assert.Equal((DebrisSpec.Parcel, DebrisSpec.DeliveryZone, Start, lane * Unit + Unit / 2), (piece.Item, piece.Zone, piece.X, piece.Y));
         Assert.Equal(w.M.Knowledge.Deliveries.Single().Id, piece.Delivery);
         Assert.Equal(DebrisSpec.Ship.DriftMin, piece.Speed);
     }
@@ -80,19 +85,19 @@ public class DeliveriesTests
     [InlineData(Tree.Confiscated, Tree.Confiscated)]
     public void AnUpgradeComesAsAParcelABlueprintOrGearAsACrateTheContainerAsItself(string good, string kind)
     {
-        var w = World();
-        Mafia.Reach(w, Tree.Node(good)!.Ring);
-        Buy(w, good);
+        var w = Buy(World(), good);
         Assert.Equal(kind, Assert.Single(Sent(w)).Item);
     }
 
     [Fact]
-    public void WithNoTradeStationADeliveryWaitsQueued()
+    public void ADeliveryFollowsTheHatchsRowWithNoStationAnywhere()
     {
-        var w = Buy(World([.. Rows.Select(r => r.Replace('$', '.'))]), "bag1");
-        w.Run(100);
-        Assert.Empty(Sent(w));
-        Assert.True(w.M.Knowledge.InFlight("bag1"));
+        string[] lower = [.. Rows.Select(r => r.Replace('S', '.'))];
+        lower[2] = lower[2].Replace("#.", "#S");
+        var (high, low) = (Buy(World(lower), "bag1"), Buy(World(), "bag1"));
+        Assert.Equal(high.M.Crew.Spawn / Width * Unit + Unit / 2, Sent(high).Single().Y);
+        Assert.Equal(low.M.Crew.Spawn / Width * Unit + Unit / 2, Sent(low).Single().Y);
+        Assert.True(Sent(high).Single().Y < Sent(low).Single().Y);
     }
 
     [Fact]
@@ -140,7 +145,6 @@ public class DeliveriesTests
     public void ACrateIsNoParcelAndRefusesAGrabAsAnyWreck()
     {
         var w = World();
-        Mafia.Reach(w, 1);
         var piece = Near(w, Buy(w, Content.Foods.Stim).M.Debris.Pieces.Single(p => p.Delivery != 0));
         w.Do(new Enter(Out)).Run().Do(new Grab(piece.Id)).Run();
         Assert.Equal(["debris.tooBig"], w.Refusals.Select(r => r.Reason));
@@ -150,7 +154,6 @@ public class DeliveriesTests
     public void ACrateBrokenGrantsItsBlueprint()
     {
         var w = World();
-        Mafia.Reach(w, Tree.Node("solarPanel")!.Ring);
         Buy(w, "solarPanel").Do(new Enter(Out)).Run();
         Break(w, Sent(w).Single());
         Assert.Empty(w.Refusals);
@@ -164,7 +167,6 @@ public class DeliveriesTests
     public void ACrateOfGearBrokenDropsItUnderItAsAWrecksLoot()
     {
         var w = World();
-        Mafia.Reach(w, Tree.Node(Content.Foods.Stim)!.Ring);
         Buy(w, Content.Foods.Stim).Do(new Enter(Out)).Do(new Enter(Out) { From = 2 }).Run();
         Break(w, Sent(w).Single(), peer: 2);
         Assert.Empty(w.Refusals);
@@ -179,7 +181,6 @@ public class DeliveriesTests
     public void TheSeizedContainerBreaksIntoItsLootAndIsFound()
     {
         var w = World();
-        Mafia.Reach(w, Tree.Node(Tree.Confiscated)!.Ring);
         Buy(w, Tree.Confiscated).Do(new Enter(Out)).Run();
         Break(w, Sent(w).Single());
         Assert.Empty(w.Refusals);
@@ -195,7 +196,6 @@ public class DeliveriesTests
     public void GearAndTheContainerAreBoughtAgainAndAgain()
     {
         var w = World();
-        Mafia.Reach(w, Tree.Node(Tree.Confiscated)!.Ring);
         Buy(w, Tree.Confiscated, Tree.Confiscated, "heavyHelmet", "heavyHelmet");
         Assert.Empty(w.Refusals);
         Assert.Equal(4, w.M.Knowledge.Deliveries.Count);
@@ -220,7 +220,7 @@ public class DeliveriesTests
         Assert.Empty(w.M.Knowledge.Deliveries);
         Assert.Equal(1, w.M.Knowledge.Lost);
         Assert.False(w.M.Research.Knows(0, "bag1"));
-        Assert.Null(w.M.Research.BuyProblem(Tree.Node("bag1")!));
+        Assert.Null(w.M.Research.BuyProblem(Tree.Node("bag1")!, 0));
     }
 
     [Fact]
@@ -251,7 +251,6 @@ public class DeliveriesTests
         return Prop.ForAll(steps.ToArbitrary(), list =>
         {
             var w = World(credits: 40_000);
-            Mafia.Reach(w, 4);
             w.Do(new Enter(Out)).Run();
             foreach (var step in list)
             {
@@ -276,7 +275,7 @@ public class DeliveriesTests
         });
     }
 
-    /// <summary>Random commands on a world with a station and credits, deliveries among them: two worlds alike, saved and loaded alike.</summary>
+    /// <summary>Random commands on a world with credits, deliveries among them: two worlds alike, saved and loaded alike.</summary>
     [Theory]
     [InlineData(5u)]
     [InlineData(77u)]
@@ -284,8 +283,6 @@ public class DeliveriesTests
     {
         var rng = new Rng(new RngState { S = seed });
         var (a, b) = (World(), World());
-        Mafia.Reach(a, 5);
-        Mafia.Reach(b, 5);
         bool seen = false;
         for (int i = 0; i < 400; i++)
         {

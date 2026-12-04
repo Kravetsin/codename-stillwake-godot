@@ -21,7 +21,6 @@ using Stillwake.Sim.Power;
 using Stillwake.Sim.Research;
 using Stillwake.Sim.Rooms;
 using Stillwake.Sim.Sky;
-using Stillwake.Sim.Trade;
 using Stillwake.Sim.Water;
 
 namespace Stillwake.Sim;
@@ -57,7 +56,6 @@ public sealed class Registry
     public FurnaceModule Furnace { get; }
     public LogisticsModule Logistics { get; }
     public CreaturesModule Creatures { get; }
-    public TradeModule Trade { get; }
     public WaterModule Water { get; }
     public FuelModule Fuel { get; }
     public LiquidsModule Liquids { get; }
@@ -85,7 +83,7 @@ public sealed class Registry
         Rooms = new RoomsModule(Grid);
         Items = new ItemsModule(Grid, Rooms, Knowledge, Knowledge);
         Power = new PowerModule(Grid, Rooms, Items, Items);
-        Research = new ResearchModule(Grid, Items, Knowledge, Knowledge);
+        Research = new ResearchModule(Grid, Items, Items, Knowledge, Knowledge);
         Pipes = new PipesModule(Grid, Items, Items);
         // Fuel (fuel-liquid): made before the crafting, the fires and the pods that fill and burn its stores; new to format 67,
         // run and saved last.
@@ -108,12 +106,11 @@ public sealed class Registry
         Creatures = new CreaturesModule(Grid, Grid, Crew, Crew, Items, Items, Debris, Debris, Building, Building, Rooms, Knowledge);
         // The launch platform, opened with power; new to format 30, run and saved after the rest.
         Landing = new LandingModule(Grid, Grid, Power, Power, Crew, Items, Items, Fuel, Fuel);
-        Trade = new TradeModule(Grid, Items, Items, Knowledge);
         // Water: cisterns and electrolysers, after the air, whose tanks it fills; new to format 45, run and saved after the rest
         // (made above, before Building).
         // Vessels beside the ship (generated-vessels): new to format 57, run and saved last.
         Places = new PlacesModule(Grid, Grid, Items, Crew, Landing, Landing);
-        Module[] surface = [Grid, Sky, Rooms, Items, Power, Research, Crafting, Building, Liquids, Pipes, Atmosphere, Crew, Hazards, Debris, Furnace, Logistics, Creatures, Landing, Trade, Water, Places, Fuel];
+        Module[] surface = [Grid, Sky, Rooms, Items, Power, Research, Crafting, Building, Liquids, Pipes, Atmosphere, Crew, Hazards, Debris, Furnace, Logistics, Creatures, Landing, Water, Places, Fuel];
         All = new Set(this, ship == null ? [Players, Knowledge, .. surface] : surface);
     }
 

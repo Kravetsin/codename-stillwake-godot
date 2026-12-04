@@ -2,14 +2,14 @@ using Stillwake.Content;
 
 namespace Stillwake.Sim.Research;
 
-/// <summary>What a block of the market costs: what it opens is worth, times its multiple, to two figures as a shop prints it (2026-10-30-tech-rings).</summary>
+/// <summary>What a lot of the market costs in credits: what it opens is worth, times its multiple, to two figures as a shop prints it (2026-10-30-tech-rings).</summary>
 public static class Prices
 {
     private static readonly Dictionary<string, Blueprint> Prints = Blueprints.All.ToDictionary(b => b.Id, StringComparer.Ordinal);
 
-    private static readonly Dictionary<string, int> ByNode = Content.Research.Nodes.Where(n => !n.Gate).ToDictionary(n => n.Id, Worked, StringComparer.Ordinal);
+    private static readonly Dictionary<string, int> ByNode = Content.Research.Nodes.ToDictionary(n => n.Id, Worked, StringComparer.Ordinal);
 
-    /// <summary>What block <paramref name="node"/> costs in credits; 0 for a gate.</summary>
+    /// <summary>What lot <paramref name="node"/> costs in credits, beside its <c>Pay</c>.</summary>
     public static int Of(TechNode node) => ByNode.GetValueOrDefault(node.Id);
 
     /// <summary>What the blueprint, craft or upgrade <paramref name="id"/> is worth: a blueprint what it is built of, a craft or gear what it makes, an upgrade or the confiscated container its own price.</summary>

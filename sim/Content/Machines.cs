@@ -172,10 +172,6 @@ public enum MachineTrait
     Seats = 256,
     /// <summary>Stands only on a launch platform, the row under it wholly a run of one (<c>grid.noPlatform</c>): the drop pod, its landers to come.</summary>
     Lands = 512,
-    /// <summary>Sends what its slots hold for the ship's credits by capsule (Trade): the trade stations.</summary>
-    Sells = 1024,
-    /// <summary>Sends its capsule by itself whenever it is home and there is something to sell (Trade): the auto trade station.</summary>
-    AutoSends = 2048,
     /// <summary>Holds water, poured in by the bottle and given on through its output (Water): the cistern.</summary>
     HoldsWater = 4096,
     /// <summary>Splits the water of the cisterns on its input's network into liquid oxygen for the tanks on its output's (Water): the electrolyser.</summary>
@@ -227,13 +223,6 @@ public static class Machines
         // A lamp of the arc makers' homes hung aboard (0091): its blueprint opens once an arc lamp is analysed; brighter and
         // colder than the starter lamp, for the same power.
         new("arcLamp", 2, 2, [], [("arcLamp", 1)], BuildTicks: 40, Draws: 1, Plug: (11, 1), Has: MachineTrait.Glow | MachineTrait.Hangs, Menu: new(MenuTabs.Power, 40), Char: 'J', Means: "arc lamp: one of the arc makers' hung aboard (0091)"),
-        // Analyses what is put in its slot, opening what is made of it (ADRs 0024, 0027).
-        // Where the tree is walked: resources open its tiers, credits buy its blueprints (2026-10-30-trade-and-tech). No power, no slots.
-        // Sends what is put in for the ship's credits by capsule. Of plates, wire and a found circuit, so it is understood once
-        // circuits come, not beside the furnace and the bench (2026-11-06-trade-station-later); still nothing bought.
-        new("tradeStation", 4, 4, [], [("plate", 4), ("wire", 4), ("circuit", 1)], BuildTicks: 120, Slots: 8, Has: MachineTrait.Sells, Menu: new(MenuTabs.Production, 17), Char: '$', Means: "trade station: draw its whole footprint"),
-        // A trade station that needs no hand on its button, so drones can run the selling alone.
-        new("autoTradeStation", 4, 4, [], [("frame", 4), ("plate", 4), ("wire", 10), ("circuit", 2)], BuildTicks: 200, Slots: 8, Has: MachineTrait.Sells | MachineTrait.AutoSends, Menu: new(MenuTabs.Production, 18), Char: 'A', Means: "auto trade station: draw its whole footprint"),
         new("crate", 4, 2, [], [("planks", 8), ("plate", 2)], BuildTicks: 40, Slots: 27, Has: MachineTrait.Container, Menu: new(MenuTabs.Storage, 10), Char: 'K', Means: "crate: draw its whole footprint"),
         // The debris net (docs/decisions/2026-11-03-debris-net.md): hung on the bow, its cells in space, it holds the small pieces drifting into it.
         new("net", 2, 6, [], [("wire", 6), ("tube", 4)], BuildTicks: 80, Has: MachineTrait.Catches, Menu: new(MenuTabs.Storage, 15), Char: 'n', Means: "debris net: draw its whole footprint, in space, a hull wall left of every row"),

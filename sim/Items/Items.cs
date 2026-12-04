@@ -93,6 +93,8 @@ public interface IItemsOps
     IReadOnlyList<(string Item, int Count)> Take(int peer, IReadOnlyList<(string Item, int Count)> cost);
     void Give(int peer, IReadOnlyList<(string Item, int Count)> cost);
     IReadOnlyList<(string Item, int Count)> TakeStock(int peer, IReadOnlyList<(string Item, int Count)> cost);
+    /// <summary>Takes up to <paramref name="count"/> of <paramref name="item"/> that <paramref name="peer"/>'s stock really holds, creative or not; how many it took.</summary>
+    int TakeHeld(int peer, string item, int count);
     void GiveStock(int peer, IReadOnlyList<(string Item, int Count)> cost);
     void Smelt(int id, IReadOnlyList<(string Item, int Count)> besides);
     void Consume(int id, int slot);
@@ -153,9 +155,8 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
     private static int OpenOf(string kind, int start, int most, bool all, Func<string, bool> known) =>
         all ? most : Math.Min(most, start + Content.Upgrades.Added(kind, known));
 
-    /// <summary>A trade station's slots open now, bought by anyone, as the station is the ship's (own-knowledge): those past them take nothing in.</summary>
-    private int InputsOf(MachineSpec spec) =>
-        spec.Is(MachineTrait.Sells) ? OpenOf(Content.Upgrades.TradeSlots, Content.Upgrades.TradeStart, spec.Slots ?? 0, all: false, _knowledge.KnowsAny) : spec.Inputs ?? spec.Slots ?? 0;
+    /// <summary>A machine's input slots, its every slot for one with no outputs.</summary>
+    private static int InputsOf(MachineSpec spec) => spec.Inputs ?? spec.Slots ?? 0;
 
     /// <summary>
     /// Whether <paramref name="place"/>, of a machine or of <paramref name="peer"/>'s inventory, is open: not one waiting on an
@@ -164,7 +165,7 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
     /// </summary>
     public bool SlotOpen(int peer, Place place)
     {
-        if (place.Crate is int id) return HolderOf(id) is not { } spec || !spec.Is(MachineTrait.Sells) || place.Slot < InputsOf(spec);
+        if (place.Crate is not null) return true;
         if (place.Slot < Content.Inventory.Slots) return place.Slot < Own(peer);
         if (place.Slot == Content.Inventory.Trash) return Creative(peer);
         int belt = Array.IndexOf(Belt, place.Slot);
@@ -926,7 +927,7 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
 
     /// <summary>
     /// Writes machine <paramref name="id"/>'s slots, every write of a machine's: each input slot that remembers (a fed
-    /// station's, a trade station's, a fire's, <see cref="Remembers"/>) remembers what it holds now, or, emptied, what it held, so a slot
+    /// station's, a fire's, <see cref="Remembers"/>) remembers what it holds now, or, emptied, what it held, so a slot
     /// burnt or smelted down to nothing still remembers its item (0062). Only a hand taking it out forgets.
     /// </summary>
     private void SetMachine(int id, Stack?[] slots)
@@ -940,12 +941,12 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
         Stacks.SetCrate(State, id, slots);
     }
 
-    /// <summary>How many of machine <paramref name="id"/>'s first slots remember their item: a fed station's, a trade station's or a fire's inputs, its fuel slot too; null for any other.</summary>
+    /// <summary>How many of machine <paramref name="id"/>'s first slots remember their item: a fed station's or a fire's inputs, its fuel slot too; null for any other.</summary>
     private int? Remembers(int id)
     {
         if (_grid.MachineById(id) is not { } m || !Machines.TryGet(m.Kind, out var spec) || spec.Slots is not int all) return null;
         bool fed = Content.Stations.TryGet(m.Kind, out var station) && station.Fed;
-        return fed || spec.FuelSlot != null || Machines.Is(m.Kind, MachineTrait.Sells) ? spec.Inputs ?? all : null;
+        return fed || spec.FuelSlot != null ? spec.Inputs ?? all : null;
     }
 
     private void Remember(int id, int slot, string item)

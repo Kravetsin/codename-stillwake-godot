@@ -3,13 +3,11 @@ namespace Stillwake.Content;
 /// <summary>
 /// What things are worth, in credits (2026-10-30-tech-graph). Only what no recipe makes is priced by hand: anything else is worth
 /// its inputs and the time they take, marked up, per unit it comes to. Every step of a chain so pays, and a recipe changed
-/// reprices all made of it. A trade station sends what it holds by capsule, at a price that never falls (2026-10-30-trade-capsule).
+/// reprices all made of it. The black market's terminal buys what the bag and the crates hold at once, at a price that never falls
+/// (terminal-market).
 /// </summary>
 public static class Market
 {
-    /// <summary>Ticks a trade station's capsule is away, launch to credits: thirty seconds.</summary>
-    public const int CapsuleFlight = 30 * 20;
-
     /// <summary>What a step of a chain adds to its inputs and time, in percent.</summary>
     public const int Markup = 125;
 
@@ -60,7 +58,7 @@ public static class Market
         ["heavyHelmet"] = 1239,
         ["plasmaCutter"] = 1032,
         ["regenSuit"] = 1457,
-        // Out of the contraband drift's crates (docs/decisions/2026-11-15-stretches-of-space.md): one number for the wanted meter, the credits and the reputation.
+        // Out of the contraband drift's crates (docs/decisions/2026-11-15-stretches-of-space.md): one number for the wanted meter and the credits.
         [Stretches.Contraband] = 1200,
     };
 

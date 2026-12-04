@@ -24,8 +24,6 @@ public class MachineTraitsTests
     [InlineData(MachineTrait.Computer, new[] { "computer" })]
     [InlineData(MachineTrait.Seats, new[] { "treadWheel", "dropPod", "crewShuttle" })]
     [InlineData(MachineTrait.Lands, new[] { "dropPod", "crewShuttle" })]
-    [InlineData(MachineTrait.Sells, new[] { "tradeStation", "autoTradeStation" })]
-    [InlineData(MachineTrait.AutoSends, new[] { "autoTradeStation" })]
     [InlineData(MachineTrait.Catches, new[] { "net" })]
     public void EachTraitIsWhatItsMachinesAre(MachineTrait trait, string[] kinds)
     {

@@ -13,7 +13,6 @@ using Stillwake.Sim.Items;
 using Stillwake.Sim.Knowledge;
 using Stillwake.Sim.Pipes;
 using Stillwake.Sim.Research;
-using Stillwake.Sim.Trade;
 using Xunit;
 using Craft = Stillwake.Sim.Crafting.Craft;
 using Cut = Stillwake.Sim.Power.Cut;
@@ -22,7 +21,7 @@ using Slot = Stillwake.Sim.Items.Place;
 
 namespace Stillwake.Sim.Tests;
 
-/// <summary>What the crew has obtained and sold, for good (docs/decisions/2026-11-05-the-board.md): counted where a stack is born, never when one only moves or a payment comes back.</summary>
+/// <summary>What the crew has obtained, for good (docs/decisions/2026-11-05-the-board.md): counted where a stack is born, never when one only moves or a payment comes back.</summary>
 public class CountsTests
 {
     /// <summary>A room on the left, space right of it, as <c>DebrisTests</c>' map.</summary>
@@ -347,14 +346,8 @@ public class CountsTests
     public void ACountOfNoneOrLessIsIgnored()
     {
         var w = new Scenario(Layout.Empty);
-        foreach (int count in new[] { 0, -3 })
-        {
-            w.M.Knowledge.Obtain("wire", count);
-            w.M.Knowledge.Sell("wire", count, 0);
-        }
+        foreach (int count in new[] { 0, -3 }) w.M.Knowledge.Obtain("wire", count);
         Assert.Empty(w.M.Knowledge.Obtained);
-        Assert.Equal(0, w.M.Knowledge.SoldOf("wire"));
-        Assert.Empty(((KnowledgeState)w.M.Knowledge.Slice).Sold);
     }
 
     [Fact]
@@ -374,7 +367,6 @@ public class CountsTests
         var knowledge = w.M.Knowledge;
         int was = knowledge.Version;
         knowledge.Obtain("wire", 0);
-        knowledge.Sell("wire", 1, 22);
         Assert.Equal(was, knowledge.Version);
         knowledge.Obtain("wire", 1);
         Assert.Equal(was, knowledge.Version);
@@ -389,60 +381,16 @@ public class CountsTests
     }
 
     [Fact]
-    public void ASaveWithNeitherListLoadsWithBothEmpty()
+    public void ASaveWithNoObtainedListLoadsWithItEmpty()
     {
         var w = new Scenario(Layout.Empty);
         w.M.Knowledge.Obtain("wire", 2);
-        w.M.Knowledge.Sell("wire", 1, 22);
         var older = JsonNode.Parse(w.World.Save())!.AsObject();
         var slice = older["slices"]!["knowledge"]!.AsObject();
         Assert.True(slice.Remove("obtained"));
-        Assert.True(slice.Remove("sold"));
         w.Reload(older.ToJsonString()).Run(10);
         Assert.Empty(w.M.Knowledge.Obtained);
-        Assert.Equal((0, 0), (Got(w, "wire"), w.M.Knowledge.SoldOf("wire")));
-    }
-
-    // Sales.
-
-    private static (Scenario W, int Id) Trading(char station)
-    {
-        string[] rows = ["##########", $"#{station}{station}......#", $"#{station}{station}......#", "##########"];
-        var w = new Scenario(Layout.Parse(rows, null), doubled: true);
-        return (w, w.M.Grid.MachineAt(w.At(1, 1))!.Id);
-    }
-
-    [Fact]
-    public void ACapsuleSentByHandCountsWhatItCarriedOnce()
-    {
-        var (w, id) = Trading('$');
-        string unpriced = Content.Items.All.First(i => Market.PriceOf(i.Id) == null).Id;
-        w.FillCrate(id, ("wire", 3), (unpriced, 1));
-        w.Do(new SendCapsule(id)).Run();
-        Assert.Equal((3, 0), (w.M.Knowledge.SoldOf("wire"), w.M.Knowledge.SoldOf(unpriced)));
-        w.Run(Market.CapsuleFlight);
-        Assert.Equal(3, w.M.Knowledge.SoldOf("wire"));
-        Assert.Empty(w.M.Knowledge.Obtained);
-    }
-
-    [Fact]
-    public void AnAutoStationCountsWhatItSendsOnce()
-    {
-        var (w, id) = Trading('A');
-        w.FillCrate(id, ("wire", 2));
-        w.Run(Market.CapsuleFlight + 1);
-        Assert.Equal(2, w.M.Knowledge.SoldOf("wire"));
-    }
-
-    [Fact]
-    public void SoldStaysSortedAndAddsUp()
-    {
-        var (w, id) = Trading('$');
-        w.FillCrate(id, ("wire", 1), ("scrapChunk", 2), ("frame", 1));
-        w.Do(new SendCapsule(id)).Run(Market.CapsuleFlight);
-        w.FillCrate(id, ("wire", 2));
-        w.Do(new SendCapsule(id)).Run();
-        Assert.Equal([new Tally("frame", 1), new Tally("scrapChunk", 2), new Tally("wire", 3)], ((KnowledgeState)w.M.Knowledge.Slice).Sold);
+        Assert.Equal(0, Got(w, "wire"));
     }
 
     // Invariants: played by every module's fuzz, creative mode left off, so a spawn is refused.

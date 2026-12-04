@@ -498,6 +498,52 @@ public static class Migrations
             }
             return root;
         },
+        // 75 → 76 (terminal-market): the market is a terminal; the trade stations, their capsules and slots, and the mafia's reputation
+        // are gone. A station's goods, a capsule away, a half-built station and a queued slot upgrade are lost, no refund (saves break at
+        // release); the credits stay. A drone bound for a station lays its cargo where it is, as for any target gone.
+        root =>
+        {
+            static bool Gone(string id) => id is "tradeStation" or "autoTradeStation" || id.StartsWith("tradeSlots", StringComparison.Ordinal);
+            if (root["slices"]!["knowledge"] is JsonObject knowledge)
+            {
+                foreach (var key in new[] { "sold", "soldWorth", "reputation" }) knowledge.Remove(key);
+                if (knowledge["granted"] is JsonArray granted)
+                    foreach (var grant in granted.Where(g => Gone(g!.GetValue<string>())).ToList()) granted.Remove(grant);
+                foreach (var learner in knowledge["learners"]?.AsArray() ?? [])
+                    if (learner!["granted"] is JsonArray own)
+                        foreach (var grant in own.Where(g => Gone(g!.GetValue<string>())).ToList()) own.Remove(grant);
+                var lost = new HashSet<int>();
+                if (knowledge["deliveries"] is JsonArray deliveries)
+                    foreach (var delivery in deliveries.Where(d => Gone(d!["good"]!.GetValue<string>())).ToList())
+                    {
+                        lost.Add(delivery!["id"]!.GetValue<int>());
+                        deliveries.Remove(delivery);
+                    }
+                foreach (var slices in new[] { root["slices"]! }.Concat((root["surfaces"]?.AsArray() ?? []).Select(s => s!["slices"]).OfType<JsonNode>()))
+                    if (slices["debris"]?["pieces"] is JsonArray pieces)
+                        foreach (var piece in pieces.Where(p => p!["delivery"]?.GetValue<int>() is int d && lost.Contains(d)).ToList()) pieces.Remove(piece);
+            }
+            foreach (var slices in new[] { root["slices"]! }.Concat((root["surfaces"]?.AsArray() ?? []).Select(s => s!["slices"]).OfType<JsonNode>()))
+            {
+                slices.AsObject().Remove("trade");
+                if (slices["grid"]?["machines"] is not JsonArray machines) continue;
+                var stations = machines.Where(m => Gone(m!["kind"]!.GetValue<string>())).ToList();
+                var ids = stations.Select(m => m!["id"]!.GetValue<int>()).ToHashSet();
+                foreach (var station in stations) machines.Remove(station);
+                if (slices["items"] is JsonObject items)
+                {
+                    if (items["crates"] is JsonArray crates)
+                        foreach (var held in crates.Where(c => ids.Contains(c!["id"]!.GetValue<int>())).ToList()) crates.Remove(held);
+                    if (items["kept"] is JsonArray kept)
+                        foreach (var entry in kept.Where(k => ids.Contains(k!["machine"]!.GetValue<int>())).ToList()) kept.Remove(entry);
+                }
+                if (slices["logistics"]?["off"] is JsonArray off)
+                    foreach (var id in off.Where(o => ids.Contains(o!.GetValue<int>())).ToList()) off.Remove(id);
+                if (slices["building"]?["plans"] is JsonArray plans)
+                    foreach (var plan in plans.Where(p => p!["place"]?["kind"] is JsonValue kind && Gone(kind.GetValue<string>())).ToList()) plans.Remove(plan);
+            }
+            return root;
+        },
     ];
 
     /// <summary>Every <c>lightDrone</c> stack in <paramref name="node"/>, however deep, gone: a slot left empty, any other list's entry removed.</summary>

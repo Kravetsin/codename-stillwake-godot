@@ -70,7 +70,7 @@ public class SurfacesTests
         var surface = w.World.Surfaces[^1].Id;
         w.Do(new Transfer(surface)).Run();
         Assert.Equal(surface, w.World.SurfaceOf(0));
-        var block = Content.Research.Nodes.First(n => !n.Gate && n.Needs.Length == 0);
+        var block = Content.Research.Nodes.First(n => n.Pay.Count == 0);
         w.Do(new Stillwake.Sim.Research.BuyBlock(block.Id)).Run();
         Assert.Empty(w.Refusals);
         Assert.Equal(100_000 - Stillwake.Sim.Research.Prices.Of(block), w.M.Knowledge.Credits);

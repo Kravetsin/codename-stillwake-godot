@@ -3,18 +3,8 @@ using System.Text.Json.Serialization;
 namespace Stillwake.Sim.Knowledge;
 
 
-/// <summary>How much of <c>Item</c> there has been so far, for good: obtained by the crew, or sold.</summary>
+/// <summary>How much of <c>Item</c> the crew has obtained so far, for good.</summary>
 public sealed record Tally(string Item, int Count);
-
-/// <summary>
-/// The mafia's reputation (2026-11-08-mafia-reputation): the market's level reached, and what had been sold as it opened, the start the next
-/// level is counted from: the sold count of each good it wants, sorted ordinally, and the worth of everything sold.
-/// </summary>
-public sealed record Reputation(int Level, IReadOnlyList<Tally> Base, long BaseWorth)
-{
-    /// <summary>A new world's: the market's first row open, nothing sold.</summary>
-    public static readonly Reputation None = new(0, [], 0);
-}
 
 /// <summary>A purchase from the mafia on its way (2026-11-08-mafia-deliveries): <c>Good</c> the market node it is for, <c>Id</c> its own, never reused.</summary>
 public sealed record Delivery(int Id, string Good);
@@ -49,15 +39,6 @@ public sealed class KnowledgeState
     /// <summary>Obtained as saved: none written while none is had.</summary>
     [JsonInclude, JsonPropertyName("obtained"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     internal List<Tally>? SavedObtained { get => Obtained.Count > 0 ? Obtained : null; set => Obtained = value ?? []; }
-    /// <summary>What has been sold, sorted ordinally by item.</summary>
-    [JsonIgnore] internal List<Tally> Sold { get; set; } = [];
-    /// <summary>Sold as saved: none written while none is sold.</summary>
-    [JsonInclude, JsonPropertyName("sold"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    internal List<Tally>? SavedSold { get => Sold.Count > 0 ? Sold : null; set => Sold = value ?? []; }
-    /// <summary>What everything sold was worth, in credits: what the capsules earned for it.</summary>
-    [JsonInclude] internal long SoldWorth { get; set; }
-    /// <summary>The mafia's reputation: its level and where the next is counted from.</summary>
-    [JsonInclude] internal Reputation Reputation { get; set; } = Reputation.None;
     /// <summary>The purchases paid for and not yet caught, broken or lost, in the order bought.</summary>
     [JsonIgnore] internal List<Delivery> Deliveries { get; set; } = [];
     /// <summary>Deliveries as saved: none written while none is on its way.</summary>
@@ -69,7 +50,7 @@ public sealed class KnowledgeState
     [JsonIgnore] internal int Lost { get; set; }
 }
 
-/// <summary>What research and trade read of what the crew knows and has earned.</summary>
+/// <summary>What research and the other modules read of what the crew knows and has earned.</summary>
 public interface IKnowledgeQueries
 {
     /// <summary>Whether every player knows the blueprint, craft or upgrade <paramref name="id"/>: the map's start, or bought by the crew.</summary>
@@ -94,16 +75,6 @@ public interface IKnowledgeQueries
     IReadOnlyList<Tally> Obtained { get; }
     /// <summary>How much of <paramref name="item"/> the crew has obtained, however it came.</summary>
     int ObtainedOf(string item);
-    /// <summary>How much of <paramref name="item"/> has been sold.</summary>
-    int SoldOf(string item);
-    /// <summary>What everything sold was worth, in credits.</summary>
-    long SoldWorth { get; }
-    /// <summary>The mafia's level of reputation: the market's rows open are those up to it.</summary>
-    int Level { get; }
-    /// <summary>How much of <paramref name="item"/> had been sold as the level opened: 0 for a good the next level does not want.</summary>
-    int BaseOf(string item);
-    /// <summary>What everything sold was worth as the level opened.</summary>
-    long BaseWorth { get; }
     /// <summary>The purchases on their way, in the order bought.</summary>
     IReadOnlyList<Delivery> Deliveries { get; }
     /// <summary>Whether a purchase of <paramref name="good"/> is on its way.</summary>
@@ -114,11 +85,11 @@ public interface IKnowledgeQueries
     int Version { get; }
 }
 
-/// <summary>How research and trade change what the crew knows and has earned.</summary>
+/// <summary>How research and the other modules change what the crew knows and has earned.</summary>
 public interface IKnowledgeOps
 {
-    /// <summary>Adds <paramref name="credits"/> to the ship's.</summary>
-    void Earn(int credits);
+    /// <summary>Adds <paramref name="credits"/> to the ship's, which stop at <see cref="int.MaxValue"/>.</summary>
+    void Earn(long credits);
     /// <summary>Takes <paramref name="credits"/> from the ship's; the caller checks they are there.</summary>
     void Spend(int credits);
     /// <summary>Every player knows <paramref name="id"/>: kept once, in order. The start's, a purchase's, a test's or a dev run's.</summary>
@@ -129,13 +100,6 @@ public interface IKnowledgeOps
     void Find(int peer, string item);
     /// <summary>The crew has obtained <paramref name="count"/> of <paramref name="item"/>; none or less counts for nothing.</summary>
     void Obtain(string item, int count);
-    /// <summary><paramref name="count"/> of <paramref name="item"/> has been sold for <paramref name="worth"/> credits in all; none or less counts for nothing.</summary>
-    void Sell(string item, int count, long worth);
-    /// <summary>
-    /// The mafia opens <paramref name="level"/>, counting the next from <paramref name="start"/> and <paramref name="startWorth"/>. Kept only for the
-    /// level after the current one, so each surface's research may call it on a tick and the world rises once.
-    /// </summary>
-    void Open(int level, IReadOnlyList<Tally> start, long startWorth);
     /// <summary>A purchase of <paramref name="good"/> is on its way: queued under a new id.</summary>
     void Deliver(string good);
     /// <summary>Delivery <paramref name="id"/> is caught or broken, or <paramref name="lost"/> past the ship; an id not on its way is let be.</summary>
@@ -143,8 +107,8 @@ public interface IKnowledgeOps
 }
 
 /// <summary>
-/// What the crew knows and has earned, wherever it did (0076): the blueprints and crafts known, the credits, what it has obtained and sold.
-/// One per world, records only: no commands, no systems. Its rules are research's and trade's, one a surface.
+/// What the crew knows and has earned, wherever it did (0076): the blueprints and crafts known, the credits, what it has obtained.
+/// One per world, records only: no commands, no systems. Its rules are research's, one a surface.
 /// </summary>
 public sealed class KnowledgeModule(IReadOnlyList<string> every) : Module<KnowledgeState>, IKnowledgeQueries, IKnowledgeOps
 {
@@ -232,25 +196,6 @@ public sealed class KnowledgeModule(IReadOnlyList<string> every) : Module<Knowle
 
     public int ObtainedOf(string item) => _obtainedAt.TryGetValue(item, out int at) ? State.Obtained[at].Count : 0;
 
-    public int SoldOf(string item)
-    {
-        foreach (var s in State.Sold)
-            if (s.Item == item) return s.Count;
-        return 0;
-    }
-
-    public long SoldWorth => State.SoldWorth;
-
-    public int Level => State.Reputation.Level;
-
-    public int BaseOf(string item)
-    {
-        foreach (var s in State.Reputation.Base)
-            if (s.Item == item) return s.Count;
-        return 0;
-    }
-
-    public long BaseWorth => State.Reputation.BaseWorth;
 
     public IReadOnlyList<Delivery> Deliveries => State.Deliveries;
 
@@ -265,7 +210,7 @@ public sealed class KnowledgeModule(IReadOnlyList<string> every) : Module<Knowle
 
     public int Version { get; private set; }
 
-    public void Earn(int credits) => State.Credits += credits;
+    public void Earn(long credits) => State.Credits = (int)Math.Min(int.MaxValue, State.Credits + Math.Max(0, credits));
 
     public void Spend(int credits)
     {
@@ -311,24 +256,6 @@ public sealed class KnowledgeModule(IReadOnlyList<string> every) : Module<Knowle
         }
     }
 
-    public void Sell(string item, int count, long worth)
-    {
-        if (count <= 0) return;
-        State.SoldWorth += worth;
-        var sold = State.Sold;
-        int at = 0;
-        for (; at < sold.Count; at++)
-        {
-            int order = string.CompareOrdinal(sold[at].Item, item);
-            if (order == 0)
-            {
-                sold[at] = sold[at] with { Count = sold[at].Count + count };
-                return;
-            }
-            if (order > 0) break;
-        }
-        sold.Insert(at, new Tally(item, count));
-    }
 
     public void Deliver(string good)
     {
@@ -345,12 +272,4 @@ public sealed class KnowledgeModule(IReadOnlyList<string> every) : Module<Knowle
         Version++;
     }
 
-    public void Open(int level, IReadOnlyList<Tally> start, long startWorth)
-    {
-        if (level != State.Reputation.Level + 1) return;
-        var sorted = start.ToList();
-        sorted.Sort((a, b) => string.CompareOrdinal(a.Item, b.Item));
-        State.Reputation = new Reputation(level, sorted, startWorth);
-        Version++;
-    }
 }
