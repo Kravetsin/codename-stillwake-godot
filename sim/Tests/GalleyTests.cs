@@ -151,36 +151,24 @@ public class GalleyTests
     }
 
     [Fact]
-    public void TheDishesAreTheTablesOutlastingARationStrongerThanAnythingRawInItAndSoldAtTheirWorth()
+    public void TheDishesAreTheTablesFillingMoreThanAnythingRawInThemAndSoldAtTheirWorth()
     {
-        Assert.Equal(
-            [new(Calm: 50, Work: 400), new(Calm: 50, Deep: 10, Work: 200), new(Calm: 300), new(Deep: 20), new Rates(Calm: 150, Deep: 10)],
-            Dishes.Select(d => Foods.Of(d)!.Rates));
-        // The longer the recipe, the longer it lasts (food-tuning): every dish outlasts a ration, the three-part stew most.
-        Assert.Equal([30_000, 30_000, 30_000, 30_000, 48_000], Dishes.Select(d => Foods.Of(d)!.Lasts));
+        Assert.Equal([600, 700, 300, 900, 800], Dishes.Select(d => Foods.Of(d)!.Kcal));
         Assert.Equal([100, 113, 113, 94, 132], Dishes.Select(d => Market.PriceOf(d)!.Value));
         Assert.All(Dishes, d => Assert.Null(Content.Items.Get(d).Byproducts));
-        static int Sum(Rates r) => r.Calm + r.Deep + r.Work;
         foreach (var dish in Dishes)
-        {
-            var mine = Foods.Of(dish)!.Rates;
             foreach (var raw in Content.Crafts.Get(dish).Cost.Select(c => Foods.Of(c.Item)).OfType<Food>())
-            {
-                Assert.True(mine.Calm >= raw.Rates.Calm && mine.Deep >= raw.Rates.Deep && mine.Work >= raw.Rates.Work, $"{dish} below {raw.Id}");
-                Assert.True(Sum(mine) > Sum(raw.Rates), $"{dish} no stronger than {raw.Id}");
-            }
-        }
+                Assert.True(Foods.Of(dish)!.Kcal > raw.Kcal, $"{dish} no more filling than {raw.Id}");
         Assert.Equal(["galley"], Stations.All.Where(s => s.Rows.Any(r => r.Any(Dishes.Contains))).Select(s => s.Machine));
     }
 
     [Fact]
-    public void ADishIsEatenAsAMealGivingItsOwnRates()
+    public void ADishIsEatenForItsKcal()
     {
         var w = new Scenario("S.......").GiveItems(0, (Foods.Porridge, 1), (Foods.Stew, 1)).Do(new Enter(1)).Run();
         w.Do(new Eat(Foods.Porridge)).Do(new Eat(Foods.Stew)).Run();
         Assert.Empty(w.Refusals);
-        Assert.Equal([Foods.Porridge, Foods.Stew], w.M.Crew.HeroOf(0)!.Meals.Select(m => m.Food));
-        Assert.Equal(new Rates(Calm: 200, Deep: 10, Work: 400), w.M.Crew.RatesOf(0));
+        Assert.Equal(600 + 800, w.M.Crew.HeroOf(0)!.Satiety);
     }
 
     /// <summary>A fruit cooked gives no seed back, cooking or eaten (fruit-not-biomass): only a raw one draws.</summary>
@@ -199,10 +187,7 @@ public class GalleyTests
         var raw = Eating(Foods.Fruit);
         for (int i = 0; i < 20; i++)
             foreach (var (s, food) in new[] { (cooked, Foods.Porridge), (raw, Foods.Fruit) })
-            {
-                s.M.Crew.HeroOf(0)!.Eaten.Clear();
                 s.Do(new Eat(food)).Run();
-            }
         Assert.Empty(cooked.Refusals);
         Assert.Equal(0, Carried(cooked, Foods.Porridge));
         Assert.Equal(0, Seeds(cooked));

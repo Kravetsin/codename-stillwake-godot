@@ -5,7 +5,6 @@ using Stillwake.Sim.Players;
 using Stillwake.Sim.Sky;
 using Diet = Stillwake.Content.Diet;
 using Foods = Stillwake.Content.Foods;
-using Rates = Stillwake.Content.Rates;
 
 namespace Stillwake.Sim.Crew;
 
@@ -51,13 +50,10 @@ public sealed record Thrust(bool On) : Command;
 public sealed record Refill : Command;
 
 /// <summary>
-/// The sender's hero eats one <c>Item</c> it carries (food-and-the-body): a meal for the food's <c>Lasts</c> ticks in a free slot, or the
-/// same food's meal back to full in its last minute.
+/// The sender's hero eats one <c>Item</c> it carries (satiety): its kcal fill the bar up to <c>Diet.Capacity</c>, the excess slowing
+/// the drain for <c>Diet.SurplusTicks</c> ticks a kcal, up to <c>Diet.SurplusMost</c>. A full bar never refuses food.
 /// </summary>
 public sealed record Eat(string Item) : Command;
-
-/// <summary>The sender's hero throws up every meal at once (food-tuning): the slots empty, hungry until it eats again.</summary>
-public sealed record Purge : Command;
 
 /// <summary>
 /// The sender's hero passes out of its body's cold or heat (body-temperature): its client keeps the body, from the degrees the sim
@@ -133,15 +129,11 @@ public interface ICrewQueries
     /// </summary>
     int CapacityOf(int peer);
     /// <summary>
-    /// The parts of hero <paramref name="peer"/>'s air in order (air-segments): <c>Crew.Lungs</c>, the worn helmet's <c>Tank</c>,
-    /// what food lends; filled the first first, spent the last first.
+    /// The parts of hero <paramref name="peer"/>'s air in order (air-segments): <c>Crew.Lungs</c>, the worn helmet's <c>Tank</c>;
+    /// filled the first first, spent the last first.
     /// </summary>
     IReadOnlyList<AirPart> PartsOf(int peer);
-    /// <summary>What a canister breathed gives hero <paramref name="peer"/>'s air, up to full: <c>Crew.CanisterRefill</c>, more by its deep rate.</summary>
-    int RefillOf(int peer);
-    /// <summary>The rates hero <paramref name="peer"/>'s meals give, summed and capped by <c>Diet.Caps</c>; none with no hero or no meal.</summary>
-    Rates RatesOf(int peer);
-    /// <summary>Whether hero <paramref name="peer"/> is hungry: awake, every meal gone, not creative; its running costs <c>Diet.HungrySprint</c>.</summary>
+    /// <summary>Whether hero <paramref name="peer"/> is hungry: awake, its satiety at 0, not creative; its running costs <c>Diet.HungrySprint</c>.</summary>
     bool Hungry(int peer);
     /// <summary>
     /// Whether hero <paramref name="peer"/>'s suit's mode works: switched on, in a body with <c>Switch</c>; false with no hero
@@ -186,7 +178,7 @@ public interface ICrewOps
 
     /// <summary>
     /// A <c>Work</c> command of hero <paramref name="peer"/>'s, a building's or a repair's (food-and-the-body): its work rate, hungry
-    /// <c>Diet.HungryWork</c>, fed <c>Diet.Work</c> and food's, adds to <c>Worked</c>; the whole ticks it is worth, 0 to 2, come back.
+    /// <c>Diet.HungryWork</c>, fed <c>Diet.Work</c>, adds to <c>Worked</c>; the whole ticks it is worth, 0 or 1, come back.
     /// No hero, one out or creative: 1, <c>Worked</c> untouched.
     /// </summary>
     int Works(int peer);
@@ -259,26 +251,20 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
         {
             _itemsOps.Take(c.From, Canister);
             var hero = HeroOf(c.From)!;
-            hero.Air = Math.Min(CapacityOf(c.From), hero.Air + RefillOf(c.From));
+            hero.Air = Math.Min(CapacityOf(c.From), hero.Air + Content.Crew.CanisterRefill);
             if (!_items.Creative(c.From)) hero.CanisterIn = Content.Crew.CanisterCooldown;
         });
         Handles<Eat>(c => EatProblem(c.From, c.Item), c =>
         {
             _itemsOps.Take(c.From, [(c.Item, 1)]);
             var hero = HeroOf(c.From)!;
-            int lasts = Foods.Of(c.Item)!.Lasts;
-            // The same food eaten again keeps its slot, its ticks back to full.
-            if (hero.Eaten.Find(m => m.Food == c.Item) is { } meal) meal.Left = lasts;
-            else hero.Eaten.Add(new Meal { Food = c.Item, Left = lasts });
+            int kcal = Foods.Of(c.Item)!.Kcal, room = Diet.Capacity - hero.Satiety;
+            // What a full bar cannot hold slows the drain instead: nothing eaten is wasted outright.
+            hero.Satiety += Math.Min(kcal, room);
+            hero.Surplus = Math.Min(Diet.SurplusMost, hero.Surplus + Math.Max(0, kcal - room) * Diet.SurplusTicks);
             // A fruit eaten raw draws the rolls its crushing would: its seed back now and then (fruit-not-biomass).
             if (Content.Items.Get(c.Item).Byproducts is { } kept && Loots.Roll(kept, Random) is { Count: > 0 } back)
                 _itemsOps.GiveOrDrop(c.From, back, hero.Cell);
-        });
-        Handles<Purge>(c => PurgeProblem(c.From), c =>
-        {
-            var hero = HeroOf(c.From)!;
-            hero.Eaten.Clear();
-            hero.Purges += 1;
         });
         Handles<Succumb>(c => SuccumbProblem(c.From), c => PassOut(HeroOf(c.From)!));
         Handles<SuitMode>(c => c.On ? SuitModeProblem(c.From) : HeroOf(c.From) == null ? "crew.noHero" : null, c => HeroOf(c.From)!.SuitOn = c.On);
@@ -291,8 +277,6 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
             foreach (var hero in State.Heroes)
             {
                 if (hero.CanisterIn > 0) hero.CanisterIn -= 1;
-                for (int i = hero.Eaten.Count - 1; i >= 0; i--)
-                    if (--hero.Eaten[i].Left <= 0) hero.Eaten.RemoveAt(i);
                 if (hero.Out > 0)
                 {
                     // A thrust, a run or a toy sent before passing out lands on a hero already out: it thrusts and runs nothing.
@@ -311,9 +295,9 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
                     }
                     continue;
                 }
-                // Each part keeps what it held: one gone, a helmet off or a stimulant ended, takes its air with it; one new comes
-                // empty (air-segments).
-                var layout = LayoutOf(hero);
+                Digest(hero);
+                // Each part keeps what it held: one gone, a helmet off, takes its air with it; one new comes empty (air-segments).
+                var layout = LayoutOf(hero.Id);
                 if (hero.Shape is not { } was || !Same(was, layout))
                 {
                     if (hero.Shape != null) hero.Air = Kept(hero.Air, hero.Shape, layout);
@@ -343,7 +327,7 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
                 // The pod's air first, for the breath and the suit alike; then one draw from the room for
                 // what is left of both, the room's refill as before. What the air falls short of the breath the
                 // hero's own air pays, and the cold after that, its own air alone.
-                // A breath costs a share of a unit by its meals (food-and-the-body), paid whole as the shares add up.
+                // A breath costs a share of a unit (food-and-the-body), paid whole as the shares add up.
                 int owed = hero.Owed + BreathCost(hero);
                 int breathes = owed / 1000;
                 int lack = capacity - hero.Air;
@@ -397,6 +381,20 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
         if (hero.Gasp == 0) PassOut(hero);
     }
 
+    /// <summary>
+    /// An awake hero's satiety drains a tick (satiety): held full in creative, else 1 kcal on each <see cref="IntervalOf"/>-th tick
+    /// of the clock while it has any; its surplus counts down whatever the bar holds.
+    /// </summary>
+    private void Digest(Hero hero)
+    {
+        if (_items.Creative(hero.Id)) hero.Satiety = Diet.Capacity;
+        else if (hero.Satiety > 0 && State.Clock % IntervalOf(hero) == 0) hero.Satiety -= 1;
+        if (hero.Surplus > 0) hero.Surplus -= 1;
+    }
+
+    /// <summary>Ticks per kcal <paramref name="hero"/>'s satiety loses: <c>Diet.DrainEvery</c>, <c>Diet.SlowEvery</c> while a surplus lasts.</summary>
+    private static int IntervalOf(Hero hero) => hero.Surplus > 0 ? Diet.SlowEvery : Diet.DrainEvery;
+
     /// <summary>A hurt taken, counted with its kind, for the client to show (2026-11-08-hurts-are-shown).</summary>
     private static void Hurt(Hero hero, Harm harm)
     {
@@ -412,7 +410,7 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
         hero.Out = Content.Crew.PassOut;
         // The pod prints a new person: what the body ate and was waiting on goes with it.
         hero.CanisterIn = 0;
-        hero.Eaten.Clear();
+        (hero.Satiety, hero.Surplus) = (0, 0);
         hero.Owed = 0;
         hero.Worked = 0;
         CallOff(hero);
@@ -494,28 +492,19 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
     }
 
     /// <summary>
-    /// Why hero <paramref name="peer"/> could not eat a <paramref name="item"/> now: none or passed out, not a food, none carried
-    /// (never in creative), the same food eaten and not in its last minute (<c>Diet.RefreshWithin</c>), or every slot full. Null
-    /// when it could.
+    /// Why hero <paramref name="peer"/> could not eat a <paramref name="item"/> now: none or passed out, not a food, or none carried
+    /// (never in creative). Null when it could: a full bar never refuses.
     /// </summary>
     public string? EatProblem(int peer, string item)
     {
-        if (HeroOf(peer) is not { Out: 0 } hero) return "crew.noHero";
+        if (HeroOf(peer) is not { Out: 0 }) return "crew.noHero";
         if (Foods.Of(item) is null) return "crew.notFood";
-        if (_items.ShortOf(peer, [(item, 1)]) is { } none) return none;
-        if (hero.Eaten.Find(m => m.Food == item) is { } meal) return meal.Left > Diet.RefreshWithin ? "crew.sameFood" : null;
-        return hero.Eaten.Count >= Diet.Meals ? "crew.mealsFull" : null;
+        return _items.ShortOf(peer, [(item, 1)]);
     }
 
-    /// <summary>Why hero <paramref name="peer"/> could not purge: none, or out (<c>crew.noHero</c>), or nothing eaten (<c>crew.noMeals</c>). Null when it could.</summary>
+    /// <summary>Why hero <paramref name="peer"/> could not pass out of its body's cold or heat: none, out or creative (<c>crew.noHero</c>). Null when it could.</summary>
     // A creative hero never freezes: its client keeps its body well, so one sent anyway is a stale one.
     public string? SuccumbProblem(int peer) => HeroOf(peer) is not { Out: 0 } || _items.Creative(peer) ? "crew.noHero" : null;
-
-    public string? PurgeProblem(int peer)
-    {
-        if (HeroOf(peer) is not { Out: 0 } hero) return "crew.noHero";
-        return hero.Eaten.Count == 0 ? "crew.noMeals" : null;
-    }
 
     public bool SuitOn(int peer) => HeroOf(peer) is { SuitOn: true } && Switched(peer);
 
@@ -689,7 +678,7 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
     public int Works(int peer)
     {
         if (HeroOf(peer) is not { Out: 0 } hero || _items.Creative(peer)) return 1;
-        int worked = hero.Worked + (hero.Eaten.Count == 0 ? Diet.HungryWork : Diet.Work + RatesOf(hero).Work);
+        int worked = hero.Worked + (hero.Satiety == 0 ? Diet.HungryWork : Diet.Work);
         hero.Worked = worked % 1000;
         return worked / 1000;
     }
@@ -719,38 +708,32 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
 
     public int CapacityOf(int peer)
     {
-        var (_, tank, lent) = LayoutOf(peer, RatesOf(peer));
-        return Content.Crew.Lungs + tank + lent;
+        var (_, tank) = LayoutOf(peer);
+        return Content.Crew.Lungs + tank;
     }
 
-    public IReadOnlyList<AirPart> PartsOf(int peer) => Parts(LayoutOf(peer, RatesOf(peer)));
+    public IReadOnlyList<AirPart> PartsOf(int peer) => Parts(LayoutOf(peer));
 
     /// <summary>What an aired room gives a hero's air of <paramref name="capacity"/> units a breath: full from empty in <c>Crew.FillBreaths</c>, rounded up.</summary>
     public static int FillOf(int capacity) => (capacity + Content.Crew.FillBreaths - 1) / Content.Crew.FillBreaths;
 
-    /// <summary>A hero's air past its lungs: the helmet it wears and its tank, none bare; what its food lends.</summary>
-    private (string? Helmet, int Tank, int Lent) LayoutOf(int peer, Rates rates) =>
-        _items.WornIn(peer, Content.Helmet.Slot) is { } helmet && Content.Items.Get(helmet).Tank is > 0 and var tank
-            ? (helmet, tank, rates.Lungs)
-            : (null, 0, rates.Lungs);
+    /// <summary>A hero's air past its lungs: the helmet it wears and its tank, none bare.</summary>
+    private (string? Helmet, int Tank) LayoutOf(int peer) =>
+        _items.WornIn(peer, Content.Helmet.Slot) is { } helmet && Content.Items.Get(helmet).Tank is > 0 and var tank ? (helmet, tank) : (null, 0);
 
-    private (string? Helmet, int Tank, int Lent) LayoutOf(Hero hero) => LayoutOf(hero.Id, RatesOf(hero));
-
-    private static List<AirPart> Parts((string? Helmet, int Tank, int Lent) layout)
+    private static List<AirPart> Parts((string? Helmet, int Tank) layout)
     {
         var parts = new List<AirPart> { new(AirPart.Lungs, Content.Crew.Lungs) };
         if (layout.Helmet != null) parts.Add(new(layout.Helmet, layout.Tank));
-        if (layout.Lent > 0) parts.Add(new(AirPart.Food, layout.Lent));
         return parts;
     }
 
-    private static bool Same(List<AirPart> was, (string? Helmet, int Tank, int Lent) now)
+    private static bool Same(List<AirPart> was, (string? Helmet, int Tank) now)
     {
         int i = 0;
         bool Next(string key, int size) => i < was.Count && was[i].Key == key && was[i++].Size == size;
         return Next(AirPart.Lungs, Content.Crew.Lungs)
             && (now.Helmet == null || Next(now.Helmet, now.Tank))
-            && (now.Lent == 0 || Next(AirPart.Food, now.Lent))
             && i == was.Count;
     }
 
@@ -758,41 +741,23 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
     /// <paramref name="air"/> laid in the parts it <paramref name="was"/> in, the first filled first, each part's kept as far as
     /// the part is still there <paramref name="now"/>, at its size now: a part gone takes what it held.
     /// </summary>
-    private static int Kept(int air, List<AirPart> was, (string? Helmet, int Tank, int Lent) now)
+    private static int Kept(int air, List<AirPart> was, (string? Helmet, int Tank) now)
     {
         int left = air, kept = 0;
         foreach (var part in was)
         {
             int held = Math.Min(left, part.Size);
             left -= held;
-            int size = part.Key == AirPart.Lungs ? Content.Crew.Lungs : part.Key == AirPart.Food ? now.Lent : part.Key == now.Helmet ? now.Tank : 0;
+            int size = part.Key == AirPart.Lungs ? Content.Crew.Lungs : part.Key == now.Helmet ? now.Tank : 0;
             kept += Math.Min(held, size);
         }
         return kept;
     }
 
-    public int RefillOf(int peer) => Content.Crew.CanisterRefill + RatesOf(peer).Deep;
+    public bool Hungry(int peer) => HeroOf(peer) is { Out: 0, Satiety: 0 } && !_items.Creative(peer);
 
-    public Rates RatesOf(int peer) => HeroOf(peer) is { } hero ? RatesOf(hero) : default;
-
-    public bool Hungry(int peer) => HeroOf(peer) is { Out: 0, Eaten.Count: 0 } && !_items.Creative(peer);
-
-    private static Rates RatesOf(Hero hero)
-    {
-        int calm = 0, deep = 0, work = 0, lungs = 0;
-        foreach (var meal in hero.Eaten)
-            if (Foods.Of(meal.Food) is { Rates: var r })
-                (calm, deep, work, lungs) = (calm + r.Calm, deep + r.Deep, work + r.Work, lungs + r.Lungs);
-        var cap = Diet.Caps;
-        return new(Math.Min(calm, cap.Calm), Math.Min(deep, cap.Deep), Math.Min(work, cap.Work), Math.Min(lungs, cap.Lungs));
-    }
-
-    /// <summary>Thousandths of a unit a breath costs <paramref name="hero"/>: at rest or running, dearer running hungry, less by its calm.</summary>
-    private static int BreathCost(Hero hero)
-    {
-        int cost = !hero.Exerting ? Diet.Rest : hero.Eaten.Count == 0 ? Diet.HungrySprint : Diet.Sprint;
-        return cost * (1000 - RatesOf(hero).Calm) / 1000;
-    }
+    /// <summary>Thousandths of a unit a breath costs <paramref name="hero"/>: at rest or running, dearer running hungry.</summary>
+    private static int BreathCost(Hero hero) => !hero.Exerting ? Diet.Rest : hero.Satiety == 0 ? Diet.HungrySprint : Diet.Sprint;
 
     // Carried between surfaces (0076).
 

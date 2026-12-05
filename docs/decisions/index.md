@@ -336,7 +336,7 @@ stale. Read an ADR only when a README, plan or this list points you to it. A new
 | [plant-stirs](2026-11-10-plant-stirs.md) | Plants stirred by bodies | accepted |  |
 | [tool-size](2026-11-10-tool-size.md) | Held tools are drawn smaller, and reach no longer follows the model | accepted |  |
 | [back-focus-faint](2026-11-12-back-focus-faint.md) | The back walls' focus clears the front round the pointer | accepted |  |
-| [food-and-the-body](2026-11-12-food-and-the-body.md) | Food and the body | accepted | food-tuning, hungry-respawn, jet-cruise (in part) |
+| [food-and-the-body](2026-11-12-food-and-the-body.md) | Food and the body | accepted | food-tuning, hungry-respawn, jet-cruise, satiety-bar (in part) |
 | [fruit-not-biomass](2026-11-12-fruit-not-biomass.md) | Fruit, not biomass | accepted |  |
 | [one-to-understand](2026-11-12-one-to-understand.md) | One of each part is enough to understand a thing | accepted | own-knowledge (in part) |
 | [glowberry-bush](2026-11-13-glowberry-bush.md) | Spores grow a glowberry bush | accepted |  |
@@ -347,7 +347,7 @@ stale. Read an ADR only when a README, plan or this list points you to it. A new
 | [drill-contact](2026-11-14-drill-contact.md) | The drill shows its reach as a turning double helix, and its sparks ride it out of a wreck | accepted | spark-rule (in part) |
 | [drill-redrawn](2026-11-14-drill-redrawn.md) | The drill traced from a picked reference, its bit drawn to turn | accepted | raw-tool-pictures (in part) |
 | [fire-axe-redrawn](2026-11-14-fire-axe-redrawn.md) | The fire axe traced from a picked reference, its trail following the rounded edge | accepted | raw-tool-pictures (in part) |
-| [food-and-gear-cards](2026-11-14-food-and-gear-cards.md) | Food and gear cards list what they guarantee, and food sells | accepted |  |
+| [food-and-gear-cards](2026-11-14-food-and-gear-cards.md) | Food and gear cards list what they guarantee, and food sells | accepted | satiety-bar (in part) |
 | [frost-film](2026-11-14-frost-film.md) | Frost: the cold drawn as uneven ice with no edge | accepted |  |
 | [grapple-and-nailer-traced](2026-11-14-grapple-and-nailer-traced.md) | The grappling gun and the nailer traced from picked references | accepted | raw-tool-pictures (in part) |
 | [grinder-contact](2026-11-14-grinder-contact.md) | The grinder's sparks leave its haze's rim where it comes out of a wreck | accepted | drill-contact, spark-rule (in part) |
@@ -372,7 +372,7 @@ stale. Read an ADR only when a README, plan or this list points you to it. A new
 | [builders-raw](2026-11-15-builders-raw.md) | The screwdriver, power driver and blasting charge drawn raw | accepted |  |
 | [crew-shuttle](2026-11-15-crew-shuttle.md) | The crew shuttle stands on a launch platform | accepted |  |
 | [cutter-contact](2026-11-15-cutter-contact.md) | The cutter's slag blows out the far side, and struck ground sparks off the trail | accepted | spark-rule (in part) |
-| [food-tuning](2026-11-15-food-tuning.md) | Food tuning: whole-unit canisters, longer dishes, a stimulant, a purge | accepted |  |
+| [food-tuning](2026-11-15-food-tuning.md) | Food tuning: whole-unit canisters, longer dishes, a stimulant, a purge | accepted | satiety-bar (in part) |
 | [held-over-grass](2026-11-15-held-over-grass.md) | A hero's near arm and what it holds over the grass | accepted |  |
 | [hungry-respawn](2026-11-15-hungry-respawn.md) | Hungry respawn: no pod paste, a hunger sign, one icon size | accepted |  |
 | [jet-cruise](2026-11-15-jet-cruise.md) | A jetpack pays for changing speed, not for distance | accepted |  |
@@ -447,3 +447,4 @@ stale. Read an ADR only when a README, plan or this list points you to it. A new
 | [inventor-toys](2026-11-30-inventor-toys.md) | The inventor's toys: a lamp drone, a scanner and a reel, switched on in the bag | accepted |  |
 | [toy-stage](2026-12-03-toy-stage.md) | A mechanic's feel is found in a toy | accepted |  |
 | [terminal-market](2026-12-04-terminal-market.md) | The black market is a terminal: every lot open, paid in credits and resources, sold to at once | accepted |  |
+| [satiety-bar](2026-12-05-satiety-bar.md) | One satiety bar in kcal, no food buffs | accepted |  |

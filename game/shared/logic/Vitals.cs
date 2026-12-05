@@ -4,8 +4,8 @@ using System.Collections.Generic;
 namespace Stillwake.Game.Shared;
 
 /// <summary>
-/// The vitals block at the screen's bottom-left (hud-vitals, the pick «dials» A1 at 40): a row of six equal round dials (charge,
-/// the body's temperature, three meals, the purge spot), a number under each that has one, and under the first the oxygen sign in
+/// The vitals block at the screen's bottom-left (hud-vitals, the pick «dials» A1 at 40): a row of three equal round dials (charge,
+/// the body's temperature, satiety), a number under each that has one, and under the first the oxygen sign in
 /// the same circle with the air's long bar running right from it toward the tablet edge's keys. Laid out in block units, a pixel
 /// each at the base slot, scaled with the slots (<see cref="ScaleOf"/>); x from the screen's margin, y from the block's top to its
 /// foot at <see cref="Foot"/>.
@@ -15,32 +15,23 @@ public static class Vitals
     /// <summary>The block's foot above the screen's bottom, in screen pixels at every size: clear of the tablet's rim.</summary>
     public const int Below = 24;
 
-    /// <summary>Every icon's side, in block units: the signs (oxygen, the bolt by its height, the thermometer's, hunger's) and each dish.</summary>
+    /// <summary>Every icon's side, in block units: the signs (oxygen, the bolt by its height, the thermometer's, hunger's).</summary>
     public const float Icon = 26;
 
     /// <summary>
-    /// A dial's circle across; the radius its ring of light runs at (the canister's ring round the oxygen sign and the purge
-    /// spot's too); how thick that light is; the gap between two circles, across and down alike.
+    /// A dial's circle across; the radius its ring of light runs at (the canister's ring round the oxygen sign too); how thick that
+    /// light is; the gap between two circles, across and down alike.
     /// </summary>
     public const float Dial = 40, RingRadius = 17.5f, RingLight = 4, CircleGap = 16;
 
     /// <summary>One dial's centre to the next's.</summary>
     public const float DialPitch = Dial + CircleGap;
 
-    /// <summary>
-    /// The most dials the row shows: charge, temperature, a dial for each meal eaten (none for an empty slot), then the purge spot or
-    /// hunger (<see cref="LastDial"/>), all a <see cref="DialPitch"/> apart; three meals make six.
-    /// </summary>
-    public const int Dials = 6;
+    /// <summary>The dials the row shows: charge, temperature and satiety, a <see cref="DialPitch"/> apart.</summary>
+    public const int Dials = 3;
 
-    /// <summary>The fixed dials' places in the row, and the first meal's.</summary>
-    public const int ChargeDial = 0, TemperatureDial = 1, FirstMealDial = 2;
-
-    /// <summary>Where the purge spot or hunger stands with <paramref name="meals"/> meals shown before it: right after them.</summary>
-    public static int LastDial(int meals) => FirstMealDial + Math.Clamp(meals, 0, Dials - FirstMealDial - 1);
-
-    /// <summary>How many dials the row shows with <paramref name="meals"/> meals: 3 with none, 6 with three.</summary>
-    public static int DialsShown(int meals) => LastDial(meals) + 1;
+    /// <summary>The dials' places in the row.</summary>
+    public const int ChargeDial = 0, TemperatureDial = 1, SatietyDial = 2;
 
     /// <summary>The block's top, where the dials' circles start a little below; the highest anything is drawn.</summary>
     public const float Top = 0;
@@ -57,7 +48,7 @@ public static class Vitals
     /// <summary>Where the signs' column centres across: the first dial's, and the oxygen sign's under it.</summary>
     public const float SignX = Dial / 2;
 
-    /// <summary>The right edge of the row of dials at its widest, three meals eaten: what <see cref="Covers"/> keeps.</summary>
+    /// <summary>The right edge of the row of dials: what <see cref="Covers"/> keeps.</summary>
     public const float RowRight = SignX + (Dials - 1) * DialPitch + Dial / 2;
 
     /// <summary>Where the air's pieces start; a piece's height; the gap between two pieces.</summary>

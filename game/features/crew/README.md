@@ -99,11 +99,8 @@ Client-authoritative (0002).
 | `logic/CanistersSeen.cs` | tanks |
 | `AirSwirl.cs` | |
 | `SuitGauge.cs` | air |
-| `MealSlots.cs` | |
-| `logic/Retching.cs` | |
-| `logic/RetchSpray.cs` | bile |
-| `InkLayer.cs` | |
-| `logic/MealTips.cs` | cards |
+| `SatietyDial.cs` | |
+| `logic/SatietyTips.cs` | tips |
 | `Thermometer.cs` | degrees |
 | `logic/Thermometers.cs` | |
 | `logic/CrustFill.cs` | |
@@ -142,7 +139,7 @@ Client-authoritative (0002).
 - **Swim, haul, jetpack** (0047, tether-haul, jet-cruise): afloat through floors, tied; Shift hauls along bends
   (`Wraps`); jetpack unties; Shift vents unless `Hero.Cruising`.
 - **Canister** (0047, 0081): RMB, R `Refill`; V `SuitMode` (regen-suit); O₂ sign grey cooling (canister-mark).
-- **Dials** (hud-dials): meals (RMB `Eat`), purge held 3 s (food-tuning), the body.
+- **Dials** (hud-dials): satiety, the «Кольцо», its surplus outside (RMB `Eat`, satiety-bar); the body.
 - **Body** (body-temperature): `BodyHeat` from `Felt`, `Heat`; dying a last breath, `Succumb`; `SpeedOf`.
 - **Crew** made at `Spawn`; out, lies, no orders (0061). `Enter` on a new room, side, each `Crew.ReportEvery` ticks
   off its cell, each tick threatened; none out (0050); host gone: `Leave`.

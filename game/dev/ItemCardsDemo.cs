@@ -28,7 +28,6 @@ public partial class ItemCardsDemo : CanvasLayer
             Add(cards, reading.TipOf(new Stack(item, count)).Card!);
         foreach (var food in Content.Foods.All)
             Add(cards, reading.TipOf(new Stack(food.Id, 1)).Card!);
-        Add(cards, MealTips.Of(Content.Foods.Ration, (4 * 60 + 13) * Sim.World.TicksPerSecond).Card!);
         string[] gear =
         [
             Content.Helmet.Basic, Content.Helmet.Heated, Content.Helmet.HeatProof, Content.Helmet.Heavy, Content.Suit.Basic, Content.Suit.Regen, Content.Suit.Heat, Content.Cape.Item,

@@ -31,7 +31,7 @@ public class AirCuesTests
         var eat = Report.EatOf("ration", null, []);
         Assert.Equal(new Eat("ration"), eat);
         Assert.Null(Report.EatOf("cannedMeat", null, [eat!]));
-        Assert.Null(Report.EatOf("ration", "crew.sameFood", []));
+        Assert.Null(Report.EatOf("ration", "items.notEnough", []));
         Assert.NotNull(Report.EatOf("ration", null, [new Exert(true)]));
     }
 

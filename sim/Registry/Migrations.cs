@@ -494,7 +494,7 @@ public static class Migrations
                 }
                 if (slices["grid"]?["machines"] is JsonArray machines)
                     foreach (var core in machines.Where(m => m!["kind"]!.GetValue<string>() == "alienCore").ToList()) machines.Remove(core);
-                Dropped75(slices);
+                Dropped(slices, "lightDrone");
             }
             return root;
         },
@@ -544,21 +544,37 @@ public static class Migrations
             }
             return root;
         },
+        // 76 → 77 (satiety): one bar of kcal in place of three meals; the purge and the stimulant are gone. Meals, purges, the food part
+        // of a hero's air and every stim stack are dropped, nothing converted: an old hero loads hungry (saves break at release).
+        root =>
+        {
+            foreach (var slices in new[] { root["slices"]! }.Concat((root["surfaces"]?.AsArray() ?? []).Select(s => s!["slices"]).OfType<JsonNode>()))
+            {
+                foreach (var hero in slices["crew"]?["heroes"]?.AsArray() ?? [])
+                {
+                    foreach (var key in new[] { "meals", "purges" }) hero!.AsObject().Remove(key);
+                    if (hero!["shape"] is JsonArray shape)
+                        foreach (var part in shape.Where(p => p!["key"]?.GetValue<string>() == "food").ToList()) shape.Remove(part);
+                }
+                Dropped(slices, "stim");
+            }
+            return root;
+        },
     ];
 
-    /// <summary>Every <c>lightDrone</c> stack in <paramref name="node"/>, however deep, gone: a slot left empty, any other list's entry removed.</summary>
-    private static void Dropped75(JsonNode? node, bool slots = false)
+    /// <summary>Every <paramref name="item"/> stack in <paramref name="node"/>, however deep, gone: a slot left empty, any other list's entry removed.</summary>
+    private static void Dropped(JsonNode? node, string item, bool slots = false)
     {
-        static bool Drone(JsonNode? n) => n is JsonObject o && o.ContainsKey("count") && o["item"] is JsonValue v && v.TryGetValue(out string? item) && item == "lightDrone";
+        bool Gone(JsonNode? n) => n is JsonObject o && o.ContainsKey("count") && o["item"] is JsonValue v && v.TryGetValue(out string? id) && id == item;
         switch (node)
         {
             case JsonObject o:
-                foreach (var key in o.Select(p => p.Key).ToList()) Dropped75(o[key], key == "slots");
+                foreach (var key in o.Select(p => p.Key).ToList()) Dropped(o[key], item, key == "slots");
                 break;
             case JsonArray a:
                 for (int i = a.Count - 1; i >= 0; i--)
                 {
-                    if (!Drone(a[i])) Dropped75(a[i]);
+                    if (!Gone(a[i])) Dropped(a[i], item);
                     else if (slots) a[i] = null;
                     else a.RemoveAt(i);
                 }

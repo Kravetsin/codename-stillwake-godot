@@ -115,45 +115,43 @@ public class SpaceFoodTests
     }
 
     [Fact]
-    public void ASeedIsASnackOfFiveMinutesWithNoRatesAndStaysForPlantingAndSaleAsRationsAndTinsSell()
+    public void ASeedIsASnackOfAHundredAndFiftyKcalAndStaysForPlantingAndSaleAsRationsAndTinsSell()
     {
-        Assert.Equal(new Food(Foods.Seed, 6_000, new()), Foods.Of(Foods.Seed));
+        Assert.Equal(new Food(Foods.Seed, 150), Foods.Of(Foods.Seed));
         Assert.Equal("grow", Content.Items.Get(Foods.Seed).Process);
         Assert.NotNull(Market.PriceOf(Foods.Seed));
         Assert.Equal((30, 40), (Market.PriceOf(Foods.Ration), Market.PriceOf(Foods.CannedMeat)));
     }
 
-    /// <summary>A hungry hero eats a seed: no longer hungry for its 6 000 ticks, with no rate, then hungry again.</summary>
+    /// <summary>A hungry hero eats a seed: no longer hungry for its 150 kcal, 24 ticks each, then hungry again.</summary>
     [Fact]
-    public void ASeedEndsHungerForItsTicksAndAddsNoRate()
+    public void ASeedEndsHungerForItsKcal()
     {
         var w = new Scenario("S.......").GiveItems(0, (Foods.Seed, 2)).Do(new Enter(1)).Run();
         var hero = w.M.Crew.HeroOf(0)!;
-        hero.Eaten.Clear();
         Assert.True(w.M.Crew.Hungry(0));
         w.Do(new Eat(Foods.Seed)).Run();
         Assert.Empty(w.Refusals);
         Assert.False(w.M.Crew.Hungry(0));
-        Assert.Equal(default, w.M.Crew.RatesOf(0));
-        Assert.Equal(1, Carried(w, Foods.Seed));
-        for (int left = hero.Meals[0].Left; left > 1; left -= 1000)
+        Assert.Equal((150, 1), (hero.Satiety, Carried(w, Foods.Seed)));
+        for (int left = 149 * Diet.DrainEvery; left > 0; left -= 1000)
         {
             hero.Air = Scenario.Full;
-            w.Run(Math.Min(1000, left - 1));
+            w.Run(Math.Min(1000, left));
         }
         Assert.False(w.M.Crew.Hungry(0));
-        w.Run();
+        w.Run(2 * Diet.DrainEvery);
         Assert.True(w.M.Crew.Hungry(0));
     }
 
-    /// <summary>A seed is refused as any food is: the same seed again while it lasts, and none carried.</summary>
+    /// <summary>A seed is eaten as any food is: a second at once, never refused for what was eaten; none carried is refused.</summary>
     [Fact]
-    public void ASecondSeedIsRefusedWhileTheFirstLastsAndNoneCarriedIsRefused()
+    public void ASecondSeedIsEatenAtOnceAndNoneCarriedIsRefused()
     {
         var w = new Scenario("S.......").GiveItems(0, (Foods.Seed, 2)).Do(new Enter(1)).Run();
         w.Do(new Eat(Foods.Seed)).Run().Do(new Eat(Foods.Seed)).Run();
-        Assert.Equal(["crew.sameFood"], w.Refusals.Select(r => r.Reason));
-        Assert.Equal(1, Carried(w, Foods.Seed));
+        Assert.Empty(w.Refusals);
+        Assert.Equal((0, 300), (Carried(w, Foods.Seed), w.M.Crew.HeroOf(0)!.Satiety));
         var empty = new Scenario("S.......").Do(new Enter(1)).Run().Do(new Eat(Foods.Seed)).Run();
         Assert.Equal(["items.notEnough"], empty.Refusals.Select(r => r.Reason));
     }

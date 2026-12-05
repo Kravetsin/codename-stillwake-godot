@@ -253,19 +253,16 @@ public class ItemCardTests
     }
 
     [Fact]
-    public void AFoodsCardListsItsRatesFromTheDietThenItsDurationItsKeyToEatAndItsPrice()
+    public void AFoodsCardSaysOnlyItsKcalThenItsKeyToEatAndItsPrice()
     {
         var ration = ItemCards.Of(Spec.Foods.Ration);
         Assert.True(ration.Food);
         Assert.False(ration.Worn);
-        Assert.Equal([("−5%", "Air used breathing"), ("+30%", "Work speed"), ("15:00", "Lasts")], Said(ration.Rows));
-        Assert.Equal([CardSign.Calm, CardSign.Work, CardSign.Pace], ration.Rows.Select(r => r.Sign));
-        Assert.All(ration.Rows, r => Assert.Equal(CardGroup.Effect, r.Group));
+        Assert.Equal([("+500 kcal", "Effect")], Said(ration.Rows));
+        Assert.Equal(CardGroup.Effect, ration.Rows.Single().Group);
         Assert.Equal(new CardKey("RMB", "eat"), ration.Use);
         Assert.Equal(30, ration.Price);
-        Assert.Equal([("+10 O₂", "A canister gives more"), ("15:00", "Lasts")], Said(ItemCards.Of(Spec.Foods.CannedMeat).Rows));
-        Assert.Equal([("+20 O₂", "Air the lungs hold"), ("20:00", "Lasts")], Said(ItemCards.Of(Spec.Foods.Stim).Rows));
-        // Every food's rows from its rates, rounded down to whole percent, and its price the market's.
+        // Every food's one row its kcal, its price the market's.
         foreach (var food in Spec.Foods.All)
         {
             var card = ItemCards.Of(food.Id);
@@ -273,27 +270,8 @@ public class ItemCardTests
             Assert.Equal(Spec.Market.PriceOf(food.Id), card.Price);
             Assert.NotNull(card.Price);
             Assert.Equal(new CardKey(T($"item.{food.Id}.key"), "eat"), card.Use);
-            var r = food.Rates;
-            (string, string)[] rates =
-            [
-                .. r.Calm > 0 ? [($"−{r.Calm / 10}%", "Air used breathing")] : System.Array.Empty<(string, string)>(),
-                .. r.Work > 0 ? [($"+{r.Work / 10}%", "Work speed")] : System.Array.Empty<(string, string)>(),
-                .. r.Deep > 0 ? [($"+{r.Deep} O₂", "A canister gives more")] : System.Array.Empty<(string, string)>(),
-                .. r.Lungs > 0 ? [($"+{r.Lungs} O₂", "Air the lungs hold")] : System.Array.Empty<(string, string)>(),
-            ];
-            if (rates.Length > 0) Assert.Equal([.. rates, (ItemCards.Clock(food.Lasts), "Lasts")], Said(card.Rows));
+            Assert.Equal([($"+{food.Kcal} kcal", "Effect")], Said(card.Rows));
         }
-    }
-
-    [Fact]
-    public void ASeedOnlyStillsHungerInADimRowWithItsSignStruck()
-    {
-        var seed = ItemCards.Of(Spec.Foods.Seed);
-        Assert.True(seed.Food);
-        Assert.Equal([("only stills hunger", "Effect"), ("5:00", "Lasts")], Said(seed.Rows));
-        Assert.True(seed.Rows[0].Off);
-        Assert.False(seed.Rows[1].Off);
-        Assert.Equal(CardSign.Calm, seed.Rows[0].Sign);
     }
 
     [Fact]
@@ -306,8 +284,8 @@ public class ItemCardTests
             foreach (var row in card.Rows)
             {
                 Assert.DoesNotMatch(@"(?i)\bbreaths?\b", row.Value + row.Label + row.Note);
-                // A time is a meal's duration and nothing else.
-                if (System.Text.RegularExpressions.Regex.IsMatch(row.Value, @"^\d+:\d\d$")) Assert.Equal((true, "Lasts"), (card.Food, row.Label));
+                // No time on any of them: food says its kcal, gear its numbers.
+                Assert.DoesNotMatch(@"^\d+:\d\d$", row.Value);
             }
     }
 
@@ -317,7 +295,7 @@ public class ItemCardTests
         var ration = ItemCards.Of(Spec.Foods.Ration);
         Assert.Equal(ration, ItemCards.Of(Spec.Foods.Ration));
         Assert.Equal(ration.GetHashCode(), ItemCards.Of(Spec.Foods.Ration).GetHashCode());
-        Assert.NotEqual(ration, ration with { Rows = ration.Rows.Take(1).ToList() });
+        Assert.NotEqual(ration, ration with { Rows = [] });
         Assert.NotEqual(ration, ration with { Food = false });
         Assert.NotEqual(ration.Rows[0], ration.Rows[0] with { Bolt = true });
     }

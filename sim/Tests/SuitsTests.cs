@@ -251,7 +251,7 @@ public class SuitsTests
         var w = Heavy(Beyond).GiveItems(0, (Content.Crew.Canister, 2));
         HeroOf(w).Air = 10;
         w.Do(new Refill { From = 0 }).Run();
-        Assert.Equal((20, 30), (w.M.Crew.RefillOf(0), HeroOf(w).Air));
+        Assert.Equal((20, 30), (Content.Crew.CanisterRefill, HeroOf(w).Air));
         HeroOf(w).Air = 95;
         HeroOf(w).CanisterIn = 0;
         w.Do(new Refill { From = 0 }).Run();

@@ -269,7 +269,7 @@ public sealed partial class BuildingModule : Module<BuildingState>, IBuildingQue
     /// </summary>
     private void ApplyWork(Work c)
     {
-        // A hungry hero's every fourth moves nothing; a fed one's is worth a second tick now and then (food-and-the-body).
+        // A hungry hero's every fourth moves nothing; a fed one's a tick; a faster rate's second tick is checked below (food-and-the-body).
         int ticks = _crewOps.Works(c.From);
         if (ticks == 0) return;
         int at = State.Plans.FindIndex(p => p.Id == c.Plan);

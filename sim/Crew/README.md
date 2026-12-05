@@ -20,7 +20,7 @@ Heroes: where (as each client says), breathing, passing out.
 
 ## Rules
 
-- **Air** (air-segments): `Hero.Air`, "the suit", in parts (`PartsOf`): lungs, the helmet's `Tank`, food's lungs;
+- **Air** (air-segments): `Hero.Air`, "the suit", in parts (`PartsOf`): lungs, the helmet's `Tank`;
   spent last first, a part gone taking its fill (`Shape`). Recut first each tick, awake.
 - **Enter and report**: `Enter(Cell)` puts the sender's hero at `Cell`, made full (bare, empty on a peer's
   first) if none. Sent on a new room or air side, each `Crew.ReportEvery` ticks off its cell, `ReportThreatened` threatened.
@@ -39,15 +39,16 @@ Heroes: where (as each client says), breathing, passing out.
   `Jetpack.TicksPerUnit` ticks, before the breath; cleared with no jetpack, on a planet or out.
 - **The suit's mode** (regen-suit): `SuitMode(On)` sets `Hero.SuitOn` (a body with `Switch`); on, the regen suit gives back a
   breath, after the thin-air clamp, up to `Suit.RegenMost`, `Suit.RegenCost` power-ticks a unit (`Drain`, after any tool).
-- **A canister** (food-and-the-body): `Refill` takes one, adds `RefillOf(peer)` up to capacity,
+- **A canister** (food-and-the-body): `Refill` takes one, adds `Crew.CanisterRefill` up to capacity,
   sets `CanisterIn` to `Crew.CanisterCooldown`, counted down; creative neither takes nor cools.
-- **Meals** (food-and-the-body): `Hero.Meals` up to `Diet.Meals`, `Left` counted down. `Eat(Item)` adds one or,
-  in its last `Diet.RefreshWithin`, refreshes it; a print holds none, hungry (hungry-respawn). A fruit rolls its `Byproducts`,
-  given or dropped. `RatesOf` sums meals to `Diet.Caps`: calm cuts a breath, deep units to a canister. `Purge` empties them, counting `Purges`. Thousandths
-  go to `Owed`, whole units paid; hungry, a sprint costs `Diet.HungrySprint`. `Works` (Building's `Work`) adds
-  `Diet.Work` and food's, hungry `Diet.HungryWork`, to `Worked`, returning whole ticks.
+- **Satiety** (satiety-bar): `Hero.Satiety`, kcal up to `Diet.Capacity`, loses 1 on each `Diet.DrainEvery`-th tick of `Clock`
+  (`SlowEvery` while `Hero.Surplus` lasts, counted down; `IntervalOf` alone sets it), awake; creative holds it full. `Eat(Item)`
+  adds the food's `Kcal`; past a full bar each kcal is `Diet.SurplusTicks` of `Surplus`, up to `Diet.SurplusMost`; never
+  refused for a full bar. A fruit rolls its `Byproducts`, given or dropped. A print wakes at 0 (hungry-respawn). Hungry (0,
+  awake), a sprint costs `Diet.HungrySprint`; thousandths go to `Owed`, whole units paid. `Works` (Building's `Work`) adds
+  `Diet.Work`, hungry `Diet.HungryWork`, to `Worked`, returning whole ticks.
 - **The last breath** (the-last-breath): air run dry starts `Hero.Gasp` at `Crew.LastBreath`, counted down; air back (regen too) ends it, a covered breath only with no grit or lava. Lava, shocks and blows past the air cut `Crew.LastBreathPerUnit` a unit; running, thrust nothing.
-- **Passing out is death**: a spent last breath puts it out `Crew.PassOut` ticks (tool stopped), then made at the spawn, full, dressed, hungry; `LeaveBody` leaves all but gear at its cell. It clears the air, `CanisterIn`, meals, `Owed`, `Worked`.
+- **Passing out is death**: a spent last breath puts it out `Crew.PassOut` ticks (tool stopped), then made at the spawn, full, dressed, hungry; `LeaveBody` leaves all but gear at its cell. It clears the air, `CanisterIn`, `Satiety`, `Surplus`, `Owed`, `Worked`.
 - **Degrees** (temperature-gradients, body-temperature): `TemperatureAt`: `Temperature.Deep` off grid, `Room` aired; afloat
   `Hull` in the zone, `Temperatures[0]` at the field's line, `Deep` at its edge; on a planet `Terrain.TemperatureOf`, open
   sky (band 0, no `BackAt`) `Chill` colder. `Felt` under `LowOf`, `Heat` over `HighOf` (`Bare*` + helmet's + suit's, gear-roles; `Cape.Warmth`
@@ -66,13 +67,13 @@ Heroes: where (as each client says), breathing, passing out.
 
 ## API
 
-- **Queries** (`ICrewQueries`): `Spawn`; `ByPod(cell)`; `CapacityOf`, `PartsOf(peer)`; `RefillOf`, `RatesOf`, `Hungry(peer)`; `TemperatureAt`, `PaceAt`, `LowOf`, `Felt` (frost), `HighOf`, `Heat`, `OpenSky`;
+- **Queries** (`ICrewQueries`): `Spawn`; `ByPod(cell)`; `CapacityOf`, `PartsOf(peer)`; `Hungry(peer)`; `TemperatureAt`, `PaceAt`, `LowOf`, `Felt` (frost), `HighOf`, `Heat`, `OpenSky`;
   `SuitOn`, `SuitModeProblem`, `SuccumbProblem`; `SignalOf(peer)`, `Hunted(peer)`;
-  `HeroOf(id)` or null; `Heroes`, live, by id. On the module: `Burns`, `GritAt`, `RefillProblem`, `EatProblem`, `PurgeProblem`: the client sends none they refuse.
+  `HeroOf(id)` or null; `Heroes`, live, by id. On the module: `Burns`, `GritAt`, `RefillProblem`, `EatProblem`: the client sends none they refuse.
 - **Commands:** `Enter(Cell)`, `ChooseLook(Look)`, `ChooseSkins(Ids)`, never refused; `PickColour(Colour)` —
   `crew.noHero`, `crew.noSuchColour`, `crew.colourTaken`; `Leave`, `Exert(On)`, `Track` — `crew.noHero`; `Thrust(On)` —
   `crew.noHero`, `crew.noJetpack`; `Refill` — `crew.noHero`/out, `crew.suitFull`, `crew.canisterCooling`, `items.notEnough`; `Eat(Item)` — `crew.noHero`/out, `crew.notFood`,
-  `items.notEnough`, `crew.sameFood`, `crew.mealsFull`; `Purge` — `crew.noHero`/out, `crew.noMeals`; `Succumb` — `crew.noHero`/out/creative; `SuitMode(On)` —
+  `items.notEnough`; `Succumb` — `crew.noHero`/out/creative; `SuitMode(On)` —
   `crew.noHero`, on `crew.noSuitMode`. **Ops** (`ICrewOps`) add `Loot(peer, yield)`, `CallOff(peer)`, `Works(peer)`.
 - **Fuzz:** every command, refusal; `Enter` off grid.
 
@@ -80,7 +81,7 @@ Heroes: where (as each client says), breathing, passing out.
 
 - Air holds within 0 and capacity, a last breath runs only with none, awake (`SuitsTests`, `FieldTests`).
 - A seat's hero is on its surface (`World.SurfaceOf`) and no other (`SurfacesTests`).
-- A hero holds at most `Diet.Meals` meals, all different, none spent; rates within `Diet.Caps` (`MealsTests`).
+- `Satiety` within 0 and `Diet.Capacity`, `Surplus` within 0 and `Diet.SurplusMost`; hungry is an empty bar, awake (`SatietyTests`).
 
 ## Deliberately not handled
 
