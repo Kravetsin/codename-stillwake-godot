@@ -26,6 +26,7 @@ public static partial class En
         ["crew.kcalOf"] = "{n} / {of} kcal",
         ["crew.hungry"] = "Hungry",
         ["crew.hungryWhy"] = "Eat something",
+        ["crew.slowed"] = "Drain −{n}%, {t} left",
         ["crew.hungerSprint"] = "Air use when running +{n}%",
         ["crew.hungerWork"] = "Work speed −{n}%",
         ["crew.withstands"] = "Withstands down to {n}°",

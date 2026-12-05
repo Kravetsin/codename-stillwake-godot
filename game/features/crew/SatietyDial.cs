@@ -9,8 +9,8 @@ namespace Stillwake.Game.Features.Crew;
 /// <summary>
 /// The hero's satiety, the vitals' third dial (satiety, the pick «Кольцо» A): a ring that fills clockwise from its top by the kcal
 /// held of the capacity, in a warm wheat light over a dark-brown track, as the charge dial's does; hunger's sign inside, the kcal
-/// under it (<see cref="SatietyTips"/>). While a surplus slows the drain, a thin cream arc outside the ring, as long as the surplus's
-/// kcal of a full bar's, shrinking as it runs out. Eaten, the dish asked for pops in over the sign and the ring flashes; refused, red
+/// under it (<see cref="SatietyTips"/>). While a surplus slows the drain, a thin cream arc outside the ring, as long as its time left of
+/// <c>Diet.SurplusMost</c>, shrinking as it runs out. Eaten, the dish asked for pops in over the sign and the ring flashes; refused, red
 /// light and a jolt. Hungry, the ring empty and breathing ochre, the sign lit, the number ochre and pulsing. By the pointer the kcal of
 /// the capacity and, hungry, hunger's costs. Reads the sim four times a second.
 /// </summary>
@@ -47,7 +47,7 @@ public partial class SatietyDial : CanvasLayer
         };
         _row.AddChild(_face);
         _row.AddChild(_light = new AddedLayer(_face.DrawLight));
-        _tips.Add(_face, () => SatietyTips.Of(_face.Satiety, _face.Hungry));
+        _tips.Add(_face, () => SatietyTips.Of(_face.Satiety, _face.Surplus, _face.Hungry));
         ui.Ate += food => _face.Asked = food;
         ui.MealRefused += (_, _) => _face.Blink.Press();
     }
@@ -84,7 +84,7 @@ public partial class SatietyDial : CanvasLayer
         public FlatBlink Blink { get; } = new();
         /// <summary>The food last asked to be eaten: what pops in once the bar rises.</summary>
         public string? Asked;
-        private int _surplus;
+        public int Surplus { get; private set; }
         private bool _read;
         private string? _dish;
         private double _eat = -1;
@@ -93,8 +93,8 @@ public partial class SatietyDial : CanvasLayer
         /// <summary>A read: more kcal than the last, or a surplus grown, is food eaten: the ring flashes and the dish asked for pops in.</summary>
         public void Read(int satiety, int surplus, bool hungry)
         {
-            if (_read && (satiety > Satiety || surplus > _surplus)) (_eat, _dish, Asked) = (0, Asked, null);
-            (Satiety, _surplus, Hungry, _read) = (satiety, surplus, hungry, true);
+            if (_read && (satiety > Satiety || surplus > Surplus)) (_eat, _dish, Asked) = (0, Asked, null);
+            (Satiety, Surplus, Hungry, _read) = (satiety, surplus, hungry, true);
         }
 
         public void Step(double delta, float breath, float pulse)
@@ -104,8 +104,8 @@ public partial class SatietyDial : CanvasLayer
             (_breath, _pulse) = (breath, pulse);
         }
 
-        /// <summary>How much of a full bar's kcal the surplus still slows the drain for, 0 to 1: the outer arc's length.</summary>
-        private float SurplusShare => SatietyTips.Share(_surplus / Diet.SurplusTicks);
+        /// <summary>How much of its most the surplus still slows the drain for, 0 to 1: the outer arc's length.</summary>
+        private float SurplusShare => SatietyTips.SurplusShare(Surplus);
 
         private float Fresh => _eat >= 0 && _eat < EatS ? 1 - (float)(_eat / EatS) : 0;
 
@@ -127,7 +127,7 @@ public partial class SatietyDial : CanvasLayer
             Tinted(this, centre, R, Light, Turn, Track with { A = 0.9f });
             float share = SatietyTips.Share(Satiety);
             if (share > 0.002f) Tinted(this, centre, R, Light, Top + Mathf.Tau * share, Wheat with { A = 0.9f });
-            if (_surplus > 0) Tinted(this, centre, OuterR, OuterLight, Top + Mathf.Tau * SurplusShare, Cream with { A = 0.95f });
+            if (Surplus > 0) Tinted(this, centre, OuterR, OuterLight, Top + Mathf.Tau * SurplusShare, Cream with { A = 0.95f });
             if (Hungry) RingLight.Arc(this, LightStrip.Of("amber", 0), centre, R, Light, Top, Turn, Colors.White with { A = _breath * 0.75f });
             // The dish eaten pops in where the sign is, then gives it back.
             float hide = 0;
@@ -150,7 +150,7 @@ public partial class SatietyDial : CanvasLayer
             on.DrawSetTransform(Position);
             float share = SatietyTips.Share(Satiety);
             if (share > 0.002f) TintedGlow(on, Half, R, Light, Top + Mathf.Tau * share, Wheat, 0.45f);
-            if (_surplus > 0) TintedGlow(on, Half, OuterR, OuterLight, Top + Mathf.Tau * SurplusShare, Cream, 0.6f);
+            if (Surplus > 0) TintedGlow(on, Half, OuterR, OuterLight, Top + Mathf.Tau * SurplusShare, Cream, 0.6f);
             if (Hungry) RingLight.Glow(on, LightStrip.Of("amber", 0), Half, R, Light, Top, Turn, _breath * 0.5f);
             if (Fresh is var fresh and > 0)
             {

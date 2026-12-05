@@ -51,7 +51,7 @@ public class SatietyTests
             [(Foods.Seed, 150), (Foods.Fruit, 150), (Foods.Glowberry, 100), (Foods.Ration, 500), (Foods.CannedMeat, 450), (Foods.Porridge, 600),
              (Foods.Hash, 700), (Foods.Broth, 300), (Foods.Roast, 900), (Foods.Stew, 800)],
             Foods.All.Select(f => (f.Id, f.Kcal)));
-        Assert.Equal((2500, 24, 32, 10), (Diet.Capacity, Diet.DrainEvery, Diet.SlowEvery, Diet.SurplusTicks));
+        Assert.Equal((2500, 24, 32, 10, 12_000), (Diet.Capacity, Diet.DrainEvery, Diet.SlowEvery, Diet.SurplusTicks, Diet.SurplusMost));
     }
 
     [Fact]
@@ -95,6 +95,18 @@ public class SatietyTests
         // 200 kcal of room, 300 past it: ten ticks each, less the tick the eating ran, which may have drained a kcal.
         Assert.Equal(300 * Diet.SurplusTicks - 1, HeroOf(w).Surplus);
         Assert.InRange(HeroOf(w).Satiety, Diet.Capacity - 1, Diet.Capacity);
+    }
+
+    [Fact]
+    public void TheSurplusHoldsTenMinutesAtMostAndFoodPastItAddsNothing()
+    {
+        var w = In((Foods.Stew, 1));
+        (HeroOf(w).Satiety, HeroOf(w).Surplus) = (Diet.Capacity, Diet.SurplusMost - 100);
+        Eat(w, Foods.Stew);
+        Assert.Empty(w.Refusals);
+        Assert.Equal(0, Carried(w, Foods.Stew));
+        // Capped on the tick the eating ran, then a tick counted down.
+        Assert.Equal(Diet.SurplusMost - 1, HeroOf(w).Surplus);
     }
 
     [Fact]
@@ -293,7 +305,7 @@ public class SatietyTests
                 foreach (var hero in w.M.Crew.Heroes)
                 {
                     Assert.InRange(hero.Satiety, 0, Diet.Capacity);
-                    Assert.True(hero.Surplus >= 0);
+                    Assert.InRange(hero.Surplus, 0, Diet.SurplusMost);
                     Assert.Equal(hero.Out == 0 && hero.Satiety == 0, w.M.Crew.Hungry(hero.Id));
                 }
             }

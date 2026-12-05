@@ -18,6 +18,9 @@ public static class Diet
     /// <summary>Ticks of slowed drain each kcal eaten past a full bar adds.</summary>
     public const int SurplusTicks = 10;
 
+    /// <summary>The most ticks of slowed drain a surplus holds: 10 minutes; food past it adds nothing.</summary>
+    public const int SurplusMost = 12_000;
+
     /// <summary>Thousandths of a unit a breath costs: at rest, and running (<c>Crew.Exerted</c> units).</summary>
     public const int Rest = 1000, Sprint = Crew.Exerted * 1000;
 

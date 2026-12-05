@@ -51,7 +51,7 @@ public sealed record Refill : Command;
 
 /// <summary>
 /// The sender's hero eats one <c>Item</c> it carries (satiety): its kcal fill the bar up to <c>Diet.Capacity</c>, the excess slowing
-/// the drain for <c>Diet.SurplusTicks</c> ticks a kcal. A full bar never refuses food.
+/// the drain for <c>Diet.SurplusTicks</c> ticks a kcal, up to <c>Diet.SurplusMost</c>. A full bar never refuses food.
 /// </summary>
 public sealed record Eat(string Item) : Command;
 
@@ -261,7 +261,7 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
             int kcal = Foods.Of(c.Item)!.Kcal, room = Diet.Capacity - hero.Satiety;
             // What a full bar cannot hold slows the drain instead: nothing eaten is wasted outright.
             hero.Satiety += Math.Min(kcal, room);
-            hero.Surplus += Math.Max(0, kcal - room) * Diet.SurplusTicks;
+            hero.Surplus = Math.Min(Diet.SurplusMost, hero.Surplus + Math.Max(0, kcal - room) * Diet.SurplusTicks);
             // A fruit eaten raw draws the rolls its crushing would: its seed back now and then (fruit-not-biomass).
             if (Content.Items.Get(c.Item).Byproducts is { } kept && Loots.Roll(kept, Random) is { Count: > 0 } back)
                 _itemsOps.GiveOrDrop(c.From, back, hero.Cell);

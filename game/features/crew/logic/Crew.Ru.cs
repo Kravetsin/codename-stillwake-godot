@@ -26,6 +26,7 @@ public static partial class Ru
         ["crew.kcalOf"] = "{n} / {of} ккал",
         ["crew.hungry"] = "Голод",
         ["crew.hungryWhy"] = "Поешь что-нибудь",
+        ["crew.slowed"] = "Расход −{n}%, ещё {t}",
         ["crew.hungerSprint"] = "Расход воздуха на бегу +{n}%",
         ["crew.hungerWork"] = "Скорость работы −{n}%",
         ["crew.withstands"] = "Выдерживает до {n}°",
