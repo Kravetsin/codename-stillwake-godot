@@ -75,13 +75,13 @@ A living document: what is decided about the game and what is still open. Techni
   add degrees of cold and heat to the bare body's, −110° and +50° for the basic pair ([body-temperature](decisions/2026-11-18-body-temperature.md), [gear-roles](decisions/2026-11-21-gear-roles.md)); the basic ones free at the pod, more to come ([suits-are-worn](decisions/2026-10-27-suits-are-worn.md)). The heavy
   helmet adds 80 to the basic 25 (totals 100 and 45, [air-segments](decisions/2026-11-15-air-segments.md)), sold on the black market by the jetpack's time ([heavy-helmet](decisions/2026-11-03-the-heavy-helmet.md)); between
   them the heated helmet's +50, made at the workbench round the basic one, good to −150° and so the ice belt's; the heat helmet and heat suit, of mica and alloy, stand +80° ([gear-roles](decisions/2026-11-21-gear-roles.md)).
-  A canister breathed gives 20, then not another for 25 s; more air a canister is food's, not gear's
-  ([food-and-the-body](decisions/2026-11-12-food-and-the-body.md)). A hero has three meal slots: each food lasts
-  minutes and changes the body's rates (calm: a breath costs less; deep: a canister gives more); with all three
-  empty a hero is hungry, as the pod prints it: running costs more air and work goes slower, shown by a sign. Rations are found in supply
+  A canister breathed gives 20, then not another for 25 s. A hero has one satiety bar of 2500 kcal, draining 50 a minute;
+  each food adds its kcal, and what a full bar cannot hold slows the drain by a quarter for up to ten minutes
+  ([satiety-bar](decisions/2026-12-05-satiety-bar.md)). Food changes nothing else: what it once gave the body is to come back
+  as biohack chips. At 0 a hero is hungry, as the pod prints it: running costs more air and work goes slower, shown by a sign. Rations are found in supply
   pods, rations and canned meat in drifting fridges and in derelicts' vending machines; a seed may be eaten as a snack.
   The farm grows fruit and glowberries; the galley, a range needing no power, cooks them with rations, meat, fat and
-  water into five dishes, each stronger than what went in. Food of every kind sells at the terminal.
+  water into five dishes, each filling more than what went in. Food of every kind sells at the terminal.
   The regen suit, a body sold there with the belt's third slot, turns belt charge into air while its mode is on (V): a
   unit a breath at most, so it holds the air at rest and only slows its fall in flight ([regen-suit](decisions/2026-11-03-the-regen-suit.md)).
 - **Parts are made by machines only,** as in Subnautica and RimWorld: wire of scrap; plates, gears and
@@ -143,7 +143,7 @@ A living document: what is decided about the game and what is still open. Techni
   A suit withstands down to its limit and up to its high, the cape adds 5°. Past either the hero's own body cools from 37° or
   heats, slowing it on foot and at its tools, and at 28° or 42° it dies after a last breath: how far a hero goes from the
   ship is its suit's to decide, not its air's ([body-temperature](decisions/2026-11-18-body-temperature.md)). The HUD shows
-  the body to a tenth on a dial beside the charge's and the meals' ([hud-dials](decisions/2026-11-18-hud-dials.md)).
+  the body to a tenth on a dial beside the charge's and the satiety's ([hud-dials](decisions/2026-11-18-hud-dials.md)).
 - **Night on a planet:** a day of twenty minutes, the last six of them night. At night the open sky is 20° colder: a bare hero with no
   back wall behind feels it; caves, tunnels and back walls shelter. Dusk dims the light a minute before, and the dark is lit
   by the hero's lamp drone ([inventor-toys](decisions/2026-11-30-inventor-toys.md), [night-chills](decisions/2026-11-07-night-chills.md)); the sun crosses the sky by the hour

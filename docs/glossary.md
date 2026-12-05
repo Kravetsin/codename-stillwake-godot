@@ -89,7 +89,7 @@ Game words → code. One line a term: Russian / English → identifiers → modu
 - ценность, наценка / worth, markup → `Content.Market.WorthOf`, `Markup`; цена блока → `Research.Prices` → Research
 - улучшения, слоты инвентаря, пояса / upgrades → `Content.Upgrades`, `Items.SlotOpen` → Items, Research
 - откат баллона / canister cooldown → `Crew.CanisterCooldown`, `Hero.CanisterIn`, `crew.canisterCooling` → Crew
-- еда, блюдо, голод / food, meal, hunger → `Content.Foods`, `Content.Diet`, `Hero.Meals`, `Eat`, `Hungry`; паёк `ration`, тушёнка `cannedMeat`, фрукт `fruit`, светоягода `glowberry` (crops, crushed or eaten for their seed back), семечко `seed` (a snack); блюда (dishes, the galley's): каша `porridge`, рагу `hash`, бульон `broth`, жаркое `roast`, похлёбка `stew` → Crew
+- еда, блюдо, голод / food, meal, hunger → `Content.Foods`, `Content.Diet`, `Hero.Satiety`, `Hero.Surplus`, `Eat`, `Hungry`; сытость / satiety, kcal; паёк `ration`, тушёнка `cannedMeat`, фрукт `fruit`, светоягода `glowberry` (crops, crushed or eaten for their seed back), семечко `seed` (a snack); блюда (dishes, the galley's): каша `porridge`, рагу `hash`, бульон `broth`, жаркое `roast`, похлёбка `stew` → Crew
 - холодильник, торговый автомат / fridge, vending machine → debris `fridge` (`Content.Loot`), salvage `salvageVending` (`Vessels.Salvage`) → Debris
 - спокойствие, глубокий вдох, работа / calm, deep, work (a food's rates) → `Content.Rates`, `RatesOf` → Crew
 - торговая станция / trade station → gone (terminal-market): selling is the terminal's
@@ -218,6 +218,6 @@ Game words → code. One line a term: Russian / English → identifiers → modu
 - хост / host, co-op → net/Net `Host`, `Client`, `Session`; game/menu `Together`; `game/Main.Sessions.cs` → net
 - справочник / Handbook → f/handbook `HandbookPanel`, `game/Content/logic/Handbook.cs` → UI
 - подсказка / tooltip → `game/shared/logic/Tip.cs`, `PointerTip` → UI
-- показатели, циферблаты, полоса воздуха / vitals, dials, air bar → `Vitals`, `RingLight`, `DialNumber`, `AirRow`, `AirMotion` (game/shared), `EnergyBar` (f/energy), `SuitGauge`, `MealSlots` (f/crew) (hud-dials) → UI
+- показатели, циферблаты, полоса воздуха / vitals, dials, air bar → `Vitals`, `RingLight`, `DialNumber`, `AirRow`, `AirMotion` (game/shared), `EnergyBar` (f/energy), `SuitGauge`, `SatietyDial` (f/crew) (hud-dials) → UI
 - термометр, «Ртуть» / thermometer **≠** the temperature dial → `Thermometer`, `Thermometers` (f/crew), the body to a tenth → UI
 - дев-аргумент, демо / dev argument, demo → `-- --<name>`: one `DevMode` each in `game/dev/logic/DevModes.cs`, wired in `game/dev/Main.Dev.cs` → Dev tools
