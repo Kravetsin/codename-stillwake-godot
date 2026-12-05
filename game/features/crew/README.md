@@ -99,11 +99,8 @@ Client-authoritative (0002).
 | `logic/CanistersSeen.cs` | tanks |
 | `AirSwirl.cs` | |
 | `SuitGauge.cs` | air |
-| `MealSlots.cs` | |
-| `logic/Retching.cs` | |
-| `logic/RetchSpray.cs` | bile |
-| `InkLayer.cs` | |
-| `logic/MealTips.cs` | cards |
+| `SatietyDial.cs` | |
+| `logic/SatietyTips.cs` | tips |
 | `Thermometer.cs` | degrees |
 | `logic/Thermometers.cs` | |
 | `logic/CrustFill.cs` | |

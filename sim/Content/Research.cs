@@ -30,10 +30,9 @@ public static class Research
     public const int ConfiscatedPrice = 1500;
 
     /// <summary>
-    /// What the mafia sells as items, delivered, never as blueprints, and so never bought for good (2026-11-08-mafia-deliveries); the
-    /// stimulant too (food-tuning).
+    /// What the mafia sells as items, delivered, never as blueprints, and so never bought for good (2026-11-08-mafia-deliveries).
     /// </summary>
-    public static readonly IReadOnlyList<string> GearSold = ["powerDriver", "heavyHelmet", "plasmaCutter", "regenSuit", Foods.Stim];
+    public static readonly IReadOnlyList<string> GearSold = ["powerDriver", "heavyHelmet", "plasmaCutter", "regenSuit"];
 
     /// <summary>An upgrade: its price its own, and <paramref name="pay"/> beside it.</summary>
     private static TechNode Up(string id, params (string Item, int Count)[] pay) => new(id, 1, pay);
@@ -50,7 +49,6 @@ public static class Research
         Up("bag2"),
         Up("bag3", ("iron", 5)),
         Up("bag4", ("iron", 5)),
-        new(Foods.Stim, 2, []),
         Up("bag5", ("plate", 5)),
         Up("bag6", ("plate", 5)),
         Up("belt1", ("plate", 5)),

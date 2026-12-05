@@ -43,8 +43,8 @@ public class FruitTests
     [Fact]
     public void FruitAndGlowberriesAreRawFoodsOfTheirRowSoldAsTheirBiomassAndTheOnlyFoodsGivingAnythingBack()
     {
-        Assert.Equal(new Food(Foods.Fruit, 12_000, new(Calm: 50, Work: 100)), Foods.Of(Foods.Fruit));
-        Assert.Equal(new Food(Foods.Glowberry, 12_000, new(Calm: 120)), Foods.Of(Foods.Glowberry));
+        Assert.Equal(new Food(Foods.Fruit, 150), Foods.Of(Foods.Fruit));
+        Assert.Equal(new Food(Foods.Glowberry, 100), Foods.Of(Foods.Glowberry));
         Assert.Equal(20, Market.PriceOf(Foods.Fruit));
         Assert.Equal(20, Market.PriceOf(Foods.Glowberry));
         Assert.Equal([Foods.Fruit, Foods.Glowberry], Foods.All.Where(f => Content.Items.TryGet(f.Id, out var i) && i!.Byproducts != null).Select(f => f.Id));
@@ -102,7 +102,6 @@ public class FruitTests
         var w = Eating(1, (Foods.Fruit, 100), (Foods.Glowberry, 100));
         for (int i = 0; i < 100; i++)
         {
-            w.M.Crew.HeroOf(0)!.Eaten.Clear();
             w.Do(new Eat(Foods.Fruit)).Do(new Eat(Foods.Glowberry)).Run();
         }
         Assert.Empty(w.Refusals);
@@ -120,7 +119,6 @@ public class FruitTests
         {
             foreach (var w in (Scenario[])[a, b])
             {
-                w.M.Crew.HeroOf(0)!.Eaten.Clear();
                 for (int k = 0; k < 10 && w == a; k++) Assert.Null(a.M.Crew.EatProblem(0, Foods.Fruit));
                 w.Do(new Eat(Foods.Fruit)).Run();
             }
@@ -139,7 +137,6 @@ public class FruitTests
         Stacks.SetInventory(state, 0, [.. Stacks.InventoryOf(state, 0).Select((s, i) => s ?? (i < Content.Inventory.Slots ? scrap : null))]);
         for (int i = 0; i < 40; i++)
         {
-            w.M.Crew.HeroOf(0)!.Eaten.Clear();
             w.Do(new Eat(Foods.Fruit)).Run();
         }
         Assert.Empty(w.Refusals);

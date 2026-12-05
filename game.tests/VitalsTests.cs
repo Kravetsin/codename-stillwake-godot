@@ -7,7 +7,7 @@ using Spec = Stillwake.Content;
 namespace Stillwake.Game.Tests;
 
 /// <summary>
-/// The vitals block at the screen's bottom-left (hud-vitals, the pick «dials» A1 at 40): six dials over a long air bar, its place,
+/// The vitals block at the screen's bottom-left (hud-vitals, the pick «dials» A1 at 40): three dials over a long air bar, its place,
 /// the air fitted short of the edge's keys, the charge dial's arcs.
 /// </summary>
 public class VitalsTests
@@ -22,9 +22,9 @@ public class VitalsTests
     private static float KeysLeft(SlotScale scale) => EdgeRow.RimLeft(Wide, Keys, EdgeRow.Grown(Slots.SizeOf(scale)));
 
     [Fact]
-    public void SixEqualCirclesStandAGapApartWithTheOxygenCircleUnderTheFirst()
+    public void ThreeEqualCirclesStandAGapApartWithTheOxygenCircleUnderTheFirst()
     {
-        Assert.Equal(6, Vitals.Dials);
+        Assert.Equal(3, Vitals.Dials);
         for (int i = 1; i < Vitals.Dials; i++)
             Assert.Equal(Vitals.CircleGap, Vitals.Column(i) - Vitals.Dial / 2 - (Vitals.Column(i - 1) + Vitals.Dial / 2), 4);
         Assert.Equal((40f, 17.5f, 26f, 16f), (Vitals.Dial, Vitals.RingRadius, Vitals.Icon, Vitals.CircleGap));
@@ -32,21 +32,17 @@ public class VitalsTests
         Assert.Equal(Vitals.SignX, Vitals.Column(Vitals.ChargeDial));
         Assert.Equal(Vitals.CircleGap, Vitals.AirY - Vitals.Dial / 2 - (Vitals.RowY + Vitals.Dial / 2), 4);
         Assert.Equal(Vitals.AirY + Vitals.Dial / 2, Vitals.Foot);
-        Assert.Equal(320, Vitals.RowRight);
+        Assert.Equal(152, Vitals.RowRight);
         // The numbers in the gap between the rows; the air's pieces start right of the oxygen circle.
         Assert.Equal((Vitals.RowY + Vitals.Dial / 2 + Vitals.AirY - Vitals.Dial / 2) / 2, Vitals.NumberY, 4);
         Assert.True(Vitals.RowLeft > Vitals.Dial);
     }
 
     [Fact]
-    public void TheRowIsChargeTemperatureTheMealsEatenThenPurgeOrHunger()
+    public void TheRowIsChargeTemperatureThenSatiety()
     {
-        Assert.Equal((0, 1, 2), (Vitals.ChargeDial, Vitals.TemperatureDial, Vitals.FirstMealDial));
-        // No meal: charge, temperature, hunger. Three: charge, temperature, three meals, purge.
-        Assert.Equal([3, 4, 5, 6], Enumerable.Range(0, 4).Select(Vitals.DialsShown));
-        Assert.Equal([2, 3, 4, 5], Enumerable.Range(0, 4).Select(Vitals.LastDial));
-        Assert.Equal(Vitals.Dials, Vitals.DialsShown(3));
-        Assert.Equal(Vitals.RowRight, Vitals.Column(Vitals.LastDial(3)) + Vitals.Dial / 2);
+        Assert.Equal((0, 1, 2), (Vitals.ChargeDial, Vitals.TemperatureDial, Vitals.SatietyDial));
+        Assert.Equal(Vitals.RowRight, Vitals.Column(Vitals.SatietyDial) + Vitals.Dial / 2);
     }
 
     [Theory]

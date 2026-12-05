@@ -48,7 +48,7 @@ public static class ItemCards
             var card = new ItemCard(item, name, kind, null, key, price);
             if (Table.ContainsKey($"item.{item}.about")) card = card with { About = T($"item.{item}.about") };
             if (Spec.Modules.TryGet(item, out var module)) card = card with { Tech = TechOf(module) };
-            if (Spec.Foods.Of(item) is { } food) return card with { Food = true, Rows = FoodRows(food, null) };
+            if (Spec.Foods.Of(item) is { } food) return card with { Food = true, Rows = FoodRows(food) };
             if (Litres.In(item) != null) return card with { Liquid = true, Rows = LiquidRows(item, 1) };
             if (Spec.Toys.Is(item)) return card with { Gadget = true };
             return Spec.Items.Get(item).Equip == null ? card : Worn(card);
@@ -201,42 +201,8 @@ public static class ItemCards
         return string.Join(" · ", words);
     }
 
-    /// <summary>
-    /// A meal's rows, under its effect (2026-11-14-food-and-gear-cards): its calm and work rates as whole percent, rounded down
-    /// (50 thousandths is 5%), its deep and lungs as O₂ units (food-tuning), then how long it lasts; a food with no rates a dimmed row saying it only stills hunger. With
-    /// <paramref name="left"/>, the HUD's meal: the ticks it has left in place of how long, out of how long. Only what it gives,
-    /// never what that comes to in air or time.
-    /// </summary>
-    public static List<CardTile> FoodRows(Spec.Food food, int? left)
-    {
-        var rates = food.Rates;
-        var rows = new List<CardTile>();
-        if (rates.Calm > 0) rows.Add(Effect(CardSign.Calm, T("card.less", ("n", rates.Calm / 10)), "card.calm"));
-        if (rates.Work > 0) rows.Add(Effect(CardSign.Work, T("card.more", ("n", rates.Work / 10)), "card.work"));
-        if (rates.Deep > 0) rows.Add(Effect(CardSign.Deep, T("card.plusOxygen", ("n", rates.Deep)), "card.deep"));
-        if (rates.Lungs > 0) rows.Add(Effect(CardSign.Tank, T("card.plusOxygen", ("n", rates.Lungs)), "card.lungs"));
-        if (rows.Count == 0) rows.Add(Effect(CardSign.Calm, T("card.onlyFeeds"), "card.effect") with { Off = true });
-        rows.Add(left is int ticks
-            ? Effect(CardSign.Pace, Clock(ticks), "card.left") with { Note = T("card.outOf", ("t", Clock(food.Lasts))) }
-            : Effect(CardSign.Pace, Clock(food.Lasts), "card.lasts"));
-        return rows;
-    }
-
-    private static CardTile Effect(CardSign sign, string value, string label) => Row(sign, CardGroup.Effect, value, label);
-
-    /// <summary>
-    /// The HUD's meal of <paramref name="food"/> with <paramref name="left"/> ticks to go: its food card, the time left in place of
-    /// how long it lasts, no key and no price, under the name and kind given.
-    /// </summary>
-    public static ItemCard Meal(string food, int left, string name, string kind) =>
-        new(food, name, kind, null, null, null) { Food = true, Rows = FoodRows(Spec.Foods.Of(food)!, left) };
-
-    /// <summary>Ticks as minutes and seconds, "15:00", a part second counted whole: a meal's last tick still shows 0:01.</summary>
-    public static string Clock(int ticks)
-    {
-        int seconds = (ticks + World.TicksPerSecond - 1) / World.TicksPerSecond;
-        return $"{seconds / 60}:{seconds % 60:00}";
-    }
+    /// <summary>A food's one row, under its effect (satiety): the kcal it adds, "+500 kcal", and nothing else.</summary>
+    public static List<CardTile> FoodRows(Spec.Food food) => [Row(CardSign.None, CardGroup.Effect, T("card.kcal", ("n", food.Kcal)), "card.effect")];
 
     /// <summary>The steps a second the hero controller takes, which the jetpack's speeds are counted in (<see cref="Spec.Hero"/>).</summary>
     private const int HeroSteps = 60;

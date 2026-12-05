@@ -25,7 +25,7 @@ public class MarketGoodsTests
     [Fact]
     public void EachKindOfUpgradeIsOneGoodItsLotsInOrderThenTheRestInTheListsOrder()
     {
-        Assert.Equal(["bag", "belt", "stim", "powerDriver", "heavyHelmet", "confiscated", "solarPanel", "salvageDrone", "plasmaCutter", "regenSuit"], Goods.Select(g => g.Id));
+        Assert.Equal(["bag", "belt", "powerDriver", "heavyHelmet", "confiscated", "solarPanel", "salvageDrone", "plasmaCutter", "regenSuit"], Goods.Select(g => g.Id));
         Assert.Equal(Enumerable.Range(1, 11).Select(i => "bag" + i), Good("bag").Steps.Select(s => s.Id));
         Assert.Equal(MarketShelf.Upgrades, Good("belt").Shelf);
         Assert.Equal(MarketShelf.Blueprints, Good("solarPanel").Shelf);

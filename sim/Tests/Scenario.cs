@@ -139,12 +139,13 @@ public sealed class Scenario
     }
 
     /// <summary>
-    /// Peer <paramref name="peer"/>'s hero, printed hungry, given a meal of no rates for an hour: a test of running or working
-    /// at the fed pace, with nothing food adds.
+    /// Peer <paramref name="peer"/>'s hero, printed hungry, its satiety filled, an hour of surplus behind it: a test of running or working
+    /// at the fed pace.
     /// </summary>
     public Scenario Fed(int peer = 0, int surface = 0)
     {
-        On(surface).Crew.HeroOf(peer)!.Eaten.Add(new Meal { Food = Content.Foods.Seed, Left = 3600 * World.TicksPerSecond });
+        var hero = On(surface).Crew.HeroOf(peer)!;
+        (hero.Satiety, hero.Surplus) = (Content.Diet.Capacity, 3600 * World.TicksPerSecond);
         return this;
     }
 

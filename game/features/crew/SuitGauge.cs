@@ -7,7 +7,6 @@ using Stillwake.Game.Shared;
 using Stillwake.Sim.Crew;
 using static Stillwake.Game.I18n.En;
 using CrewSpec = Stillwake.Content.Crew;
-using Foods = Stillwake.Content.Foods;
 using Look = Stillwake.Game.WristLook;
 using S = Stillwake.Game.Sound;
 
@@ -134,12 +133,12 @@ public partial class SuitGauge : CanvasLayer
         _gauge.LastDim = (float)fog.LastDim;
     }
 
-    /// <summary>The <paramref name="part"/>-th part's tip: what holds it, the lungs, the helmet worn or the stimulant, and its units.</summary>
+    /// <summary>The <paramref name="part"/>-th part's tip: what holds it, the lungs or the helmet worn, and its units.</summary>
     private Tip? TipOf(int part)
     {
         if (part >= _shown.Count) return null;
         var (key, size) = (_shown[part].Key, _shown[part].Size);
-        string name = key == AirPart.Lungs ? T("hud.lungs") : key == AirPart.Food ? T($"item.{Foods.Stim}") : T($"item.{key}");
+        string name = key == AirPart.Lungs ? T("hud.lungs") : T($"item.{key}");
         return new Tip(T("hud.holds", ("name", name), ("n", size)), []);
     }
 

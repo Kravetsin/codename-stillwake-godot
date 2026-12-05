@@ -145,7 +145,7 @@ public class DeliveriesTests
     public void ACrateIsNoParcelAndRefusesAGrabAsAnyWreck()
     {
         var w = World();
-        var piece = Near(w, Buy(w, Content.Foods.Stim).M.Debris.Pieces.Single(p => p.Delivery != 0));
+        var piece = Near(w, Buy(w, "powerDriver").M.Debris.Pieces.Single(p => p.Delivery != 0));
         w.Do(new Enter(Out)).Run().Do(new Grab(piece.Id)).Run();
         Assert.Equal(["debris.tooBig"], w.Refusals.Select(r => r.Reason));
     }
@@ -167,13 +167,13 @@ public class DeliveriesTests
     public void ACrateOfGearBrokenDropsItUnderItAsAWrecksLoot()
     {
         var w = World();
-        Buy(w, Content.Foods.Stim).Do(new Enter(Out)).Do(new Enter(Out) { From = 2 }).Run();
+        Buy(w, "powerDriver").Do(new Enter(Out)).Do(new Enter(Out) { From = 2 }).Run();
         Break(w, Sent(w).Single(), peer: 2);
         Assert.Empty(w.Refusals);
-        Assert.Equal([(Content.Foods.Stim, 1)], w.M.Items.Floor.Select(s => (s.Item, s.Count)));
-        Assert.DoesNotContain(w.M.Items.Inventory(2), s => s?.Item == Content.Foods.Stim);
-        Assert.DoesNotContain(w.M.Items.Gains, g => g.Item == Content.Foods.Stim);
-        Assert.False(w.M.Research.Knows(0, Content.Foods.Stim));
+        Assert.Equal([("powerDriver", 1)], w.M.Items.Floor.Select(s => (s.Item, s.Count)));
+        Assert.DoesNotContain(w.M.Items.Inventory(2), s => s?.Item == "powerDriver");
+        Assert.DoesNotContain(w.M.Items.Gains, g => g.Item == "powerDriver");
+        Assert.False(w.M.Research.Knows(0, "powerDriver"));
         Assert.Empty(w.M.Knowledge.Deliveries);
     }
 
@@ -238,7 +238,7 @@ public class DeliveriesTests
     /// <summary>One step of the invariant: a buy, a grab or a break of the first delivery out, or ticks run.</summary>
     public sealed record Step(int Kind, int Good, int Ticks);
 
-    private static readonly string[] Goods = ["bag1", "bag2", "bag3", Content.Foods.Stim, Tree.Confiscated, "solarPanel"];
+    private static readonly string[] Goods = ["bag1", "bag2", "bag3", "powerDriver", Tree.Confiscated, "solarPanel"];
 
     /// <summary>
     /// Over any buys, catches, breaks and ticks: a delivery is queued once until its piece is caught, broken or gone; no

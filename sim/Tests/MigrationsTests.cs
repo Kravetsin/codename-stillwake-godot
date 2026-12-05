@@ -381,25 +381,65 @@ public class MigrationsTests
     }
 
     [Fact]
-    public void DropsThePodPasteOfAFormatSixtyFourSaveItsOtherMealsKept()
+    public void DropsThePodPasteOfAFormatSixtyFourSaveItsOtherMealsKeptUntilSeventySeven()
     {
         // A format-64 hero printed with pod paste and a ration since: after the upgrade the ration alone, and one with paste alone hungry.
         var w = new Scenario("S.......").GiveItems(0, (Content.Foods.Ration, 1)).Do(new Crew.Enter(1)).Do(new Crew.Enter(1) { From = 1 }).Do(new Crew.Eat(Content.Foods.Ration)).Run();
         var save = JsonNode.Parse(w.World.Save())!.AsObject();
         save["format"] = 64;
         var heroes = save["slices"]!["crew"]!["heroes"]!.AsArray();
+        heroes[0]!.AsObject().Remove("satiety");
         heroes[0]!["meals"] = JsonNode.Parse("""[{"food":"podPaste","left":900},{"food":"ration","left":800}]""");
         heroes[1]!["meals"] = JsonNode.Parse("""[{"food":"podPaste","left":900}]""");
         // A vessel not yet boarded: a closed surface, no slices of its own.
         const string Closed = """[{"id":1,"kind":"vessel.shuttle","seed":7,"closed":true}]""";
         save["surfaces"] = JsonNode.Parse(Closed);
 
+        var stepped = Migrations.Steps[64 - Migrations.Oldest]((JsonObject)save.DeepClone());
+        var after = stepped["slices"]!["crew"]!["heroes"]!.AsArray();
+        Assert.Equal("""[{"food":"ration","left":800}]""", after[0]!["meals"]!.ToJsonString());
+        Assert.False(after[1]!.AsObject().ContainsKey("meals"));
+        // Format 77 drops every meal left (satiety): both heroes load hungry.
         var upgraded = JsonNode.Parse(Migrations.Upgrade(save.ToJsonString()))!.AsObject();
         Assert.Equal(Closed, upgraded["surfaces"]!.ToJsonString());
         upgraded.Remove("surfaces");
         w.Reload(upgraded.ToJsonString());
-        Assert.Equal([(Content.Foods.Ration, 800)], w.M.Crew.HeroOf(0)!.Meals.Select(m => (m.Food, m.Left)));
-        Assert.True(w.M.Crew.Hungry(1));
+        Assert.True(w.M.Crew.Hungry(0) && w.M.Crew.Hungry(1));
+    }
+
+    [Fact]
+    public void DropsTheMealsPurgesTheFoodPartOfTheAirAndEveryStimOfAFormatSeventySixSave()
+    {
+        // A format-76 hero with two meals, a purge counted, a stimmed air's shape and stims in its bag, on the floor and in a crate:
+        // after the upgrade it loads hungry, its air the lungs and its helmet, no stim anywhere.
+        string[] rows = ["####################", "#..................#", "#S.KK..............#", "####################"];
+        var w = new Scenario(Layout.Parse(rows, null), doubled: true);
+        w.GiveItems(0, (Content.Foods.Ration, 1)).Do(new Crew.Enter(w.M.Crew.Spawn)).Run();
+        int crate = w.M.Grid.MachinesOf("crate").Single().Id;
+        w.FillCrate(crate, ("wire", 5));
+        int tank = Content.Items.Get(Content.Helmet.Basic).Tank;
+        var save = JsonNode.Parse(w.World.Save())!.AsObject();
+        save["format"] = 76;
+        var slices = save["slices"]!;
+        var hero = slices["crew"]!["heroes"]![0]!.AsObject();
+        hero["meals"] = JsonNode.Parse("""[{"food":"stim","left":900},{"food":"ration","left":800}]""");
+        hero["purges"] = 2;
+        hero["shape"] = JsonNode.Parse($$"""[{"key":"lungs","size":{{Content.Crew.Lungs}}},{"key":"{{Content.Helmet.Basic}}","size":{{tank}}},{"key":"food","size":20}]""");
+        var bag = slices["items"]!["inventories"]![0]!["slots"]!.AsArray();
+        int free = bag.Select((s, i) => (s, i)).First(p => p.s == null).i;
+        bag[free] = new JsonObject { ["item"] = "stim", ["count"] = 3 };
+        var held = slices["items"]!["crates"]!.AsArray().Single(c => c!["id"]!.GetValue<int>() == crate)!["slots"]!.AsArray();
+        held[held.Select((s, i) => (s, i)).First(p => p.s == null).i] = new JsonObject { ["item"] = "stim", ["count"] = 2 };
+
+        string upgraded = Migrations.Upgrade(save.ToJsonString());
+        foreach (var gone in new[] { "stim", "\"meals\"", "purges", "\"food\"" }) Assert.DoesNotContain(gone, upgraded);
+        w.Reload(upgraded);
+        Assert.Null(w.M.Items.Inventory(0)[free]);
+        Assert.Equal(5, w.M.Items.Crate(crate).Sum(s => s?.Item == "wire" ? s.Count : 0));
+        Assert.Equal((0, 0), (w.M.Crew.HeroOf(0)!.Satiety, w.M.Crew.HeroOf(0)!.Surplus));
+        Assert.True(w.M.Crew.Hungry(0));
+        w.Run(100);
+        Assert.Equal([(Crew.AirPart.Lungs, Content.Crew.Lungs), (Content.Helmet.Basic, tank)], w.M.Crew.PartsOf(0).Select(p => (p.Key, p.Size)));
     }
 
     [Fact]

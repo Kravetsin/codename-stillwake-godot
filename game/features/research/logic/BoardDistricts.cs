@@ -35,7 +35,7 @@ public static class BoardDistricts
         ]),
         new("farm", 1,
         [
-            "biomass", "biofuel", "soil", "roast", "fat", "porridge", "hash", "stew", "ration", "glowberry", "broth", "seed", "spore", "stim",
+            "biomass", "biofuel", "soil", "roast", "fat", "porridge", "hash", "stew", "ration", "glowberry", "broth", "seed", "spore",
             "cannedMeat", "fruit",
         ]),
         new("walls", 1,

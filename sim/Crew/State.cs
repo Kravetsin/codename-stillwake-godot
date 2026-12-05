@@ -43,8 +43,6 @@ public sealed class Hero
 
     /// <summary>How many hurts it has taken, each a blow, a shock, poison or a burn (2026-11-08-hurts-are-shown): the client shows each new one.</summary>
     [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Hurts { get; internal set; }
-    /// <summary>How many times it has purged its meals (food-tuning): the client shows each new one.</summary>
-    [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Purges { get; internal set; }
     /// <summary>What hurt it last; <see cref="Harm.None"/> before anything has.</summary>
     [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public Harm Hurt { get; internal set; }
     /// <summary>Its hidden wanted meter, the worth of what it broke and killed, 0 to <see cref="Need"/>: full, a catcher is sent (catcher-loot).</summary>
@@ -65,13 +63,10 @@ public sealed class Hero
     [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Owed { get; internal set; }
     /// <summary>Thousandths of a tick its <c>Work</c> commands have earned short of a whole one, 0 to 999, kept for the next (food-and-the-body).</summary>
     [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Worked { get; internal set; }
-    /// <summary>What it has eaten, up to <c>Diet.Meals</c>, each with its ticks left; none, it is hungry (food-and-the-body).</summary>
-    [JsonIgnore] internal List<Meal> Eaten { get; set; } = [];
-    /// <summary>Its meals as saved: left out with none, as a field at its default is.</summary>
-    [JsonInclude, JsonPropertyName("meals"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    internal List<Meal>? Saved { get => Eaten.Count > 0 ? Eaten : null; set => Eaten = value ?? []; }
-    /// <summary>Its meals, in the slots they were eaten into.</summary>
-    [JsonIgnore] public IReadOnlyList<Meal> Meals => Eaten;
+    /// <summary>Its satiety in kcal, 0 to <c>Diet.Capacity</c> (satiety): eating adds, it drains with the ticks; at 0 awake, it is hungry.</summary>
+    [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Satiety { get; internal set; }
+    /// <summary>Ticks left of slowed drain, what was eaten past a full bar (<c>Diet.SurplusTicks</c> a kcal); counted down each tick awake.</summary>
+    [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Surplus { get; internal set; }
     /// <summary>
     /// Its air's parts as last cut (air-segments): what a part gone since took with it is known by them. None yet, its parts
     /// now are taken as they were.
@@ -80,31 +75,20 @@ public sealed class Hero
 }
 
 /// <summary>
-/// A part of a hero's air (air-segments): its lungs, the helmet it wears, what food lends. Parts fill in their order, the first
+/// A part of a hero's air (air-segments): its lungs, the helmet it wears. Parts fill in their order, the first
 /// first, and are spent the last first; a part gone takes what it held.
 /// </summary>
 public sealed class AirPart
 {
     /// <summary>The lungs' part, always the first.</summary>
     public const string Lungs = "lungs";
-    /// <summary>What food lends, always the last: a stimulant's.</summary>
-    public const string Food = "food";
 
     public AirPart(string key, int size) => (Key, Size) = (key, size);
 
-    /// <summary><see cref="Lungs"/>, <see cref="Food"/> or the worn helmet's item.</summary>
+    /// <summary><see cref="Lungs"/> or the worn helmet's item.</summary>
     [JsonInclude] public string Key { get; internal set; }
     /// <summary>The units it holds when full.</summary>
     [JsonInclude] public int Size { get; internal set; }
-}
-
-/// <summary>A food a hero has eaten (food-and-the-body): its rates last while <see cref="Left"/> runs.</summary>
-public sealed class Meal
-{
-    /// <summary>The food, of <c>Foods.All</c>.</summary>
-    [JsonInclude] public string Food { get; internal set; } = "";
-    /// <summary>Ticks left, counted down each tick: ticks, never a tick of the clock, so it crosses surfaces.</summary>
-    [JsonInclude] public int Left { get; internal set; }
 }
 
 /// <summary>
