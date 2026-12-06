@@ -43,6 +43,9 @@ moved air and the like off the gear: suits give only resistance to temperature. 
   V key go: V opens the board.
 - **Drops:** the breaker of a wreck gets a chip by the toy's rule, by hit points; rock, soil, ice and contraband crates
   drop none, and a break by nobody draws no Rng, so their streams stay as they were.
+- **Merging (stage 2, user, 2026-12-06):** four stored chips give one new chip: each a quarter of the chance for its
+  branch, the tier their average, a half rounding down, then half the time one up. Living chips merge only with living
+  chips; organs never [Claude's: else a player could burn its own lungs]. The window shows no odds: the result is a surprise.
 - **Save format 78** adds the empty slice, drops `SuitOn` and the helmet's air part, and turns a heavy helmet and a regen
   suit into the basic ones (saves break at release anyway).
 
@@ -51,6 +54,6 @@ moved air and the like off the gear: suits give only resistance to temperature. 
 - Air, speed and hunger now grow by finds, not gear; gear is chosen for the cold and heat alone.
 - A player can kill their own hero by taking the lungs' core: the processor shows why, and the window opens during the
   last breath.
-- Seals cannot break and chips cannot merge yet: stages 2 and 3 of `docs/plans/board.md`.
-- Storage has no cap until merging ships. Boards are keyed by peer id, as heroes are.
+- Seals cannot break and keystones do not exist yet: stage 3 of `docs/plans/board.md`.
+- Storage has no cap; merging is the way to thin it. Boards are keyed by peer id, as heroes are.
 - The regen suit's and heavy helmet's pictures stay unused in `game/art` until cleaned.

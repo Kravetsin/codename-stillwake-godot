@@ -111,8 +111,8 @@ Rejected: Forgery and Hungry branch (unclear), Greed (repeats Keen eye), No stom
 **(u)** Four chips in, one random chip out:
 - Each chip is a 25% chance of its branch: four air chips stay air; three air and one charge are 75/25.
 - The base tier is the average of the four, a half rounding down (c). Then 50/50 the same tier or one up (u).
-- **(c)** The merge window shows what can come out before the player confirms ("III or IV, air 75%, charge 25%").
-- **(c)** Keystones never merge. Living chips merge only with living chips (open).
+- **(u)** The window shows no odds before the merge: what comes out is a surprise (2026-12-06).
+- **(c)** Keystones never merge. **(u)** Living chips merge only with living chips (2026-12-06).
 
 ## 6. Where chips drop
 

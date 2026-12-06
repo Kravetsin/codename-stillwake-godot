@@ -25,6 +25,9 @@ board holds and does is the sim's ([`sim/Chips`](../../../sim/Chips/README.md));
   the same on every load. A seated chip shows once the sim has it, a few ticks after the drag; a chip sent is kept off
   the tray for `SentFor` meanwhile.
 - **Pulling out:** a chip comes out only when pulled `YankDistance`; an overseer's shocks the hand and flings the pointer.
+- **The merge place**, at the tray's right end: four slots and a button. A stored chip dragged in waits there, off the
+  tray, until the button sends `Merge`; a slot takes only what `ChipBoard.FitsMerge` allows (no organ, living with
+  living), outlined red else. No odds or preview: the four only. The new chip's toast shows over the merge place.
 - **The toast:** a chip in storage the window has not seen since the world loaded; a subtree back from the board or a load
   raises none.
 - **Cost:** the still board renders into a SubViewport only on a change; moving parts go in one triangle array a frame.

@@ -21,6 +21,13 @@ public sealed record Plant(int Chip, int X, int Y) : Command;
 /// <summary>The sender takes living chip <c>Chip</c> off the board back to storage.</summary>
 public sealed record Uproot(int Chip) : Command;
 
+/// <summary>
+/// The sender merges four chips of its storage, <c>A</c> to <c>D</c>, into one new chip (chips.md §5): its branch that of one of
+/// the four, drawn alike; its tier their average, a half rounding down, then half the time one up. Living chips only with
+/// living chips, into a living family.
+/// </summary>
+public sealed record Merge(int A, int B, int C, int D) : Command;
+
 /// <summary>What the hero is doing, as Crew sees it: what a living chip's condition reads, and hunger, which puts them to sleep.</summary>
 public readonly record struct Situation(bool Running, bool Vacuum, bool Planet, bool LowAir, bool Hungry);
 
@@ -118,6 +125,24 @@ public sealed partial class ChipsModule : Module<ChipsState>, IChipsQueries, ICh
             (chip.X, chip.Y) = (c.X, c.Y);
             Changed(board);
         });
+        Handles<Merge>(MergeProblem, c =>
+        {
+            var board = Write(c.From);
+            var four = new List<Chip>();
+            foreach (int id in (int[])[c.A, c.B, c.C, c.D])
+            {
+                var chip = board.StorageList.Find(s => s.Id == id)!;
+                board.StorageList.Remove(chip);
+                four.Add(chip);
+            }
+            bool living = four[0].Kind.Living != Living.None;
+            // Each of the four a quarter of the chance for its branch; living chips have a pool of their own.
+            var branch = living ? four[0].Kind.Branch : four[(int)Random.Below(4)].Kind.Branch;
+            int tier = Math.Min(C.Tiers, (four.Sum(x => x.Tier) + 1) / 4 + (int)Random.Below(2));
+            var pool = C.MergePoolOf(branch, living);
+            Stored(board, Made(C.Of(pool[(int)Random.Below((ulong)pool.Count)]), tier));
+            Changed(board);
+        });
         Handles<Uproot>(c => BoardOf(c.From).Living.Any(l => l.Id == c.Chip) ? null : "chips.gone", c =>
         {
             var board = Write(c.From);
@@ -171,6 +196,23 @@ public sealed partial class ChipsModule : Module<ChipsState>, IChipsQueries, ICh
         var board = BoardOf(c.From);
         if (board.Living.Any(l => l.Id == c.Chip)) return null;
         return board.Storage.FirstOrDefault(s => s.Id == c.Chip) is { Kind.Living: not Living.None } ? null : "chips.gone";
+    }
+
+    private string? MergeProblem(Merge c)
+    {
+        var board = BoardOf(c.From);
+        int[] ids = [c.A, c.B, c.C, c.D];
+        if (ids.Distinct().Count() < ids.Length) return "chips.gone";
+        var four = new List<Chip>();
+        foreach (int id in ids)
+        {
+            if (board.Storage.FirstOrDefault(s => s.Id == id) is not { } chip) return "chips.gone";
+            four.Add(chip);
+        }
+        // An organ is the body's, never material; living chips merge only with living chips (user, 2026-12-06).
+        if (four.Any(x => x.Kind.Organ != Organ.None)) return "chips.cannotMerge";
+        bool living = four[0].Kind.Living != Living.None;
+        return four.All(x => (x.Kind.Living != Living.None) == living) ? null : "chips.cannotMerge";
     }
 
     // The board.
@@ -357,6 +399,14 @@ public sealed partial class ChipsModule : Module<ChipsState>, IChipsQueries, ICh
         int tier = 1;
         for (int i = 1 + hp / C.RollEveryHp; i > 0; i--) tier = Math.Max(tier, RollTier());
         var family = C.Of(pool[(int)Random.Below((ulong)pool.Count)]);
+        var board = Write(peer);
+        Stored(board, Made(family, tier));
+        Changed(board);
+    }
+
+    /// <summary>A new chip of <paramref name="family"/> at <paramref name="tier"/>, its numbers, tips and condition rolled, with the next id.</summary>
+    private Chip Made(ChipFamily family, int tier)
+    {
         var chip = new Chip { Id = State.NextChip++, Family = family.Id, Tier = tier };
         if (family.Living != Living.None) chip.When = (When)Random.Below(5);
         foreach (var roll in family.Rolls)
@@ -367,9 +417,7 @@ public sealed partial class ChipsModule : Module<ChipsState>, IChipsQueries, ICh
             chip.EffectsList.Add(new Effect(roll.Stat, Math.Sign(at) * amount));
         }
         chip.Tips = family.TipsLeast + (int)Random.Below((ulong)(family.TipsMost - family.TipsLeast + 1));
-        var board = Write(peer);
-        Stored(board, chip);
-        Changed(board);
+        return chip;
     }
 
     /// <summary>For tests: <paramref name="chip"/> into peer <paramref name="peer"/>'s storage with the next id, as a drop would put it.</summary>
