@@ -10,7 +10,7 @@ of chips fixes this. Today it exists only in the client, for one player, and is 
 
 ## Player experience
 1. The player breaks a hull section. A toast says a chip dropped; it is in the board's storage.
-2. The player presses V (user, 2026-12-06; it was the suit's mode, which leaves, see Stage 1). The processor «Под стеклом» fills the screen, with
+2. The player presses V (user, 2026-12-06; it was the regen suit's mode, which leaves, see Stage 1). The processor «Под стеклом» fills the screen, with
    the air, charge and satiety branches on three sides and the overseers (надзиратели) above.
 3. The player drags a Tank II from the tray onto the air side. Its trace draws itself from the nearest free place. The
    player raises air cores with +, the chip lights up: the air bar is longer and the run slower.
@@ -101,8 +101,8 @@ it needs a number and keeps no copy. Chips never refuses a command for the hero'
 core back.
 
 ## How effects reach the game
-- **Air:** the air total is a part of its own in `PartsOf` (`AirPart.Chips`, after the lungs and the helmet), so the
-  saved `Shape` keeps it across a helmet change; capacity never below a Content floor [mine]. Crew already trims air to
+- **Air:** the air total is a part of its own in `PartsOf` (`AirPart.Chips`, after the lungs; helmets hold no air any
+  more, Stage 1 step 4a); capacity never below a Content floor [mine]. Crew already trims air to
   capacity.
 - **Run:** a Crew query, `max(300, 1000 + 10 × Run)` permille, that the client's `HeroView` multiplies the body's speed
   by (the toy's floor, 30%).
@@ -178,14 +178,15 @@ the last breath too. Text in `logic/Chips.En.cs` and `.Ru.cs`.
 - Scenarios: each command and refusal; feed order with fewer cores than chips; removing a subtree; the grip, nearest
   and moved by a nearer chip; amplifier strongest-wins, the muffler; each condition, asleep while hungry; each dark
   organ; drop chance, none from rock, none and no Rng drawn for `Nobody`; a command from a planet, and one sent before a
-  landing; the air part kept across a helmet change; death keeps the board; `NextChip` across a save. Stage 2: merge's
+  landing; a helmet change leaves air alone; the regen chip gives a breath back for charge; death keeps the board; `NextChip` across a save. Stage 2: merge's
   tier rounding.
 - Invariants: fed chips per branch = min(cores, seated chips, the organ counted); a host is fed whenever its child is;
   cores add up to 16; each chip id once across storage, seated and living, and below `NextChip`; a merge takes four and
   gives one.
 
 ## Cost
-- New Chips; changed Crew, Items, Debris, Registry, Sim (the handler fallback). `SaveFormat` 77 → 78, an empty slice, `SuitOn` dropped.
+- New Chips; changed Crew, Items, Debris, Registry, Sim (the handler fallback). `SaveFormat` 77 → 78, an empty slice, `SuitOn` and the helmet's air part dropped, two items mapped
+  to the basic ones.
 - Content from [`chips.md`](chips.md): families, effects, tiers, organs, overseers, pools.
 - About 2,000 lines in stage 1, most of it the client port.
 
@@ -195,7 +196,6 @@ the last breath too. Text in `logic/Chips.En.cs` and `.Ru.cs`.
 - Who gets a chip in co-op.
 - Where keystones drop; whether the starting layer drops biohack chips.
 - Whether gadgets are gated by a chip.
-- "No suit": only the regen suit goes (my reading), or the heat suit and the suit slot too, their warmth a chip.
 - The regen chip's minus and tiers.
 
 ## Plan
@@ -222,11 +222,17 @@ The toy as played, in the sim, for every hero, saved. Seals fixed, no merge, no 
 4. **Effects:** Crew passes the situation and reads `Totals`: `CapacityOf` (air, floor, dark lungs at 0), the last breath
    with dark lungs, `EatProblem` `crew.noStomach`, `IntervalOf` by the hunger share, a run query; creative keeps air and
    satiety full. Items: `Drain`, `CanDrain` pay nothing with a dark battery. Debris `Hit` calls `Drop` for the breaker.
-4a. **The suit's mode leaves** (user, 2026-12-06: "no suit; its ability moves into a chip"): `SuitMode`, `Hero.SuitOn`,
-   `SuitModeProblem`, `Bind.Suit` and the mode's HUD go; the regen suit's breath for charge becomes a chip with a fourth
-   stat `Regen` (a breath back up to `Suit.RegenMost`, `Suit.RegenCost` power-ticks a unit, as the suit today), acting
-   while fed, no switch [mine: the charge branch; its minus open, chips.md principle 2; its row goes to chips.md]. The
-   regen suit item goes with it; dropping `SuitOn` rides the same bump to 78. `RegenSuitTests` move to Chips.
+4a. **Suits keep only temperature** (user, 2026-12-06: "suits give only resistance to temperature; air volume and the
+   like move to chips"). Helmets and bodies keep `Low`, `High` and the bare body's cold; everything else leaves them:
+   - Helmets lose `Tank`: the helmet's air part goes, air is the lungs plus chips. `Crew.Lungs` 20 → 45, the basic
+     helmet's 25 folded in, so a new hero breathes as long as today [mine].
+   - The heavy helmet goes: it differed from the basic only in air [mine]. The regen suit goes; its breath for charge
+     becomes a chip with a fourth stat `Regen` (a breath back up to `Suit.RegenMost`, `Suit.RegenCost` power-ticks a
+     unit, as the suit today), acting while fed [mine: the charge branch; its minus open, chips.md principle 2; its row
+     goes to chips.md]. Their rows leave Items, Debris loot, Market, Research and the client's cards, looks and strings.
+   - `SuitMode`, `Hero.SuitOn`, `SuitModeProblem`, `Bind.Suit` and the mode's HUD go; V goes to the board.
+   - The bump to 78 also: drops `SuitOn` and the saved `Shape`'s helmet part, turns a held heavy helmet into a basic one
+     and a regen suit into a basic body [mine; saves break at release anyway]. `RegenSuitTests` move to Chips.
 5. **Tests** (`tools/test.ps1 Chips`, then `Crew`, `Debris`): every scenario and invariant in Tests above, the invariant
    proven to bite once; a command from a planet; a save of format 77 loaded.
 6. **Client** `game/features/chips/`: the toy's window ported, reading the board on a timer and its version, every edit a
