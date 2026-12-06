@@ -1,0 +1,250 @@
+# Plan: open space, then layers of space
+
+Space round the ship is a fixed 2048×1024 sheet of cells: everything that reaches its end is removed or stopped, three
+quarters of its cells can never be built on and still cost memory on every peer, and flying up pays no more than flying
+sideways. This plan makes space a boundless plane of coordinates with the grid only where the ship is built (stage A),
+then splits it into layers stacked upward, each colder and richer than the one below (stage B). Rules confirmed with the
+user on 2026-12-06; designed by `design-author`, cut by `design-reviewer` (three rounds for stage A), reviewed by `/review-plan`.
+
+**Stage A** is a refactor the player does not see until its client step: A-1 to A-4 and A-6 go straight to ship, each its
+own PR, mergeable alone (each moves the client callers it breaks, so the game builds). A-5 is a try the user flies before it
+ships. **Stage B** is one mechanic: B-1 and B-2 are built on one branch as a try, played, then shipped in one PR with their
+docs. Time is in ticks, 20 a second; the jetpack flies 30 cells a second. Each save format step takes the next free format
+number when it merges (77 today), as two developers share them.
+
+## Words used here
+
+- **Spot:** a place in the plane, `Spot(X, Y)` in whole cells. The grid's first cell is (0, 0); spots go on past the grid
+  every way, negative left of it and above it.
+- **Cell:** the grid's own index, `y·W + x`, valid only on the grid.
+- **Build zone:** where the ship may be built (1024×512). **Grid:** the build zone and its rim, the only stored cells.
+- **Stream box:** the box the stream past the ship lives in: the hull's rows ± `Debris.Margin`, `Debris.Lead` either side.
+- **Floating loot:** item stacks lying in space (`FloorStack`), a dead hero's body among them.
+- **Layer line:** where one layer meets the next. **Field's line:** the build zone grown by `Field.Margin` (128), as today.
+- **Rows** are counted upward from the build zone's top. On a new world the hull's top is about 190 rows
+  below the zone's top, so a layer line 128 rows up is some 320 rows above the hull.
+
+## Rules (the user's, 2026-12-05/06)
+
+- **Space has no edge in any direction.** A hero is a spot; debris spawns round each hero and goes away from them, as the
+  far field already does (0052). Empty space is apart from the build zone: no cells, no memory, no wall.
+- **The grid is the build zone and a rim** (64 cells every side on a new world). Outside it, on the ship, every question
+  about a place answers *open space*: no wall, no room, no air, afloat, open sky. Planets and vessel worlds keep their
+  closed edges. Old saves keep their 2048×1024 grid; outside their build zone acts as space too.
+- **Everything with a position works outside the grid:** loot from a broken wreck floats there, sentries ride their
+  derelict, a catcher follows its hero, shots fly their whole life, items can be dropped and stashed, a body stays where its
+  hero died. Logistics and salvage drones stay in the build zone.
+- **What goes away:** far pieces and floating loot that no hero has seen for `Linger` (30 s), as far debris does today.
+  **Floating loot near the ship counts as seen** (the build zone grown by the far field's keep box), so a stack thrown out
+  of the airlock drifts as it does today. Bodies and towed pieces never go away by distance or sight; a body still goes
+  after `BodyLasts` (10 min), as today.
+- **No wall anyone meets.** The integers set one limit, `Space.Reach`: 1 000 000 cells from the grid every way, some 9 hours
+  of straight flight; a spot past it is clamped to it. Past about 250 000 cells (2 hours) the client's float32 makes bodies
+  shake; no content is placed past 100 000.
+- **Layers are horizontal bands** parallel to the stream, counted in rows above the build zone's top, so building the hull
+  taller never moves them. **The higher the layer, the better the reward**, because reaching it takes preparation and gear.
+- **Layer ids**, for the drop tables the chip session writes (this plan writes no tables):
+
+  | Id | Rows above the build zone's top | Chips (user's rule) | Who holds it |
+  | --- | --- | --- | --- |
+  | `home` | below 128, everything under the zone included | **air only**: the starting layer | the basic pair, from the zone to its top line |
+  | `rime` | 128 to 639 | **charge chips begin here** | the heated helmet; the basic pair is slowed from the line and freezes a little past the middle |
+  | `frost` | 640 and every row higher | the best | the heated helmet some 70 rows in; the rest waits for a cold suit, not designed |
+  | `ember` | reserved: below the ship, later | — | planet gear (mica); not in this plan |
+
+- **What gets a hero in is gear that exists:** the cold a helmet and suit hold (gear-roles) and the air for the distance.
+  Nothing checks what a hero wears; the cold decides. No new item.
+- **The cold falls smoothly with height**, as a planet's bands do (temperature-gradients): one temperature per layer, set
+  at an anchor row (`home`'s at the zone's top, `rime`'s at its middle, `frost`'s 256 rows in), straight between anchors, no
+  step at a layer line. Above the last anchor it keeps falling, so cold, not a wall, is the ceiling.
+  **Sideways there is no cold of its own:** a spot's degrees depend on its row only. **Below** the zone keeps today's curve
+  by depth until `ember` replaces it. (Stage A keeps today's cold everywhere; this rule comes with B-1.)
+- **A piece keeps the layer it spawned in.** A `rime` derelict towed home and broken by the hull is still `rime`; a `home`
+  crate towed up stays `home`.
+- **What drifts where:** `home` as today (the stream, the asteroid band, the far field's three tiers by distance from the
+  hull); `rime` the far field's farthest tier and some ice blocks; `frost` twice the derelicts and rich rock, half the plain
+  salvage, more ice. Stretches stay ship-wide; the ice belt's chill reaches every layer.
+- **Seen without words:** the backdrop's tint eases with the camera's row, its colours picked by the user on a pick page;
+  the layer's name is in the thermometer's hover. No motes yet.
+
+## Player sequences
+
+Stage A changes none of these but 5, 6 and the absence of a wall; the cold in 1, 2, 7 and 8 is stage B's.
+
+1. **Up from the ship in the basic pair.** Past the zone the tint pales. At `rime`'s line (some 320 rows above the hull,
+   11 s of thrust, a quarter of the basic air) the thermometer passes the suit's limit; the body cools, the hero slows, and
+   a little past `rime`'s middle it would pass out (body-temperature): it turns back.
+2. **With the heated helmet and canisters.** `rime` is workable; derelicts and ice drift there, and its pieces carry
+   `rime`. `frost`'s line is some 830 rows above the hull (28 s of thrust); about 70 rows into it the heated helmet stops
+   holding: a short dive on canisters.
+3. **A prize towed home.** A harpoon or the drone tows a `rime` derelict down; broken by the hull, its drops read `rime`.
+4. **Junk towed up.** A `home` crate dragged into `rime` and broken there still reads `home`: no charge chips for free.
+5. **Death far out.** The hero freezes 2 000 cells from the ship: it wakes at the pod; the body with its load stays where
+   it fell, drifting behind the ship at the stream's pace, for `BodyLasts`; the player flies back for it.
+6. **Floating loot left behind.** A wreck broken far out and left: its loot is gone 30 s after no hero sees it. Thrown out
+   of the airlock: it drifts past the ship as today.
+7. **Sideways.** A hero flies 3 000 cells ahead of the ship in `home`: no wall, and from B-1 no extra cold; the far field
+   keeps spawning round it, its tiers by distance from the hull as today.
+8. **The ice belt while in `frost`.** Its 3 minutes of warning (far picture, radar band, hull frost) are the cue: its chill
+   reaches every layer, and in `frost` it kills.
+9. **Co-op, two layers.** Each hero gets the far field round itself, so the pieces of its own layer; within the spawn
+   ring's reach of a layer line (up to 84 rows) it gets both. The far field's cap is shared. Heroes far apart each keep
+   their own pieces, creatures and floating loot.
+10. **Save and load far out:** heroes, pieces, floating loot and creatures load where they were. **A joiner** gets them in
+    the welcome. **An old save** loads with its 2048×1024 grid, its build zone where it was; its layers count from that zone.
+
+## Stage A — open space
+
+One floor-division helper in Core decodes thousandths and cells (C#'s `/` truncates toward zero: wrong left of and above
+the grid); it replaces `Floor.Down`, Live's and Creatures' `Down`, `Rays.FloorCell` and the client's `Hero.CellOf`.
+`IGridQueries.CellOf(Spot)` bounds-checks before computing `y·W + x` and is null off the grid; `SpotOf(cell)` goes back.
+The audit of every grid bound with its file:line was made on `899c9e15`; each step re-greps (`/ .*Width`, `% .*Width`,
+`Width \* .*Height`, `.Height`) before it starts. Every step updates the README lines of the modules it touches.
+
+### A-1 — Where a hero is (ship; ~550 lines; a format step)
+
+- Core: `Spot`, the floor helper, `Content.Space.Reach`; Grid's `CellOf`, `SpotOf`.
+- **One answer for outside, in Grid:** `StructureAt`, `Solid`, `Blocks`, `BackAt` by spot answer empty outside on a surface
+  whose kind has debris (`Surfaces.Kind.Debris`: only the ship), solid elsewhere. Rooms' `RoomAt`/`Afloat` by spot read it
+  (Space outside). No other module repeats the rule.
+- Crew: `Enter(int X, int Y)` replaces `Enter(int Cell)`, clamped to `Reach`; `Hero.At` replaces `Hero.Cell`;
+  `TemperatureAt`, `PaceAt`, `GritAt`, `OpenSky`, `ByPod`, `Burns`, `Felt`, `Heat`, `InBelt` take a spot; the breath calls
+  `Atmosphere.Breathe` only when `CellOf(At)` is a cell; `ICarries.Arrive` and `Depart` take a spot. Items' `GiveOrDrop`
+  and `LeaveBody` take a spot here (Crew's `PassOut` leaves the body at `Hero.At`).
+- **The cold by spot:** `Afloat` measures from the build zone with `Field.Deep` (384 across, 128 up and down: today's
+  spans from the field's line to `Deep`), not from the grid's size, so every spot, on the grid or off it, reads what that
+  place reads today, and a smaller grid (A-6) changes nothing.
+- Building's `HeroIn` (Rules.cs:240–248) and Digging.cs:133 by `Hero.At` (today a hero at (W−1, −1) blocks a wall at (0, 0)).
+- Until A-3 and A-4, Debris and Creatures read a hero through `CellOf(At)`: off the grid is nowhere to them, as today.
+- Client callers of `Hero.Cell` move to `At` in this step: `logic/Report.cs` (sends spots), `Danger.cs:35`,
+  `HeroView.Hands.cs:536`, `features/hazards/BoltView.cs:236–237`, the dev demos (Creatures, Ground, Nailer, Railgun,
+  `DebrisScenarios`, `PlanetScenarios`). The controller still walls at the grid: nothing is seen yet.
+- Every fuzzer that draws a hero's place draws spots up to `Reach` every way.
+- **Format step:** each hero's saved `Cell` becomes `At`, decoded with the floor helper by the width of that hero's own
+  surface; no sentinel.
+- Tests: a hero entered 3 000 cells left, right, above and below: the cold as at that place today, afloat, open sky,
+  nothing refused; on a vessel or planet map: solid. `CellOf`/`SpotOf` round-trip on the grid, null off it every way, no
+  overflow up to `Reach` (FsCheck). The format step's migration on a saved world.
+
+### A-2 — Rays, shots and blasts walk the plane (~350 lines)
+
+- `Rays.Fan`, `Cast`, `Walk` (Rays.cs:97–126) walk plane columns and rows; only the callback stops them.
+  `ShotFlight.OnGrid` goes; a shot ends by its life or what it meets. `Wave.Spread` (through Bursts.cs:58, 69) spreads in a
+  box round the burst, cells off the grid empty.
+- Hits by column and row, not cell: `Debris.Covers` (Debris.cs:144–150, 399–404), Shots.cs:472, 480, a burst's targets.
+- The client's own-shot prediction and tool rays (`ToolRays.cs`, `GunHand.cs`, `ShotsView.cs`) walk the same way.
+- Tests: a shot fired outside the grid flies its life and hits a piece; a fan hits a wreck outside; a barrel burst outside
+  pushes pieces and hurts a hero.
+
+### A-3 — Debris, lines and floating loot outside (~400 lines; no format step)
+
+- `Debris.CellOf` (Debris.cs:499, truncating) and every caller (288, 291, 316, 319, 376, 423, Nets.cs:81) go through the
+  floor helper; `Outside` by spot (481, 492, 496): grab, hew and hook work outside. `FindHeroes` and `Kept` read `Hero.At`.
+- Drift: a piece is no longer removed at the grid's end (Drift.cs:136–146) nor its start and end clamped (274–472); the far
+  ring spawns anywhere; asteroid band rows off the grid spawn on the ship. **Far pieces** go by the far field's rule as
+  today. **Stream pieces** go only when unseen outside the stream box, never before they reach the ship. **A delivery** goes
+  only past its `End`, unseen. Towed pieces are never removed.
+- **Floating loot's rule, owned by Debris:** Items owns the stacks; Debris, which sees heroes, keeps in its own saved slice
+  each floating stack's seen tick (`StacksSeen`, by stack id, in id order, added with an empty initializer), marks a stack
+  seen while it is in some hero's keep box or near the ship, and removes one unseen past `Linger` or out of every hard box
+  through a new `IItemsOps.Lose(stack)`. Bodies are passed over (their `BodyLasts` stands). Items reports its floating
+  stacks to Debris through a query.
+- Lines: hook by spot; `Moved` keeps its long-to-int guard (Lines.cs:74–80) and clamps to `Reach`; `DropLetGo` by spot.
+- Items: `Drop`, `Stash`, `DropAt`, `Spray`, `LayDown` take a spot; `items.noCell` no longer fires outside on the ship;
+  Floor.cs reads outside as empty, `PushedTo` only on the grid; `FloorStack.Cell` becomes `int?`, null off the grid (a saved
+  int loads unchanged, so no step); stacks with no cell never merge. Client callers move here: the `Drop`/`Stash` senders
+  (`InventoryPanel.Input.cs:145`, `InventoryPanel.cs:545`), `FloorLayer.cs:98–141`, `items/logic/Reach.cs:50`, `BodyView.cs:86`.
+- Tests: the far ring round a hero outside; kept while seen, gone 30 s after; a stream piece knocked out of its box goes
+  unseen, stays seen, and on a small grid still reaches the ship; a delivery outside the grid lasts to its `End`; band rows
+  above a small grid spawn; a tow line 1 000 cells out; a wreck broken outside floats its loot, picked up, unseen gone after
+  `Linger`; a stack thrown from the airlock is kept near the ship; a death outside leaves the body, gone only at
+  `BodyLasts`; `Drop` and `Stash` outside accepted; two still stacks far apart do not merge. Invariant: every far piece or
+  floating stack off the grid is in a hero's hard box, seen within `Linger`, near the ship, a body or towed.
+
+### A-4 — Creatures outside (~450 lines; a format step)
+
+- Hero lookups by spot: Live.cs:101–103, 163–186; `FirstSolid`, `InSpace`, `Solid` by spot (351–415).
+- Clamps go: Clinger.cs:125–133, Flyer.cs:43, Swarm.cs:86–87, Hunt.cs (174–789, every bound and memory), Paths.cs:50–59,
+  189 (the search box lies in the plane), Spawn.cs:157 on the ship, Bounty.cs:54–60, Arcs.cs, Shots.cs. `Release` (dev)
+  stays a cell. Client creature views that decode a cell by hand move to the floor helper here.
+- Memories that held cells (paths, `Sought`, `BlinkTo`, a held target) hold spots. **Format step:** clears them; a
+  creature from an older save plans again.
+- `CreaturesInvariantTests`: every creature within `Reach` on the ship, on the grid elsewhere.
+- Tests: a catcher hunts a hero 500 cells out, pathing round the hull, and shoots; a sentry riding a derelict outside keeps
+  riding; with the only hero far out, the ship's creatures are kept; two heroes 5 000 cells apart each keep their own
+  pieces, floating loot and creatures. The format step's migration.
+
+### A-5 — The client opens (try, then ship; ~200 lines)
+
+- The controller reads outside the grid as empty on the ship (`Hero.cs`: `Ship.Space` and the hull lambda by spot,
+  `StructureAt` empty off the grid; `TopOf` planets only); the body's place is a spot.
+- The views left: `HeroView.cs`, `HeroView.Feel.cs`, `Main.cs:357–359`, `Thermometers.cs`, `PixelBursts.cs`,
+  `PixelDust.cs`, `BuildingView.cs`, the dev scenes `FarDemo.cs`, `SortieDemo.cs`. Host physics (`TickBodies`, debris
+  bodies) checked for a wall at the grid's end; the light map and the star backdrop looked at past the grid.
+- One frames run: 2 000 cells right of the ship and back, and 600 up (creative, so the cold does not end it).
+- The user flies it in the plain game (creative) before it ships.
+
+### A-6 — A new world's grid is its build zone and rim; the ADR (ship; ~250 lines)
+
+- `Content.World` becomes the build zone plus `World.Rim` (64) every side; `Layout.InWorld` pads that much. Nothing assumes
+  the rim is 64: old worlds load at 2048×1024 with their saved `Width`, `Height`, `Zone`.
+- Budget tests: the ship world's memory and load before and after (each grid-sized int array 8.4 → 2.9 MB); nothing walks a
+  size that no longer exists.
+- ADR `open-space`, amending 0048 (the world's size), 0050 (the edge) and 0052 (off the grid); `docs/map.md`.
+
+## Stage B — layers of space (one try branch, one ship PR)
+
+### B-1 — Layers in the sim (~350 lines)
+
+- `Content.SpaceLayers` on the ship's kind: each layer's id, its first row above the build zone's top, its degrees and the
+  row they are set at; how fast the cold falls above the last anchor. A static `Layers.At(layers, zoneTop, row)` in Core, as
+  `Terrain.BandOf` is: no Grid query, nothing saved.
+- Crew's afloat degrees, any column: above the zone's top by the layers, straight between anchors, rounded toward the
+  warmer; from the zone's top to its bottom `Temperature.Hull`; below it today's curve by depth. The field's line no longer
+  matters afloat, so crossing it sideways has no step.
+- Debris: `Piece.Layer`, saved, added with `""` (read as `home`), stamped from the spawn row; the far field draws its kinds by
+  the spawn point's layer, `home` keeping today's three tiers. The stream, the asteroid band, stretches and deliveries are
+  `home`. A query `LayerOf(piece)` for whoever rolls a piece's loot; every roll site (grab, break, net catch, drone catch,
+  `Found`) has the piece at hand.
+- Numbers (placeholders for play): `home` −100 at the zone's top, about −115 at its top line; `rime` −150 at its middle
+  (row 384); `frost` −220 at row 896; then about 10° colder every 64 rows. With them the basic pair (holds to −110, dies past
+  −155) is slowed from `rime`'s line and freezes a little past its middle; the heated helmet (−150, −195) holds `rime` and
+  some 70 rows of `frost`. `rime`'s far kinds: the far field's ≥512 tier plus `iceBlock` 4; `frost`'s: that with derelicts
+  and rich rock doubled, plain salvage halved, `iceBlock` 8.
+- Tests: degrees at each line and anchor, never warmer going up, the same in every column; a far piece spawned in `rime`
+  carries `rime` and its kinds; a piece towed down keeps its layer; two heroes each 96 rows or more from a layer line (past
+  the spawn ring's 84 and a report's lag) get only their own layer's pieces; stream and band pieces are `home`; the gear's
+  limits as above, both where it holds and where it fails (FsCheck: layers tile the rows).
+
+### B-2 — Seen: the tint and the name
+
+- A pick page of tints for `home`, `rime`, `frost` (CLAUDE.md, art picks); the backdrop's tint eases with the camera's row.
+- The thermometer's hover adds the layer's name: `layer.home`, `layer.rime`, `layer.frost` in `logic/*.En.cs`, `*.Ru.cs`.
+- The user flies B-1 and B-2 in creative and plain, then says yes. The ship PR carries the ADR `space-layers` (superseding
+  temperature-gradients' afloat rule), the Crew, Debris and `f/backdrop` READMEs, `docs/concept.md`, `docs/glossary.md`.
+
+## Determinism, saves, budget
+
+- Inputs stay commands: `Enter(X, Y)` from the client, `Moved` from the host's physics, both clamped to `Reach`. Integers
+  only; one floor helper; distances first compared by a box in whole cells, squares in `long` only inside it; `2·dy` and
+  `x·Unit` stay in range up to `Reach`. Id order everywhere; `StacksSeen` in stack id order.
+- Saves: two format steps (A-1 hero spots, A-4 creature memories), each with its migration test. `FloorStack.Cell` as
+  `int?`, `StacksSeen` and `Piece.Layer` with initializers need none. Old saves keep their grid.
+- Memory: a new ship world's grid-sized arrays shrink by 65%; nothing grows with distance flown. A layer lookup is a few
+  comparisons per spawn and per temperature asked. The tint reads the camera's row each frame. A frame costs what is in view.
+
+## Deliberately not handled
+
+- `ember`, a hot belt below with magnetite: it needs space to be hot, a rock kind and planet gear.
+- Mob clusters drifting through and their coordinates bought from the mafia; the worm guarding the upper layers; small craft.
+- A cold suit for upper `frost`: a named gap, no item invented.
+- Stretches, hazards or creatures of one layer; meteors, flares and lightning outside the grid.
+- The chip drop tables: the chip session writes them, keyed on the ids above.
+- Sleeping surfaces nobody is on; a floating origin in the client; a physics space per hero.
+- Building, digging, liquids, air, cables and drones outside the grid; vessel worlds open to space.
+- Motes or other per-layer particles: later, with their own pick.
+
+## Open for the user
+
+- The layers' Russian names for the hover (proposed: «Стоянка», «Иней», «Стужа»), and their tints, on the pick page.
+- Every number in B-1, tuned in play.
