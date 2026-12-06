@@ -136,7 +136,7 @@ internal sealed class ClingerBody : BodyRule
     private static Piece? WreckAt(CreaturesModule m, int cell)
     {
         foreach (var p in m.Debris.Pieces)
-            if (m.Debris.Shape(p) is { } shape && shape.Covers(cell, m.GridWidth)) return p;
+            if (m.Debris.Shape(p) is { } shape && shape.Covers(new Spot(cell % m.GridWidth, cell / m.GridWidth))) return p;
         return null;
     }
 }

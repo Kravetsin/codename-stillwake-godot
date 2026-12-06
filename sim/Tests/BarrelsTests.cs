@@ -73,7 +73,7 @@ public class BarrelsTests
         w.Do(Hew(drum)).Run();
         Assert.Empty(w.Refusals);
         Assert.False(Out(w, drum));
-        Assert.Equal([new PendingBurst(CellOf(20, 10), 0, DrumKind)], w.M.Creatures.DrumBursts);
+        Assert.Equal([new PendingBurst(new Spot(20, 10), 0, DrumKind)], w.M.Creatures.DrumBursts);
         Assert.Empty(Bursting(w));
         Assert.Contains(w.M.Items.Floor, s => s.Item == "scrapChunk");
         w.Run();
@@ -91,7 +91,7 @@ public class BarrelsTests
         Assert.Empty(w.M.Creatures.DrumBursts);
         Assert.Single(Bursting(w));
         w.Run();
-        Assert.Equal([new PendingBurst(CellOf(20, 10), 0, DrumKind)], w.M.Creatures.DrumBursts);
+        Assert.Equal([new PendingBurst(new Spot(20, 10), 0, DrumKind)], w.M.Creatures.DrumBursts);
         Assert.Empty(Bursting(w));
     }
 
@@ -178,14 +178,14 @@ public class BarrelsTests
         // Eight cells apart, each within the last's wave of its box, the third past the first's.
         var drums = new[] { Put(w, 20, 10, damage: Hp - 1), Put(w, 28, 10), Put(w, 36, 10) };
         w.Do(Hew(drums[0], peer: 1)).Run();
-        Assert.Equal([new PendingBurst(CellOf(20, 10), 1, DrumKind)], w.M.Creatures.DrumBursts);
+        Assert.Equal([new PendingBurst(new Spot(20, 10), 1, DrumKind)], w.M.Creatures.DrumBursts);
         Assert.False(Out(w, drums[1]));
         Assert.True(Out(w, drums[2]));
         w.Run();
-        Assert.Equal([new PendingBurst(CellOf(28, 10), 1, DrumKind)], w.M.Creatures.DrumBursts);
+        Assert.Equal([new PendingBurst(new Spot(28, 10), 1, DrumKind)], w.M.Creatures.DrumBursts);
         Assert.False(Out(w, drums[2]));
         w.Run();
-        Assert.Equal([new PendingBurst(CellOf(36, 10), 1, DrumKind)], w.M.Creatures.DrumBursts);
+        Assert.Equal([new PendingBurst(new Spot(36, 10), 1, DrumKind)], w.M.Creatures.DrumBursts);
         w.Run();
         Assert.Empty(w.M.Creatures.DrumBursts);
     }
@@ -199,7 +199,7 @@ public class BarrelsTests
             var drum = Put(w, 4, 1, damage: Hp - 1);
             ((IDebrisOps)w.M.Debris).Hit(peer, drum.Id, 1);
             w.Run();
-            Assert.Equal([new PendingBurst(14, peer, DrumKind)], w.M.Creatures.DrumBursts);
+            Assert.Equal([new PendingBurst(new Spot(4, 1), peer, DrumKind)], w.M.Creatures.DrumBursts);
             Assert.NotNull(w.M.Grid.WallAt(17));
             return w.M.Building.Cracks.Single(c => c.Cell == 17).Damage;
         }
@@ -218,7 +218,7 @@ public class BarrelsTests
         int hurts = HeroOf(w).Hurts;
         w.Do(new Fire(Charge, 3 * Unit + 900, 10 * Unit + Unit / 2, Right)).Run();
         var end = Assert.Single(w.M.Creatures.Ended);
-        Assert.Equal(CellOf(3, 10), end.Burst);
+        Assert.Equal(new Spot(3, 10), end.Burst);
         Assert.Equal(Spec.Shots.DamageOf(Charge, Charge), loper.Damage);
         Assert.False(loper.Dead);
         Assert.True(breaker.Dead);
@@ -235,7 +235,7 @@ public class BarrelsTests
         state.Fired += 1;
         state.Shots.Add(new Shot { Id = state.Fired, Projectile = Spec.Shots.Shell.Id, By = Ref.None, X = 30 * Unit + Unit / 2, Y = 10 * Unit + Unit / 2, Left = 1 });
         w.Run();
-        Assert.True(Assert.Single(w.M.Creatures.Ended).Burst >= 0);
+        Assert.NotNull(Assert.Single(w.M.Creatures.Ended).Burst);
         Assert.Equal(Spec.Blasting.Shell.Body, breaker.Damage);
     }
 
@@ -245,7 +245,7 @@ public class BarrelsTests
         var w = Space(null, (60, 10), (60, 12));
         var drum = Put(w, 30, 10, damage: Hp - 1);
         w.Do(Hew(drum, peer: 2)).Do(Hew(drum, peer: 1)).Run();
-        Assert.Equal([new PendingBurst(CellOf(30, 10), 2, DrumKind)], w.M.Creatures.DrumBursts);
+        Assert.Equal([new PendingBurst(new Spot(30, 10), 2, DrumKind)], w.M.Creatures.DrumBursts);
         Assert.Equal("debris.nothingToHit", Assert.Single(w.Refusals).Reason);
         w.Run();
         Assert.Empty(w.M.Creatures.DrumBursts);

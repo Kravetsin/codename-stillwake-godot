@@ -51,16 +51,16 @@ public class HewTests
     public void ARayVisitsTheCellsItCrossesInOrderToItsRangeAndAnExactCornerVisitsBothCellsBesideIt()
     {
         var seen = new List<int>();
-        Rays.Cast(10, 10, 500, 500, Right, 3500, c => { seen.Add(c); return false; });
+        Rays.Cast(500, 500, Right, 3500, s => { seen.Add(s.Y * 10 + s.X); return false; });
         Assert.Equal([0, 1, 2, 3], seen);
         seen.Clear();
         // Through the corners of the diagonal: each corner\x27s two cells beside it, x first, then the next on the diagonal.
-        Rays.Cast(10, 10, 500, 500, 32, 3000, c => { seen.Add(c); return false; });
+        Rays.Cast(500, 500, 32, 3000, s => { seen.Add(s.Y * 10 + s.X); return false; });
         Assert.Equal([0, 1, 10, 11, 12, 21, 22], seen);
-        seen.Clear();
-        // Off the grid it ends unasked.
-        Rays.Cast(10, 10, 500, 500, Left, 3500, c => { seen.Add(c); return false; });
-        Assert.Equal([0], seen);
+        // Past the grid it walks on, left of it and negative (space-layers): only the visitor stops it.
+        var past = new List<Spot>();
+        Rays.Cast(500, 500, Left, 3500, s => { past.Add(s); return false; });
+        Assert.Equal([new(0, 0), new(-1, 0), new(-2, 0), new(-3, 0)], past);
     }
 
     // The front layer.
@@ -135,7 +135,7 @@ public class HewTests
         // From the open cell above and left of the corner the two walls share, down and right through it: both struck, the open
         // cell past the corner never reached.
         var seen = new List<int>();
-        Rays.Cast(4, 4, 1500, 1500, 32, 3000, c => { seen.Add(c); return w.M.Grid.WallAt(c) != null; });
+        Rays.Cast(1500, 1500, 32, 3000, s => { int c = w.M.Grid.CellOf(s)!.Value; seen.Add(c); return w.M.Grid.WallAt(c) != null; });
         Assert.Equal([At(w, 1, 1), At(w, 2, 1), At(w, 1, 2)], seen);
         Assert.Equal([At(w, 2, 1), At(w, 1, 2)], Struck(w, Drill, (1500, 1500), 32).Cells);
     }
@@ -278,8 +278,9 @@ public class HewTests
             var weapon = Weapons.Of(t.tool)!;
             var expected = new SortedSet<int>();
             for (int i = 0; i < weapon.Rays; i++)
-                Rays.Cast(width, height, t.x, t.y, Rays.HeadingOf(weapon, t.heading, i), weapon.Range, c =>
+                Rays.Cast(t.x, t.y, Rays.HeadingOf(weapon, t.heading, i), weapon.Range, s =>
                 {
+                    if (grid.CellOf(s) is not int c) return grid.Blocks(s);
                     if (grid.WallAt(c) is { } wall)
                     {
                         if (wall.Strength != Material.Unbreakable) expected.Add(c);

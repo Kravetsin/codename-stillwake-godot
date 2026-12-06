@@ -117,8 +117,6 @@ public partial class ShotsView : Node2D
             }
     }
 
-    /// <summary>The cell under (<paramref name="x"/>, <paramref name="y"/>), in thousandths of a cell.</summary>
-    private int CellOf(int x, int y) => y / CreaturesModule.Unit * _m.Grid.Width + x / CreaturesModule.Unit;
 
     /// <summary>
     /// A tick of the world seen: every hit of a shot drawn here shown, the own hero's on its suit; one born and ended this tick
@@ -143,9 +141,9 @@ public partial class ShotsView : Node2D
         // Whose it is, from the end itself: a charge thrown point-blank ends the tick it is born, never seen in flight. A creature's
         // afloat heard through the suit, as its launch is.
         foreach (var end in creatures.Ended)
-            if (end.Burst >= 0) Burst(end.Burst, end.Id, end.By == Ref.Hero(own) || end.By == Ref.None && _m.Rooms.Afloat(end.Burst));
+            if (end.Burst is { } burst) Burst(burst, end.Id, end.By == Ref.Hero(own) || end.By == Ref.None && _m.Rooms.Afloat(burst));
         // A drum's burst (fuel-drums), drawn as a charge's for now; out in space, heard through the suit as a creature's is.
-        foreach (var drum in creatures.DrumBursts) Burst(drum.Cell, null, drum.Peer == own || _m.Rooms.Afloat(drum.Cell));
+        foreach (var drum in creatures.DrumBursts) Burst(drum.At, null, drum.Peer == own || _m.Rooms.Afloat(drum.At));
         Round(creatures);
         var flying = new HashSet<int>();
         int launched = 0;
@@ -162,7 +160,7 @@ public partial class ShotsView : Node2D
                 // A salvo's shells all leave at once: its mortar heard once.
                 var cue = S.FiredOf(shot.Projectile, shot.Gun);
                 if (shot.By != Ref.Hero(own) && (cue != S.CatcherLaunch || launched++ == 0))
-                    (cue == S.CatcherLaunch && _m.Rooms.Afloat(CellOf(motion.X, motion.Y)) ? _firedAfloat : _fired).Play(cue, new Vector2(motion.X, motion.Y) * (float)(Camera.Cell / 1000.0));
+                    (cue == S.CatcherLaunch && _m.Rooms.Afloat(Spot.Under(motion.X, motion.Y)) ? _firedAfloat : _fired).Play(cue, new Vector2(motion.X, motion.Y) * (float)(Camera.Cell / 1000.0));
             }
         }
         foreach (var id in new List<int>(_seen.Keys))
@@ -183,7 +181,7 @@ public partial class ShotsView : Node2D
             if (Spec.Shots.Get(shot.Projectile).Bursts == null) continue;
             if (!_charges.TryGetValue(shot.Id, out var round)) _charges[shot.Id] = round = [];
             round.Clear();
-            int cx = shot.X / CreaturesModule.Unit, cy = shot.Y / CreaturesModule.Unit;
+            var (cx, cy) = Spot.Under(shot.X, shot.Y);
             for (int y = Math.Max(0, cy - RoundReach); y <= Math.Min(grid.Height - 1, cy + RoundReach); y++)
                 for (int x = Math.Max(0, cx - RoundReach); x <= Math.Min(grid.Width - 1, cx + RoundReach); x++)
                     if (grid.WallAt(y * grid.Width + x) is { } wall) round.Add((y * grid.Width + x, wall));
@@ -212,10 +210,10 @@ public partial class ShotsView : Node2D
     /// what broke, and out of every wall it broke round charge <paramref name="charge"/> (none for a drum's) chips of its ground flung away
     /// from the burst, falling where there is weight; heard as far as a wreck breaks and farther, through the suit if <paramref name="suit"/>.
     /// </summary>
-    private void Burst(int at, int? charge, bool suit)
+    private void Burst(Spot at, int? charge, bool suit)
     {
         var grid = _m.Grid;
-        double cell = Camera.Cell, x = (at % grid.Width + 0.5) * cell, y = (at / grid.Width + 0.5) * cell;
+        double cell = Camera.Cell, x = (at.X + 0.5) * cell, y = (at.Y + 0.5) * cell;
         bool afloat = _m.Rooms.Afloat(at);
         var stage = Stages.Of(Layers.Effects);
         var glims = stage.Glims;
@@ -288,12 +286,11 @@ public partial class ShotsView : Node2D
         }
     }
 
-    /// <summary>The top of the first solid cell under <paramref name="cell"/>, in pixels of the world, the crater's floor sparks bounce on; none within reach.</summary>
-    private double? Floor(int cell)
+    /// <summary>The top of the first solid spot under <paramref name="at"/>, in pixels of the world, the crater's floor sparks bounce on; none within reach.</summary>
+    private double? Floor(Spot at)
     {
-        var grid = _m.Grid;
-        for (int r = cell / grid.Width; r < Math.Min(grid.Height, cell / grid.Width + Spec.Blasting.Charge.Reach + 2); r++)
-            if (grid.Solid(r * grid.Width + cell % grid.Width)) return r * Camera.Cell;
+        for (int r = at.Y; r < at.Y + Spec.Blasting.Charge.Reach + 2; r++)
+            if (_m.Grid.Solid(new Spot(at.X, r))) return r * Camera.Cell;
         return null;
     }
 

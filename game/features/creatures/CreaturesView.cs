@@ -247,7 +247,7 @@ public partial class CreaturesView(Ui ui) : Node2D, ILightSource
         _breakers.Frame(creatures, _packed, _nests, client.World.Tick, progress, elapsedMs, ui.Heroes, _sources, _shotByOwn);
         _ticks.Frame(creatures, debris, _ticked, client.World.Tick, progress, elapsedMs, ui.Heroes, _sources, _shotByOwn);
         _istukans.Frame(creatures, built, grid, _posted, client.World.Tick, progress, elapsedMs, ui.Heroes, _sources, _shotByOwn);
-        _escorts.Frame(creatures, grid.Width, _escorted, client.World.Tick, progress, elapsedMs, ui.Heroes, _sources, _shotByOwn);
+        _escorts.Frame(creatures, _escorted, client.World.Tick, progress, elapsedMs, ui.Heroes, _sources, _shotByOwn);
         _lurkers.Frame(creatures, _lurked, client.World.Tick, progress, elapsedMs, ui.Heroes, _sources, _shotByOwn);
         if (Trace != null) Traced(all);
     }

@@ -255,10 +255,11 @@ public sealed class Shot
 }
 
 /// <summary>
-/// A shot that ended this tick: its id, who fired it, its projectile, its gun (none for a creature's), the cell it met or last flew
-/// in, and whether it met something there or ran out of reach or grid; the cell its burst spread from (blasting-charge), -1 for none.
+/// A shot that ended this tick: its id, who fired it, its projectile, its gun (none for a creature's), the spot it met or last flew
+/// in, on the grid or past it, and whether it met something there, not ran out of reach or came to a closed grid's edge; the spot its burst
+/// spread from (blasting-charge), null for none.
 /// </summary>
-public readonly record struct ShotEnd(int Id, Ref By, string Projectile, string? Gun, int Cell, bool Met, int Burst = -1);
+public readonly record struct ShotEnd(int Id, Ref By, string Projectile, string? Gun, Spot At, bool Met, Spot? Burst = null);
 
 /// <summary>What a shot hits in a cell: what is solid there, a creature, a wreck, or a machine by its top-left (hit-targets). Saved by number in what a shot passed, so never renumber one.</summary>
 public enum ShotTarget
@@ -270,13 +271,13 @@ public enum ShotTarget
 }
 
 /// <summary>
-/// A hit of a shot this tick (2026-10-27-shots-pierce): the shot by its id, its shooter, projectile and gun; the cell it hit
+/// A hit of a shot this tick (2026-10-27-shots-pierce): the shot by its id, its shooter, projectile and gun; the spot it hit
 /// <see cref="What"/> in, from (<see cref="From"/>), the shot's point as the tick began, in thousandths of a cell; and
 /// what it took (block damage off what is solid) and whether it broke or killed it, the shot then flying on; and the
 /// creature or wreck it met by its id (<see cref="Id"/>, as <c>ShotPass</c> names it). One with nothing left to take is listed
 /// too, taking nothing.
 /// </summary>
-public readonly record struct ShotHit(int Shot, Ref By, string Projectile, string? Gun, int Cell, (int X, int Y) From, ShotTarget What, int Damage, bool Broke, int Id);
+public readonly record struct ShotHit(int Shot, Ref By, string Projectile, string? Gun, Spot At, (int X, int Y) From, ShotTarget What, int Damage, bool Broke, int Id);
 
 /// <summary>
 /// An arc a creature struck (2026-10-27-sentry-arc): what it carries (<see cref="Content.Shots.Projectile"/>), from its creature's

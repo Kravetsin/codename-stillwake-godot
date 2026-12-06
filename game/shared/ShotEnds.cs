@@ -23,11 +23,11 @@ public static class ShotEnds
     public static void Show(Registry m, Voices voices, ShotHit hit)
     {
         var grid = m.Grid;
-        int cell = hit.Cell;
         (double X, double Y) from = (hit.From.X / 1000.0, hit.From.Y / 1000.0);
         switch (hit.What)
         {
-            case ShotTarget.Solid or ShotTarget.Machine:
+            // What is built stands on the grid alone.
+            case ShotTarget.Solid or ShotTarget.Machine when grid.CellOf(hit.At) is int cell:
                 if (!hit.Broke && !grid.Solid(cell) && grid.MachineAt(cell) == null) return;
                 var at = Impacts.On(grid, cell, from.X, from.Y);
                 var point = new Vector2((float)(at.X * Camera.Cell), (float)(at.Y * Camera.Cell));
@@ -38,10 +38,10 @@ public static class ShotEnds
                         Impacts.FloorUnder(grid, at) * Camera.Cell);
                 return;
             case ShotTarget.Wreck:
-                var middle = new Vector2((float)((cell % grid.Width + 0.5) * Camera.Cell), (float)((cell / grid.Width + 0.5) * Camera.Cell));
+                var middle = new Vector2((float)((hit.At.X + 0.5) * Camera.Cell), (float)((hit.At.Y + 0.5) * Camera.Cell));
                 voices.Play(S.NailHit, middle);
                 if (!hit.Broke)
-                    Stages.Of(Layers.Effects).Hits.Throw(HitLooks.Of[Impact.Wreck], middle.X, middle.Y, from.X < cell % grid.Width ? -1 : 1, 0, 1);
+                    Stages.Of(Layers.Effects).Hits.Throw(HitLooks.Of[Impact.Wreck], middle.X, middle.Y, from.X < hit.At.X ? -1 : 1, 0, 1);
                 return;
         }
     }

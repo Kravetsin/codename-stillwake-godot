@@ -158,8 +158,8 @@ public class EscortAboardTests
         var end = a.V.Creatures.Ended.Single(e => e.Projectile == Gauss.Projectile);
         Assert.True(end.Met);
         // It met him about his middle's height, aimed from its gun down to there.
-        Assert.InRange(end.Cell / a.V.Grid.Width, a.Body - 1, a.Body + 1);
-        Assert.Equal(-1, end.Burst);
+        Assert.InRange(end.At.Y, a.Body - 1, a.Body + 1);
+        Assert.Null(end.Burst);
         Assert.Equal(air - Content.Shots.Gauss.Damage, a.Air);
         Assert.True(a.Escort.X <= x - (Gauss.WindUp - 2) * Pace, $"it walked {x - a.Escort.X} as it charged");
         Assert.Empty(a.V.Creatures.Shots);
@@ -225,7 +225,7 @@ public class EscortAboardTests
         int air = a.Air;
         Assert.True(a.RunTill(() => a.V.Creatures.Ended.Any(e => e.Projectile == Gauss.Projectile), Gauss.WindUp + 2));
         var end = a.V.Creatures.Ended.Single(e => e.Projectile == Gauss.Projectile);
-        Assert.True(end.Cell / a.V.Grid.Width < a.Feet - 2, $"ended at row {end.Cell / a.V.Grid.Width}");
+        Assert.True(end.At.Y < a.Feet - 2, $"ended at row {end.At.Y}");
         Assert.Equal(air - Content.Shots.Gauss.Damage, a.Air);
         // Right over it, within its strike's columns but off its deck: still a shot once its gun is ready, never a lunge.
         a.Hero(a.Column, a.Room.Top + 3);
@@ -394,7 +394,7 @@ public class EscortAboardTests
         var (one, two) = (HurtsOf(a, 0), HurtsOf(a, 1));
         Assert.True(a.RunTill(() => a.V.Creatures.Ended.Any(e => e.Projectile == Gauss.Projectile), Gauss.WindUp + 2));
         var end = a.V.Creatures.Ended.Single(e => e.Projectile == Gauss.Projectile);
-        Assert.InRange(end.Cell / a.V.Grid.Width, a.Body - 1, a.Body + 1);
+        Assert.InRange(end.At.Y, a.Body - 1, a.Body + 1);
         Assert.Equal((one, two + 1), (HurtsOf(a, 0), HurtsOf(a, 1)));
     }
 
@@ -434,8 +434,8 @@ public class EscortAboardTests
         int air = a.Air;
         Assert.True(a.RunTill(() => a.V.Creatures.Ended.Any(e => e.Projectile == Gauss.Projectile), Gauss.Lock + 2));
         var end = a.V.Creatures.Ended.Single(e => e.Projectile == Gauss.Projectile);
-        Assert.Equal((true, -1), (end.Met, end.Burst));
-        Assert.InRange(end.Cell % a.V.Grid.Width, door.X, door.X + 1);
+        Assert.Equal((true, (Spot?)null), (end.Met, end.Burst));
+        Assert.InRange(end.At.X, door.X, door.X + 1);
         Assert.Equal(air, a.Air);
         Assert.True(a.Shut(door.X, door.Y));
     }

@@ -83,7 +83,7 @@ public class BlastChargeTests
         Assert.Equal(4, Count(w, Charge));
         // It met the stone below and burst from the open cell it flew from.
         Assert.True(end.Met);
-        Assert.Equal(8 * W + 20, end.Burst);
+        Assert.Equal(new Spot(20, 8), end.Burst);
         var opened = Opened(w);
         Assert.All([10, 11, 12, 13], y => Assert.Contains(y * W + 20, opened));
         Assert.DoesNotContain(14 * W + 20, opened);
@@ -100,11 +100,11 @@ public class BlastChargeTests
     {
         var w = Pit('t');
         var end = Thrown(w, At(20, 8, Down));
-        int burst = end.Burst;
+        var burst = end.Burst!.Value;
         // A stack a broken cell would carpet the crater: the gravel flies out in a few pieces instead (2026-11-16-loot-pieces).
         Assert.True(Opened(w).Count > Content.Floor.BurstPieces);
         Assert.Equal(Content.Floor.BurstPieces, w.M.Items.Floor.Count);
-        Assert.All(w.M.Items.Floor, s => Assert.True(Math.Abs(s.Cell % W - burst % W) <= 1 && Math.Abs(s.Cell / W - burst / W) <= 1, $"{s.Cell}"));
+        Assert.All(w.M.Items.Floor, s => Assert.True(Math.Abs(s.Cell % W - burst.X) <= 1 && Math.Abs(s.Cell / W - burst.Y) <= 1, $"{s.Cell}"));
         Assert.Contains(w.M.Items.Floor, s => s.Vx < 0);
         Assert.Contains(w.M.Items.Floor, s => s.Vx > 0);
         w.Run(200);
@@ -214,7 +214,7 @@ public class BlastChargeTests
     {
         var w = new Scenario(".....#....\n..........\n##########", cells: true).Do(new EnterCell(12)).GiveItems(0, (Charge, 1)).Wields(Charge).Run();
         var end = Thrown(w, At(1, 0, Right));
-        Assert.True(end.Burst >= 0);
+        Assert.NotNull(end.Burst);
         Assert.Equal(0, Count(w, Charge));
         Assert.NotNull(w.M.Grid.WallAt(5));
         Assert.True(CrackAt(w, 5) > 0);
@@ -252,7 +252,7 @@ public class BlastChargeTests
         SentryTests.Guarded(w);
         var end = Thrown(w, At(10, 10, Right));
         Assert.True(end.Met);
-        Assert.True(end.Burst >= 0);
+        Assert.NotNull(end.Burst);
         Assert.Equal(Spec.Shots.DamageOf(Charge, Charge) + Blast.WreckDamage, struck.Damage);
     }
 
@@ -270,7 +270,7 @@ public class BlastChargeTests
         SentryTests.Guarded(w);
         var end = Thrown(w, At(10, 10, Right));
         Assert.True(end.Met);
-        Assert.True(end.Burst >= 0 && end.Burst % 320 < 30, "it bursts where it struck the first");
+        Assert.True(end.Burst is { X: < 30 }, "it bursts where it struck the first");
         Assert.DoesNotContain(weak, debris.Pieces);
         Assert.Equal(0, behind.Damage);
     }
@@ -285,7 +285,7 @@ public class BlastChargeTests
         SentryTests.Guarded(w);
         w.Do(At(10, 10, Right)).Run();
         var end = Assert.Single(w.M.Creatures.Ended);
-        Assert.True(end.Met && end.Burst >= 0);
+        Assert.True(end.Met && end.Burst != null);
         Assert.Equal(Ref.Hero(0), end.By);
         Assert.Empty(w.M.Creatures.Shots);
     }
@@ -305,8 +305,8 @@ public class BlastChargeTests
             """)).Do(new EnterCell(5 * 20 + 2)).GiveItems(0, (Charge, 1)).Wields(Charge).Run();
         var end = Thrown(w, new Fire(Charge, 3 * Unit + Unit / 2, 2 * Unit + Unit / 2, Right));
         Assert.True(end.Met);
-        Assert.True(end.Burst >= 0);
-        Assert.True(end.Burst % 20 < 10, "it bursts short of the pod");
+        Assert.NotNull(end.Burst);
+        Assert.True(end.Burst!.Value.X < 10, "it bursts short of the pod");
         Assert.NotEmpty(w.M.Building.Cracks);
     }
 

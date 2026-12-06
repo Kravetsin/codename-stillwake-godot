@@ -9,7 +9,7 @@ namespace Stillwake.Game.Features.Crew;
 /// <summary>
 /// A shot this player's gun fired, flown here ahead of the sim's by the sim's own step (shots-are-the-sims): where it was a tick
 /// ago and is now, in thousandths of a cell, to draw it between, the gun it left and what it has flown on through
-/// (2026-10-27-shots-pierce); once ended, the cell it met or last flew in.
+/// (2026-10-27-shots-pierce); once ended, the spot it met or last flew in, on the grid or past it.
 /// </summary>
 public sealed class OwnShot(Projectile projectile, Gun gun, ShotMotion launched)
 {
@@ -20,7 +20,7 @@ public sealed class OwnShot(Projectile projectile, Gun gun, ShotMotion launched)
     public IReadOnlyList<ShotPass> Passed { get; internal set; } = [];
     /// <summary>What the last cell it broke left it for the next (unified-damage); null till one breaks.</summary>
     public int? Carry { get; internal set; }
-    public int? EndCell { get; internal set; }
+    public Spot? EndAt { get; internal set; }
 }
 
 /// <summary>
@@ -135,20 +135,19 @@ public sealed class GunHand
 
     /// <summary>
     /// A tick of the world: every shot still flying takes its step by <paramref name="step"/> (the sim's,
-    /// <see cref="Sim.Creatures.CreaturesModule.StepOf"/>) on a grid <paramref name="width"/> by <paramref name="height"/>, the hits it
-    /// would take kept to show (<see cref="TakeHits"/>), through what they would break; one that met something it would not, ran out
-    /// or left the grid ends there.
+    /// <see cref="Sim.Creatures.CreaturesModule.StepOf"/>), the hits it would take kept to show (<see cref="TakeHits"/>), through what
+    /// they would break; one that met something it would not, ran out or came to a closed grid's edge ends where the step says
+    /// (<see cref="ShotTick.End"/>), past the grid too.
     /// </summary>
-    public void Tick(Func<ShotMotion, Projectile, string?, IReadOnlyList<ShotPass>, int?, ShotTick> step, int width, int height)
+    public void Tick(Func<ShotMotion, Projectile, string?, IReadOnlyList<ShotPass>, int?, ShotTick> step)
     {
         foreach (var shot in _shots)
         {
-            if (shot.EndCell != null) continue;
+            if (shot.EndAt != null) continue;
             var next = step(shot.Now, shot.Projectile, shot.Gun.Item, shot.Passed, shot.Carry);
             (shot.Was, shot.Passed, shot.Carry) = (shot.Now, next.Passed, next.Carry);
             _hits.AddRange(next.Hits);
-            if (next.Met >= 0) shot.EndCell = next.Met;
-            else if (next.Next.Left <= 0 || !ShotFlight.OnGrid(next.Next.X, next.Next.Y, width, height)) shot.EndCell = next.Last;
+            if (next.End is { } end) shot.EndAt = end.At;
             else shot.Now = next.Next;
         }
     }
@@ -156,8 +155,8 @@ public sealed class GunHand
     /// <summary>The shots that ended, taken out.</summary>
     public List<OwnShot> TakeEnded()
     {
-        var ended = _shots.FindAll(s => s.EndCell != null);
-        _shots.RemoveAll(s => s.EndCell != null);
+        var ended = _shots.FindAll(s => s.EndAt != null);
+        _shots.RemoveAll(s => s.EndAt != null);
         return ended;
     }
 

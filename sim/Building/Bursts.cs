@@ -21,10 +21,11 @@ public enum Spoils
 }
 
 /// <summary>
-/// A burst Building was asked for (<see cref="BuildingModule.Bursts"/>): from <paramref name="Cell"/>, of <paramref name="Power"/>, pushing
-/// debris within <paramref name="Push"/> cells; <paramref name="Serial"/> counts every burst since the world was made or loaded, from 1.
+/// A burst Building was asked for (<see cref="BuildingModule.Bursts"/>): from <paramref name="At"/>, on the grid or past it, of
+/// <paramref name="Power"/>, pushing debris within <paramref name="Push"/> cells; <paramref name="Serial"/> counts every burst since the
+/// world was made or loaded, from 1.
 /// </summary>
-public sealed record RecentBurst(int Serial, int Cell, int Power, int Push);
+public sealed record RecentBurst(int Serial, Spot At, int Power, int Push);
 
 /// <summary>
 /// Bursts (unified-damage, damage-scale): the one rule for what a charge or a meteor breaks, as a tool's or a shot's hit, in every
@@ -53,11 +54,10 @@ public sealed partial class BuildingModule
     public IReadOnlyList<RecentBurst> Bursts => _recent;
 
     /// <inheritdoc/>
-    public bool Burst(int peer, int cell, int power, int reach, int push, Spoils spoils)
+    public bool Burst(int peer, Spot from, int power, int reach, int push, Spoils spoils)
     {
-        if (cell < 0 || cell >= _grid.Width * _grid.Height) return false;
         if (_recent.Count == BurstsKept) _recent.RemoveAt(0);
-        _recent.Add(new RecentBurst(++_burstSerial, cell, power, push));
+        _recent.Add(new RecentBurst(++_burstSerial, from, power, push));
         // Cleared before the first cell is priced: what the last burst paid for must not make this one's first cell free.
         _burstBroken.Clear();
         _burstPaid.Clear();
@@ -65,9 +65,11 @@ public sealed partial class BuildingModule
         _burstCracked.Clear();
         _burstSpoils.Clear();
         _burstPeer = peer;
-        if (BurstEnter(cell) is not int first) return false;
-        _wave.Spread(_grid.Width, _grid.Height, cell, first, power, reach, BurstEnter, (at, cost) =>
+        if (BurstEnter(from) is not int first) return false;
+        _wave.Spread(from, first, power, reach, BurstEnter, (spot, cost) =>
         {
+            // Past the grid nothing stands to break.
+            if (_grid.CellOf(spot) is not int at) return;
             // A wall by its cell; a machine or piece once, by its key, whichever of its cells is paid for first.
             switch (TargetAt(at))
             {
@@ -80,8 +82,9 @@ public sealed partial class BuildingModule
                     break;
             }
             if (spoils == Spoils.Lost && BackCost(at) is int back && power - cost >= back) _burstBacks.Add(at);
-        }, (at, left) =>
+        }, (spot, left) =>
         {
+            if (_grid.CellOf(spot) is not int at) return;
             int crack = CrackOf(_burstPeer, at, left);
             if (TargetAt(at) is { Kind: not TargetKind.Plant } t) _burstCracked.Add((t.Key, crack));
         });
@@ -97,8 +100,9 @@ public sealed partial class BuildingModule
                 if (peer != FloorStack.Nobody && Kinds[plant.Kind].Yields is { Count: > 0 } yields) _crewOps.Loot(peer, yields);
             }
         if (shocked && peer != FloorStack.Nobody) _crewOps.Shock(peer, Ruins.CradleShock, Harm.Shock);
-        // All it broke thrown at once from where it burst, a few pieces rather than a stack a cell carpeting the crater.
-        if (_burstSpoils.Count > 0) _itemsOps.Spray([.. _burstSpoils], cell, 0, Content.Floor.BurstPieces);
+        // All it broke thrown at once from where it burst, a few pieces rather than a stack a cell carpeting the crater; from past
+        // the grid, from the lowest cell it broke, as floating loot waits for space-layers A-3.
+        if (_burstSpoils.Count > 0) _itemsOps.Spray([.. _burstSpoils], _grid.CellOf(from) ?? _burstBroken[0], 0, Content.Floor.BurstPieces);
         _burstBacks.Sort();
         foreach (int at in _burstBacks)
         {
@@ -117,13 +121,15 @@ public sealed partial class BuildingModule
     }
 
     /// <summary>
-    /// What a burst pays to enter <paramref name="cell"/> besides its step (<see cref="TargetAt"/>): nothing open or for a plant; a wall,
+    /// What a burst pays to enter <paramref name="at"/> besides its step (<see cref="TargetAt"/>): nothing open or for a plant; a wall,
     /// piece or machine what is left of its strength (a pile's read as tenths), over <see cref="Damage.OwnShipTakes"/> where
     /// the burst's peer's own ship (<see cref="OwnShip"/>), a piece or machine once, nothing more once one cell of it is entered; null where it stops: the fog,
-    /// what nothing breaks (bedrock, lava, the lifepod), a structure that is no target (a grate).
+    /// what nothing breaks (bedrock, lava, the lifepod), a structure that is no target (a grate). Past the grid, nothing in open space on
+    /// the ship, null on a closed grid's edge (<see cref="Grid.IGridQueries.Solid(Spot)"/>).
     /// </summary>
-    private int? BurstEnter(int cell)
+    private int? BurstEnter(Spot at)
     {
+        if (_grid.CellOf(at) is not int cell) return _grid.Solid(at) ? null : 0;
         if (!_grid.Zone.Contains(cell % _grid.Width, cell / _grid.Width)) return null;
         if (TargetAt(cell) is not { } target) return _grid.StructureAt(cell) != Structure.Empty ? null : 0;
         if (target.Kind == TargetKind.Plant) return 0;

@@ -32,6 +32,16 @@ public class BurstTests
     /// <summary>The same aboard the ship in the starting space, where tools break nothing.</summary>
     private static Scenario Aboard(string map, string materials) => new(Layout.Parse(map).WithMaterials(materials));
 
+    /// <summary>
+    /// <paramref name="row"/> of <paramref name="materials"/> aboard, ringed by bedrock: past the ship's grid is open space
+    /// (space-layers), where a burst would get round the row. Its cell x is cell <c>Width + 1 + x</c> of the grid.
+    /// </summary>
+    private static Scenario Ringed(string row, string materials)
+    {
+        string edge = new('#', row.Length + 2), rock = new('b', row.Length + 2);
+        return Aboard($"{edge}\n#{row}#\n{edge}", $"{rock}\nb{materials}b\n{rock}");
+    }
+
     /// <summary>A hero on the small spire planet, at its spawn far from the hall; its suit endless if <paramref name="breathing"/>.</summary>
     private static Scenario Down(bool breathing = true)
     {
@@ -49,7 +59,7 @@ public class BurstTests
 
     private static int At(Scenario w, int x, int y) => y * w.M.Grid.Width + x;
 
-    private static bool Burst(Scenario w, int cell, int power, int reach = 8) => w.M.Building.Burst(0, cell, power, reach, 0, Spoils.Drop);
+    private static bool Burst(Scenario w, int cell, int power, int reach = 8) => w.M.Building.Burst(0, w.SpotOf(cell), power, reach, 0, Spoils.Drop);
 
     private static (int Cell, int Damage)[] Cracks(Scenario w) => [.. w.M.Building.Cracks.Select(c => (c.Cell, c.Damage))];
 
@@ -89,29 +99,29 @@ public class BurstTests
     [Fact]
     public void AboardAPlayersOwnBurstPaysTenTimesAndCracksByATenthNineChargesToAScrapWall()
     {
-        var w = Aboard(".####", ".wwww");
-        Burst(w, 0, Charge);
-        Assert.NotNull(w.M.Grid.WallAt(1));
-        Assert.Equal([(1, Tenth(Charge - Damage.Step))], Cracks(w));
+        var w = Ringed(".####", ".wwww");
+        Burst(w, 8, Charge);
+        Assert.NotNull(w.M.Grid.WallAt(9));
+        Assert.Equal([(9, Tenth(Charge - Damage.Step))], Cracks(w));
         Assert.Equal(49, Tenth(Charge - Damage.Step));
         int charges = 1;
-        for (; charges < 20 && w.M.Grid.WallAt(1) != null; charges++) Burst(w, 0, Charge);
+        for (; charges < 20 && w.M.Grid.WallAt(9) != null; charges++) Burst(w, 8, Charge);
         Assert.Equal(9, charges);
-        Assert.NotNull(w.M.Grid.WallAt(2));
+        Assert.NotNull(w.M.Grid.WallAt(10));
         Assert.Equal(1, Lying(w, "scrapChunk"));
         // A crack under the tenth's 1 is none.
-        var faint = Aboard(".#", ".w");
-        Burst(faint, 0, Damage.Step + 9);
+        var faint = Ringed(".#", ".w");
+        Burst(faint, 5, Damage.Step + 9);
         Assert.Empty(Cracks(faint));
     }
 
     [Fact]
     public void AboardABurstOfNoOnesAMeteorsIsInFull()
     {
-        var w = Aboard(".####", ".wwww");
-        Assert.True(w.M.Building.Burst(FloorStack.Nobody, 0, Charge, 8, 0, Spoils.Lost));
-        Assert.Null(w.M.Grid.WallAt(1));
-        Assert.Equal([(2, Charge - Damage.Step - Scrap - Damage.Step)], Cracks(w));
+        var w = Ringed(".####", ".wwww");
+        Assert.True(w.M.Building.Burst(FloorStack.Nobody, w.SpotOf(8), Charge, 8, 0, Spoils.Lost));
+        Assert.Null(w.M.Grid.WallAt(9));
+        Assert.Equal([(10, Charge - Damage.Step - Scrap - Damage.Step)], Cracks(w));
     }
 
     [Fact]
@@ -124,7 +134,7 @@ public class BurstTests
         // The first wall of the vessel's middle row.
         int width = v.Grid.Width, row = v.Grid.Height / 2;
         int hull = Enumerable.Range(0, width).Select(x => row * width + x).First(c => v.Grid.WallAt(c) != null);
-        Assert.True(v.Building.Burst(0, hull, v.Grid.WallAt(hull)!.Strength, 0, 0, Spoils.Drop));
+        Assert.True(v.Building.Burst(0, v.Grid.SpotOf(hull), v.Grid.WallAt(hull)!.Strength, 0, 0, Spoils.Drop));
         Assert.Null(v.Grid.WallAt(hull));
     }
 
@@ -194,7 +204,7 @@ public class BurstTests
         int under = Cell(w, 24, 58);
         int air = m.Crew.HeroOf(0)!.Air;
         for (int i = 0; i < 10 && !m.Building.Relics.Single(r => r.Kind == Ruins.Cradle).Taken; i++)
-            m.Building.Burst(0, under, Charge, Blasting.Charge.Reach, 0, Spoils.Drop);
+            m.Building.Burst(0, m.Grid.SpotOf(under), Charge, Blasting.Charge.Reach, 0, Spoils.Drop);
         Assert.True(m.Building.Relics.Single(r => r.Kind == Ruins.Cradle).Taken);
         Assert.Equal(Ruins.CradleShock, air - m.Crew.HeroOf(0)!.Air);
         Assert.Equal(Flora.Get(Ruins.Cradle).Yields.Single().Count, m.Items.Floor.Where(s => s.Item == Ruins.Shard).Sum(s => s.Count));
@@ -209,7 +219,7 @@ public class BurstTests
         Assert.Equal(2, wardens.Count);
         int post = Post(w, Ruins.PostLeft);
         for (int i = 0; i < 6 && m.Building.PostAt(post) != null; i++)
-            m.Building.Burst(0, post, Charge, Blasting.Charge.Reach, 0, Spoils.Drop);
+            m.Building.Burst(0, m.Grid.SpotOf(post), Charge, Blasting.Charge.Reach, 0, Spoils.Drop);
         Assert.Null(m.Building.PostAt(post));
         w.Run();
         Assert.Single(m.Creatures.Creatures, c => c.Species == Tune.Warden.Id);

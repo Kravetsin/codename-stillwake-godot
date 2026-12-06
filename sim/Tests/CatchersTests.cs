@@ -104,11 +104,11 @@ public class CatchersTests
     {
         var w = Arrive(Arrive(Field(), 40), 10, peer: 1);
         long before = Worth(w);
-        w.M.Building.Burst(1, Cell(60, Ground + 2), 400, 3, 0, Spoils.Drop);
+        w.M.Building.Burst(1, new Spot(60, Ground + 2), 400, 3, 0, Spoils.Drop);
         Assert.True(Worth(w) > before);
         Assert.Equal(Worth(w) - before, w.M.Crew.HeroOf(1)!.Wanted);
         Assert.Equal(0, w.M.Crew.HeroOf(0)!.Wanted);
-        w.M.Building.Burst(FloorStack.Nobody, Cell(80, Ground + 2), 400, 3, 0, Spoils.Drop);
+        w.M.Building.Burst(FloorStack.Nobody, new Spot(80, Ground + 2), 400, 3, 0, Spoils.Drop);
         Assert.Equal(0, w.M.Crew.HeroOf(0)!.Wanted);
     }
 
@@ -1344,11 +1344,11 @@ public class CatchersTests
         throw new InvalidOperationException("the missile never ended");
     }
 
-    /// <summary>How far, in cells, cell <paramref name="cell"/> lies from its hero's.</summary>
-    private static double FromItsHero(Scenario w, int cell)
+    /// <summary>How far, in cells, <paramref name="at"/> lies from its hero's spot; past the map for none.</summary>
+    private static double FromItsHero(Scenario w, Spot? at)
     {
         var (x, y) = w.M.Creatures.HeroAt(0)!.Value;
-        return Math.Sqrt(Math.Pow(cell % SW - x, 2) + Math.Pow(cell / SW - y, 2));
+        return at is { } s ? Math.Sqrt(Math.Pow(s.X - x, 2) + Math.Pow(s.Y - y, 2)) : double.MaxValue;
     }
 
     /// <summary>
@@ -1379,7 +1379,7 @@ public class CatchersTests
         Assert.Equal(Hunt.Missile.Tell, launched - tell);
         Assert.Equal(launched + Hunt.Missile.Every, next);
         Assert.NotNull(end);
-        Assert.True(end!.Value.Burst >= 0);
+        Assert.NotNull(end!.Value.Burst);
         Assert.True(FromItsHero(w, end.Value.Burst) <= Spec.Blasting.Missile.Wave, $"{FromItsHero(w, end.Value.Burst):F1} off");
     }
 
@@ -1402,7 +1402,7 @@ public class CatchersTests
         });
         Assert.True(dodging);
         Assert.False(end.Met);
-        Assert.True(end.Burst >= 0);
+        Assert.NotNull(end.Burst);
         Assert.True(FromItsHero(w, end.Burst) > Spec.Blasting.Missile.Wave, $"{FromItsHero(w, end.Burst):F1} off");
     }
 
@@ -1426,7 +1426,7 @@ public class CatchersTests
         debris.Pieces.Add(wreck);
         var end = Flown(w, c, hx - 70, hy, 0);
         Assert.True(end.Met);
-        Assert.True(end.Burst % SW < hx - 30, "bursts at the wreck");
+        Assert.True(end.Burst!.Value.X < hx - 30, "bursts at the wreck");
         Assert.Equal(Spec.Shots.Missile.Damage + Spec.Blasting.Missile.WreckDamage, wreck.Damage);
     }
 

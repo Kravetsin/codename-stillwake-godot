@@ -58,11 +58,10 @@
   `Cost` and held growths, a piece whole; `Carries`% of the surplus to the next cell on the line from the hand (`HewCells`: the
   hero's), the larger, once. `building.nothingToDig`, then `items.flat` / `items.notRunning`. `Hit`, a shot's, strikes a cell
   `ShotTakes` allows, returning its surplus if it broke, the yield the shooter's here, else anyone's. No tool hits back walls.
-- **`Burst(peer, cell, power, reach, push, Spoils)`** (damage-scale): logged in `Bursts` (unsaved,
-  debris-bursts); a `Wave`, steps `Damage.Step`; a cell costs its
-  strength left (a pile's read as tenths), a piece or machine once, by the one rule; bedrock, lava, fog, the lifepod stop
-  it. Paid ones break, unpaid crack at their head by what was left.
-  `Drop` (a charge): `Spray`ed from `cell`, `Crushed` if set (loot-pieces); `Lost` (a meteor): costs gone, and back walls entered where what is
+- **`Burst(peer, at, power, reach, push, Spoils)`** (damage-scale): logged in `Bursts` (unsaved, debris-bursts); a `Wave`,
+  steps `Damage.Step`, off the grid by `Grid`; a cell costs its strength left (a pile's read as tenths), a piece or
+  machine once, by the one rule; bedrock, lava, fog, the lifepod stop it. Paid ones break, unpaid crack at their head by what was left.
+  `Drop` (a charge): `Spray`ed there, `Crushed` if set (loot-pieces); `Lost` (a meteor): costs gone, and back walls entered where what is
   left pays. A machine broken `Spill`s and `Scrap`s (`Unbuild`), cables on a peg; a net lays its cost down; a felled cradle
   shocks `peer` once.
 - **Cracks heal** (0077): dropped once `Builds.CrackHeals` ticks unhit, or in derivation once their wall or plant is gone.

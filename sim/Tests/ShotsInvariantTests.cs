@@ -43,8 +43,8 @@ public class ShotsInvariantTests
     private static string? Broken(Scenario w, Dictionary<int, (int X, int Y)> was, HashSet<(int Shot, int Cell)> hit)
     {
         foreach (var h in w.M.Creatures.Hits)
-            if (h.What == ShotTarget.Solid && h.Damage > 0 && Spec.Shots.GunOf(h.Gun)?.Pierces == Spec.Pierce.All && !hit.Add((h.Shot, h.Cell)))
-                return $"shot {h.Shot} hit cell {h.Cell} twice";
+            if (h.What == ShotTarget.Solid && h.Damage > 0 && Spec.Shots.GunOf(h.Gun)?.Pierces == Spec.Pierce.All && !hit.Add((h.Shot, w.M.Grid.CellOf(h.At)!.Value)))
+                return $"shot {h.Shot} hit cell {h.At} twice";
         var shots = w.M.Creatures.Shots;
         for (int i = 0; i < shots.Count; i++)
         {
@@ -56,9 +56,9 @@ public class ShotsInvariantTests
             if (s.Left <= 0 || s.Left > most) return $"shot {s.Id} with {s.Left} ticks left";
             if (!was.TryGetValue(s.Id, out var from)) continue;
             int solid = -1;
-            Rays.Walk(Width, Height, from.X, from.Y, s.X - from.X, s.Y - from.Y, cell =>
+            Rays.Walk(from.X, from.Y, s.X - from.X, s.Y - from.Y, at =>
             {
-                if (w.M.Grid.Solid(cell) && !s.Passed.Contains(new ShotPass(ShotTarget.Solid, w.M.Building.ShotKey(cell)))) solid = cell;
+                if (w.M.Grid.CellOf(at) is int cell && w.M.Grid.Solid(cell) && !s.Passed.Contains(new ShotPass(ShotTarget.Solid, w.M.Building.ShotKey(cell)))) solid = cell;
                 return solid >= 0;
             });
             if (solid >= 0) return $"shot {s.Id} flew through solid cell {solid}";

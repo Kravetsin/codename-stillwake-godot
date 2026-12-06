@@ -112,8 +112,8 @@ public class TumbleTests
         Assert.Equal((38_500, 10_500, 8_200), (hold.X, hold.Y, hold.Angle));
         var shape = Shape(w, hold);
         var (x, y) = shape.At(shape.HalfW - 300, 0);
-        int cell = y / Unit * w.M.Grid.Width + x / Unit;
-        Assert.False(TurnedBox.Of(hold.Id, hold.X, hold.Y, shape.HalfW, shape.HalfH, 0).Covers(cell, w.M.Grid.Width), "the tip is off the upright box");
+        var cell = Spot.Under(x, y);
+        Assert.False(TurnedBox.Of(hold.Id, hold.X, hold.Y, shape.HalfW, shape.HalfH, 0).Covers(cell), "the tip is off the upright box");
         w.Do(new HewWrecks(Axe, x, y, DownRight)).Run();
         Assert.Empty(w.Refusals);
         Assert.Equal(Spec.Weapons.Axe.Damage, hold.Damage);
@@ -172,8 +172,8 @@ public class TumbleTests
         Assert.Equal((sentry.X + 1_500, sentry.Y), (box.X, box.Y));
         // Row 41 is under its feet upright, through its body turned: a nail along it from the right meets it before its wreck.
         int row = sentry.Y / Unit + 1;
-        Assert.True(box.Covers(row * 160 + 85, 160));
-        Assert.False(TurnedBox.Of(sentry.Id, sentry.X, sentry.Y - 1_500, 1_500, 1_500, 0).Covers(row * 160 + 85, 160));
+        Assert.True(box.Covers(new Spot(85, row)));
+        Assert.False(TurnedBox.Of(sentry.Id, sentry.X, sentry.Y - 1_500, 1_500, 1_500, 0).Covers(new Spot(85, row)));
         w.Do(new Fire(Nailer, 95 * Unit + 500, row * Unit + 500, Left)).Run(10);
         Assert.Equal(Nail, sentry.Damage);
         Assert.Equal(0, piece.Damage);
@@ -227,7 +227,7 @@ public class TumbleTests
         {
             var box = TurnedBox.Of(1, b.X, b.Y, b.HalfW, b.HalfH, b.Angle);
             Assert.Equal(0, box.Gap(b.X, b.Y));
-            Assert.True(box.Covers(b.Y / Unit * 1000 + b.X / Unit, 1000));
+            Assert.True(box.Covers(Spot.Under(b.X, b.Y)));
         });
 
     /// <summary>A box turned half a turn more is the same box: every point's gap the same, every cell covered the same.</summary>
@@ -242,7 +242,7 @@ public class TumbleTests
             var other = TurnedBox.Of(1, b.X, b.Y, b.HalfW, b.HalfH, b.Angle + Half);
             int x = Math.Max(0, b.X + dx), y = Math.Max(0, b.Y + dy);
             Assert.Equal(one.Gap(x, y), other.Gap(x, y));
-            Assert.Equal(one.Covers(y / Unit * 1000 + x / Unit, 1000), other.Covers(y / Unit * 1000 + x / Unit, 1000));
+            Assert.Equal(one.Covers(Spot.Under(x, y)), other.Covers(Spot.Under(x, y)));
         });
     }
 }

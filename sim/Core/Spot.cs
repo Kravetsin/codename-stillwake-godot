@@ -16,6 +16,9 @@ public readonly record struct Spot(int X, int Y)
         return a % b < 0 ? q - 1 : q;
     }
 
+    /// <summary>The spot under the point (<paramref name="x"/>, <paramref name="y"/>) in thousandths of a cell (<see cref="Rays.Cell"/>), rounded down.</summary>
+    public static Spot Under(int x, int y) => new(Down(x, Rays.Cell), Down(y, Rays.Cell));
+
     /// <summary>
     /// This spot clamped to <c>Space.Reach</c> past a grid <paramref name="width"/> by <paramref name="height"/> cells every way: where a hero
     /// entered here is held, so a client reporting a body past it compares the same spot.

@@ -36,23 +36,24 @@ public static class ShotFlight
     /// <summary>
     /// A tick of <paramref name="f"/>: a tick less left, then the walk from its point to the new one (<see cref="Rays.Walk"/>), its
     /// own cell first, falling by its fall and half of <paramref name="gravity"/> (rounded down), its fall then gaining the whole: the
-    /// tick's mean, so its arc is the parabola's at every tick. <c>Met</c> is the first cell <paramref name="stops"/> says true of, the
-    /// x one first at an exact corner, -1 for none; <c>Last</c> the last cell the walk asked of, on the grid. Each cell is asked
-    /// once, none after <c>Met</c>: the sim's <paramref name="stops"/> hits what it meets there as it is asked, the walk going on
-    /// over the world so changed (2026-10-27-shots-pierce); a client's copy only asks.
+    /// tick's mean, so its arc is the parabola's at every tick. <c>Met</c> is the first spot <paramref name="stops"/> says true of, the
+    /// x one first at an exact corner, null for none; <c>Last</c> the last spot it flew through short of that, its own when it met at
+    /// once. Each spot is asked once, none after <c>Met</c>, on the grid or past it: only <paramref name="stops"/> ends the walk
+    /// (space-layers). The sim's hits what it meets there as it is asked, the walk going on over the world so changed
+    /// (2026-10-27-shots-pierce); a client's copy only asks.
     /// </summary>
-    public static (ShotMotion Next, int Met, int Last) Step(ShotMotion f, int gravity, int width, int height, Func<int, bool> stops)
+    public static (ShotMotion Next, Spot? Met, Spot Last) Step(ShotMotion f, int gravity, Func<Spot, bool> stops)
     {
-        int fall = f.VY + gravity / 2, met = -1, last = -1;
-        Rays.Walk(width, height, f.X, f.Y, f.VX, fall, cell =>
+        int fall = f.VY + gravity / 2;
+        Spot? met = null;
+        var last = Spot.Under(f.X, f.Y);
+        Rays.Walk(f.X, f.Y, f.VX, fall, at =>
         {
-            last = cell;
-            if (met < 0 && stops(cell)) met = cell;
-            return met >= 0;
+            // At an exact corner the walk asks the spot below after the side one met: the side one stands.
+            if (met == null && stops(at)) met = at;
+            else if (met == null) last = at;
+            return met != null;
         });
         return (new ShotMotion(f.X + f.VX, f.Y + fall, f.VX, f.VY + gravity, f.Left - 1), met, last);
     }
-
-    /// <summary>Whether (<paramref name="x"/>, <paramref name="y"/>), in thousandths of a cell, is on a grid <paramref name="width"/> by <paramref name="height"/> cells.</summary>
-    public static bool OnGrid(int x, int y, int width, int height) => x >= 0 && y >= 0 && x < width * Unit && y < height * Unit;
 }

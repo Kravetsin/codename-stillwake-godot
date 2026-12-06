@@ -220,7 +220,7 @@ public sealed partial class CreaturesModule : Module<CreaturesState>
         var spec = Spec.Get(creature.Species);
         // A tool's pace is its weapon's (0098): the drill's quick hits each knock a share, rounded toward none.
         int? from = HeroCell(c.From);
-        Hurt(creature, spec, _held.Damage(c.From, c.Tool), new Hit(c.From, AwayFrom(creature, from),
+        Hurt(creature, spec, _held.Damage(c.From, c.Tool), new Hit(c.From, AwayFrom(creature, from is int f ? _grid.SpotOf(f) : null),
             Math.Min(Spec.KnockPace, Content.Weapons.Of(c.Tool)!.Pace), _debris.Clock + 1, Line: LineFrom(creature, spec, from)));
     }
 
@@ -343,14 +343,14 @@ public sealed partial class CreaturesModule : Module<CreaturesState>
     private int TopCell(Creature c, Spec.Species spec) => Spot.Down(c.Y - spec.Body.Height * Unit, Unit) * _grid.Width + Spot.Down(c.X, Unit);
 
     /// <summary>
-    /// Which way across <paramref name="c"/> goes away from a hero reported at <paramref name="cell"/>: the sign of its middle less the
-    /// cell's; level with it, or with no hero on the grid, back against its way (right when still).
+    /// Which way across <paramref name="c"/> goes away from <paramref name="at"/>, a hero's reported spot or a burst's: the sign of its
+    /// middle less the spot's; level with it, or with none, back against its way (right when still).
     /// </summary>
-    private int AwayFrom(Creature c, int? cell)
+    private int AwayFrom(Creature c, Spot? at)
     {
-        if (cell is int at && at >= 0 && at < _grid.Width * _grid.Height)
+        if (at is { } spot)
         {
-            int dx = c.X - (at % _grid.Width * Unit + Unit / 2);
+            long dx = c.X - ((long)spot.X * Unit + Unit / 2);
             if (dx != 0) return Math.Sign(dx);
         }
         return c.VX > 0 ? -1 : 1;

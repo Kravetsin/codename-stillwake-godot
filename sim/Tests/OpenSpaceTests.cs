@@ -2,7 +2,9 @@ using System.Text.Json.Nodes;
 using FsCheck;
 using FsCheck.Fluent;
 using FsCheck.Xunit;
+using Stillwake.Sim.Creatures;
 using Stillwake.Sim.Crew;
+using Stillwake.Sim.Debris;
 using Xunit;
 
 namespace Stillwake.Sim.Tests;
@@ -176,5 +178,142 @@ public class OpenSpaceTests
         Assert.Equal(strip, w.On(1).Crew.HeroOf(1)!.At);
         w.Run(100);
         Assert.Empty(w.Refusals);
+    }
+
+    /// <summary>A piece of <paramref name="item"/> put out by hand, its middle at (<paramref name="x"/>, <paramref name="y"/>) in thousandths of a cell, <paramref name="damage"/> taken.</summary>
+    private static Piece Put(Scenario w, int x, int y, string item, int damage = 0)
+    {
+        var debris = (DebrisState)w.M.Debris.Slice;
+        var p = new Piece { Id = debris.NextId++, Zone = Content.Debris.Far.Id, Item = item, X = x, Y = y, Start = x, SeenAt = debris.Clock, Damage = damage };
+        debris.Pieces.Add(p);
+        SentryTests.Guarded(w);
+        return p;
+    }
+
+    private const int Unit = Rays.Cell, Right = 0, Left = 128, Up = 192;
+    private static readonly string Nailer = Content.Shots.Nailer.Item, Axe = Content.Weapons.Axe.Item;
+
+    [Fact]
+    public void ANailFiredPastTheShipsGridHitsAWreckOnItAndOneFiredAwayFliesItsWholeLifeThere()
+    {
+        // The ship's open space, 320 cells by 20; hero 0 30 cells left of it.
+        var w = ShotsTests.Space();
+        // Hero 1 on the grid keeps the wreck seen: debris sees no one off it till A-3.
+        w.Do(new Enter(-30, 10)).Do(new EnterCell(16 * 320 + 20) { From = 1 }).Run();
+        var wreck = Put(w, 20_000, 10_000, "engineBlock");
+        w.Do(new Fire(Nailer, -29_500, 10_500, Right)).Run(30);
+        Assert.Empty(w.Refusals);
+        Assert.Equal(Content.Shots.DamageOf(Nailer, Content.Shots.Nail.Id), wreck.Damage);
+
+        w.Do(new Fire(Nailer, -30_500, 10_500, Left)).Run();
+        var away = w.M.Creatures.Shots[^1];
+        int life = away.Left, flown = 0;
+        ShotEnd? end = null;
+        for (; flown < 2 * life && end == null; flown++)
+        {
+            w.Run();
+            end = w.M.Creatures.Ended.Any(e => e.Id == away.Id) ? w.M.Creatures.Ended.Single(e => e.Id == away.Id) : null;
+        }
+        // Its life spent, not cut at the grid it never met: where it last flew, nothing met.
+        Assert.Equal(life, flown);
+        Assert.NotNull(end);
+        var e = end.Value;
+        Assert.False(e.Met);
+        Assert.Equal(10, e.At.Y);
+        Assert.True(e.At.X <= -30 - Content.Shots.Nailer.Reach + 1, $"{e.At}");
+    }
+
+    [Fact]
+    public void AnAxeOnTheShipsEdgeStrikesAWreckPastIt()
+    {
+        var w = ShotsTests.Space();
+        w.Do(new Enter(0, 10)).Run();
+        // Debris past the grid is let go each tick till A-3: put out and struck on one tick, the command first.
+        // A drum, 4 cells by 4, its box clear of the grid.
+        var wreck = Put(w, -3_500, 10_500, "fuelDrum");
+        Assert.Equal(new[] { wreck }, w.M.Debris.Struck(Axe, 500, 10_500, Left));
+        w.Do(new HewWrecks(Axe, 500, 10_500, Left)).Run();
+        Assert.Empty(w.Refusals);
+        Assert.Equal(Content.Weapons.Axe.Damage, wreck.Damage);
+        Assert.Equal(0, wreck.Struck!.By);
+    }
+
+    [Fact]
+    public void ADrumBurstingPastTheShipsGridIsLoggedForItsPushAndHurtsTheHeroesInItsWave()
+    {
+        // Hero 0 on the grid's edge, 3 cells from the drum; hero 1 off the grid 7 cells past it; hero 2 17 cells, past its wave of 12.
+        var w = ShotsTests.Space();
+        w.Do(new Enter(0, 10)).Do(new Enter(-10, 10) { From = 1 }).Do(new Enter(-20, 10) { From = 2 }).Run();
+        var hurts = Enumerable.Range(0, 3).Select(p => w.M.Crew.HeroOf(p)!.Hurts).ToList();
+        var drum = Put(w, -2_500, 10_500, "fuelDrum", Content.Wreckage.HpOf("fuelDrum")!.Value - 1);
+        w.Do(new HewPieces(Axe, [drum.Id])).Run();
+        Assert.Empty(w.Refusals);
+        Assert.Equal([new PendingBurst(new Spot(-3, 10), 0, "fuelDrum")], w.M.Creatures.DrumBursts);
+        var drumBlast = Content.Blasting.Drum;
+        var logged = w.M.Building.Bursts[^1];
+        Assert.Equal((new Spot(-3, 10), drumBlast.Power, drumBlast.Push), (logged.At, logged.Power, logged.Push));
+        Assert.Equal([hurts[0] + 1, hurts[1] + 1, hurts[2]], Enumerable.Range(0, 3).Select(p => w.M.Crew.HeroOf(p)!.Hurts));
+    }
+
+    [Fact]
+    public void OnAPlanetANailStillEndsAtTheGridsEdge()
+    {
+        var w = new Scenario(Layout.Parse(string.Join('\n', Enumerable.Repeat("......", 9).Append("######"))) with { Kind = Content.Surfaces.TestStrip.Id })
+            .Do(new EnterCell(8 * 6 + 2)).GiveItems(0, (Nailer, 1), (Content.Shots.Nail.Id, 5)).Wields(Nailer).Run();
+        w.Do(new Fire(Nailer, 2_500, 5_500, Up)).Run();
+        ShotEnd? end = null;
+        for (int t = 0; t < 20 && end == null; t++)
+        {
+            w.Run();
+            end = w.M.Creatures.Ended.Count > 0 ? w.M.Creatures.Ended.Single() : null;
+        }
+        Assert.Equal(new ShotEnd(1, Ref.Hero(0), Content.Shots.Nail.Id, Nailer, new Spot(2, 0), false), end);
+        // Nor fires from past it, where every place is solid.
+        w.Do(new Fire(Nailer, 2_500, -1, Up)).Run();
+        Assert.Equal("creatures.blocked", w.Refusals.Single().Reason);
+    }
+
+    [Fact]
+    public void ARayWalkedAcrossTheWholeReachVisitsEveryColumnOnceWithoutOverflowing()
+    {
+        // From the reach's left end to past its right, the widest a walk can be: every column once, in order.
+        int from = -Reach * Unit + Unit / 2;
+        long run = 2L * Reach * Unit + 40 * Unit;
+        int count = 0, row = 0;
+        long last = -Reach - 1L;
+        bool ordered = true;
+        Rays.Walk(from, Unit / 2, run, 0, at =>
+        {
+            ordered &= at.X == last + 1 && at.Y == row;
+            last = at.X;
+            count++;
+            return false;
+        });
+        Assert.True(ordered);
+        Assert.Equal(2 * Reach + 41, count);
+        // And down a diagonal from the far corner: no column or row skipped.
+        long x = Reach, y = Reach;
+        bool stepped = true;
+        int corner = Reach * Unit + Unit / 2;
+        Rays.Walk(corner, corner, -2L * Reach * Unit, -2L * Reach * Unit + 7, at =>
+        {
+            stepped &= Math.Abs(at.X - x) + Math.Abs(at.Y - y) <= 2 && at.X <= x && at.Y <= y;
+            (x, y) = (at.X, at.Y);
+            return false;
+        });
+        Assert.True(stepped);
+        Assert.Equal((-Reach, -Reach), (x, y));
+    }
+
+    [Fact]
+    public void AFormatSeventyNineDrumsPendingBurstCellBecomesItsSpot()
+    {
+        var w = World();
+        int width = w.M.Grid.Width;
+        var save = JsonNode.Parse(w.World.Save())!.AsObject();
+        save["format"] = 79;
+        save["slices"]!["debris"]!["bursting"] = new JsonArray(new JsonObject { ["cell"] = 600 * width + 1000, ["peer"] = 2, ["kind"] = "fuelDrum" });
+        w.Reload(Migrations.Upgrade(save.ToJsonString()));
+        Assert.Equal([new PendingBurst(new Spot(1000, 600), 2, "fuelDrum")], ((DebrisState)w.M.Debris.Slice).Bursting);
     }
 }

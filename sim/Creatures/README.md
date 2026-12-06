@@ -12,7 +12,7 @@
 | `Dock.cs` | A guard asleep in its dock. |
 | `Drives.cs` | Grazers' drives. |
 | `Flyer.cs` | A flying body. |
-| `Fuzz.cs` | For the desync suite. |
+| `Fuzz.cs` | Desync fuzz. |
 | `Guard.cs` | `Guard`, `Return`, `CutTether`. |
 | `Hunt.cs` | The catcher's hunt. |
 | `Live.cs` | The tick. |
@@ -77,10 +77,10 @@ pinned (`CreatureContractTests`). The dead go at the blow.
   shut doorway it pries (`Pry`, `SetDoorway`), never the way in.
 - **The hit path** (`Strike`, a shot): unless a drive `Shields`, damage; dead at hit points, `Yields` sprayed, `Purse` earned;
   else knocked (`Life.Knock`, `Hop`), its act cut if cuttable, drives told till one claims it.
-- **Shots:** `Fire` takes ammo and `Energy`; a tick, in id order, each steps to a solid cell, the lowest-id creature, a
-  machine (the lifepod stops it), a wreck (not `Passed`), on through bodies it `Pierces`, cells it `Carries`; falls
-  (`ShotFlight`). `Homes`: turns `Turn` a tick, bursts in `Reach`; `Bursts`: at the first it meets. **A burst** (fuel-drums,
-  debris-bursts): wrecks in `Wave` take `WreckDamage`, awake heroes and live creatures it sees `Body`, each once.
+- **Shots:** `Fire` takes ammo and `Energy`; a tick, in id order, each steps the plane (`ShotFlight`) to a solid cell,
+  the lowest-id creature, a machine (the lifepod stops it), a wreck (not `Passed`), on through bodies it `Pierces`, cells it
+  `Carries`; falls. `Homes`: turns `Turn` a tick, bursts in `Reach`; `Bursts`: at the first it meets.
+  **A burst** (fuel-drums, debris-bursts): wrecks in `Wave` take `WreckDamage`, awake heroes and live creatures it sees `Body`, each once.
 - **`HitBy(Creature)`**, **`Bolted(Arc)`**, as a hero's client saw it: a `Blow` of the move's `Damage`, the act ends; or
   the arc's projectile's, once a hero. **`Release`** (dev): `Place`. **`Threatens(peer)`**: one in `ThreatReach` acts or hunts.
 - **Kept or gone** (0102): out of every keep box, gone `Linger` after; out of a hard box, at once. **Spawning:** on the beat a
@@ -91,12 +91,12 @@ pinned (`CreatureContractTests`). The dead go at the blow.
 
 `Strike`: `creatures.gone`, `items.flat`, `items.notRunning`. `HitBy`: `creatures.gone`, `creatures.notAttacking`. `Release` (a catcher: its sender):
 `creatures.notHere` (posted, aboard; no gravity), `creatures.blocked` (off the grid; in solid), `creatures.full`, `creatures.noPiece`
-(a clinger, no wreck). `Fire`: `creatures.noGun`, `creatures.blocked` (muzzle off the grid), `items.notEnough`, `items.flat`. `Bolted`: `creatures.gone`.
+(a clinger, no wreck). `Fire`: `creatures.noGun`, `creatures.blocked` (past the reach, a closed edge), `items.notEnough`, `items.flat`. `Bolted`: `creatures.gone`.
 
 ## Guarantees
 
 - Every creature on the grid, walker or flyer out of solid, a catcher afloat all in `Space`; damage below hit points; ids only grow; at most `Max`;
-  ticks never past a length; a charge, or an arc a hero, hurts once at most; suits in range; a shut shell never hurt; a patch on the grid within `Lasts` (`CreaturesInvariantTests`). Every shot on the grid, in reach, never through solid (`ShotsInvariantTests`).
+  ticks never past a length; a charge, or an arc a hero, hurts once at most; suits in range; a shut shell never hurt; a patch on the grid within `Lasts` (`CreaturesInvariantTests`). No shot leaves its walls or reach, never through solid (`ShotsInvariantTests`).
 - Nothing to spawn: nothing drawn; only `Watermark` moves.
 
 ## Deliberately not handled

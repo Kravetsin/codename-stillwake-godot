@@ -12,8 +12,10 @@ namespace Stillwake.Game.Features.Crew;
 
 /// <summary>
 /// A tool's hit as a fan of rays from the shoulder (tool-reach): each ray of the weapon's fan (<c>Arc</c>, <c>Rays</c>, <c>Range</c>)
-/// walked over the grid as the sim walks one (<see cref="Rays"/>), stopping at its first cell that stops a body; it strikes the cells
-/// it walked and every wreck whose drawn pixels and every creature it crosses before it stops: a wreck shields none behind it.
+/// walked over the plane as the sim walks one (<see cref="Rays"/>), stopping at its first cell that stops a body; it strikes the cells
+/// it walked and every wreck whose drawn pixels and every creature it crosses before it stops: a wreck shields none behind it. Past the
+/// grid it walks on through open space on the ship, wrecks there struck too; a planet's or a vessel's edge stops it unrecorded, as the
+/// sim's does (space-layers).
 /// </summary>
 public static class ToolRays
 {
@@ -28,7 +30,6 @@ public static class ToolRays
     {
         var weapon = Spec.Weapons.Of(tool) ?? throw new InvalidOperationException($"{tool} deals no damage");
         var grid = m.Grid;
-        int width = grid.Width, height = grid.Height;
         var hand = Aiming.HandOf(hero);
         (double X, double Y) from = (hand.X, hand.Y);
         var wrecks = WrecksNear(m, outside, progress, (from.X - weapon.Range, from.Y - weapon.Range, from.X + weapon.Range, from.Y + weapon.Range));
@@ -42,9 +43,10 @@ public static class ToolRays
             double ux = dx / (double)Rays.Cell, uy = dy / (double)Rays.Cell;
             walked.Clear();
             int? stopped = null;
-            Rays.Cast(width, height, hand.X, hand.Y, Rays.HeadingOf(weapon, heading, i), weapon.Range, cell =>
+            Rays.Cast(hand.X, hand.Y, Rays.HeadingOf(weapon, heading, i), weapon.Range, at =>
             {
-                walked.Add((cell, EnterOf(cell % width, cell / width, from.X, from.Y, ux, uy)));
+                if (grid.CellOf(at) is not int cell) return grid.Blocks(at);
+                walked.Add((cell, EnterOf(at.X, at.Y, from.X, from.Y, ux, uy)));
                 bool stops = Stops(grid, cell);
                 if (stops) stopped ??= cell;
                 return stops;
@@ -68,12 +70,13 @@ public static class ToolRays
         var (ux, uy) = length > 0 ? (dx / length, dy / length) : (1.0, 0.0);
         var walked = new List<(int Cell, double Enter)>();
         var grid = m.Grid;
-        int width = grid.Width, x = (int)Math.Floor(from.X), y = (int)Math.Floor(from.Y);
+        int x = (int)Math.Floor(from.X), y = (int)Math.Floor(from.Y);
         int? stopped = null;
         // Both ends rounded down, as a cell is: none starts in a cell the last step had not entered.
-        Rays.Walk(width, grid.Height, x, y, (long)Math.Floor(to.X) - x, (long)Math.Floor(to.Y) - y, cell =>
+        Rays.Walk(x, y, (long)Math.Floor(to.X) - x, (long)Math.Floor(to.Y) - y, at =>
         {
-            walked.Add((cell, Math.Clamp(EnterOf(cell % width, cell / width, from.X, from.Y, ux, uy), 0, length)));
+            if (grid.CellOf(at) is not int cell) return grid.Blocks(at);
+            walked.Add((cell, Math.Clamp(EnterOf(at.X, at.Y, from.X, from.Y, ux, uy), 0, length)));
             bool stops = Stops(grid, cell);
             if (stops) stopped ??= cell;
             return stops;

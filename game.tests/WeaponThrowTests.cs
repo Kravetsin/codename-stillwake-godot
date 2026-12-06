@@ -317,8 +317,9 @@ public class WeaponThrowTests
                 {
                     var walked = new List<int>();
                     bool stops = false;
-                    Rays.Walk(size, size, fx, fy, tx - fx, ty - fy, cell =>
+                    Rays.Walk(fx, fy, tx - fx, ty - fy, at =>
                     {
+                        if (grid.CellOf(at) is not int cell) return grid.Blocks(at);
                         walked.Add(cell);
                         bool wall = grid.WallAt(cell) != null || grid.Blocks(cell);
                         stops |= wall;

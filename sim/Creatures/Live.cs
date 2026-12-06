@@ -346,18 +346,27 @@ public sealed partial class CreaturesModule
     /// <summary>Whether nothing solid lies on the straight line from (<paramref name="x"/>, <paramref name="y"/>), in thousandths of a cell, to the middle of cell <paramref name="at"/>.</summary>
     internal bool Sees(int x, int y, (int X, int Y) at) => FirstSolid(x, y, Middle(at.X), Middle(at.Y)) == null;
 
-    /// <summary>The first solid cell on the straight line from (<paramref name="x0"/>, <paramref name="y0"/>) to (<paramref name="x1"/>, <paramref name="y1"/>), walked as a shot's step is (<see cref="Rays.Walk"/>); null for none.</summary>
-    internal int? FirstSolid(int x0, int y0, int x1, int y1)
+    /// <summary>
+    /// The first spot that stops a line (<see cref="Stops"/>) on the straight line from (<paramref name="x0"/>, <paramref name="y0"/>) to
+    /// (<paramref name="x1"/>, <paramref name="y1"/>), walked as a shot's step is (<see cref="Rays.Walk"/>); null for none.
+    /// </summary>
+    internal Spot? FirstSolid(int x0, int y0, int x1, int y1)
     {
-        int? first = null;
-        Rays.Walk(_grid.Width, _grid.Height, x0, y0, x1 - x0, y1 - y0, cell =>
+        Spot? first = null;
+        Rays.Walk(x0, y0, (long)x1 - x0, (long)y1 - y0, at =>
         {
-            if (!Solid(cell)) return false;
-            first = cell;
+            if (!Stops(at)) return false;
+            first = at;
             return true;
         });
         return first;
     }
+
+    /// <summary>
+    /// Whether <paramref name="at"/> stops a shot or a line of sight: on the grid, what stops a creature (<see cref="Solid(int, int)"/>);
+    /// past it, the grid's answer: open space on the ship, solid past a planet's or a vessel's edge (space-layers).
+    /// </summary>
+    internal bool Stops(Spot at) => _grid.CellOf(at) != null ? Solid(at.X, at.Y) : _grid.Solid(at);
 
     /// <summary>
     /// Away from the hero nearest <paramref name="c"/> by box distance in cells, the first in id order at a tie; level with it, or

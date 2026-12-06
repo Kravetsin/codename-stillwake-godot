@@ -448,8 +448,8 @@ internal sealed class HuntDrive : DriveRule
     private static bool StandOff(CreaturesModule m, Creature c, Spec.Species spec, Spec.Hunt hunt, (int X, int Y) at)
     {
         int x = c.X, y = c.Y - spec.Body.Height * Unit / 2;
-        if (m.FirstSolid(x, y, m.Middle(at.X), m.Middle(at.Y)) is not int hull) return false;
-        int dx = m.Middle(hull % m.GridWidth) - x, dy = m.Middle(hull / m.GridWidth) - y;
+        if (m.FirstSolid(x, y, m.Middle(at.X), m.Middle(at.Y)) is not { } hull) return false;
+        int dx = m.Middle(hull.X) - x, dy = m.Middle(hull.Y) - y;
         int off = Math.Max(Math.Abs(dx), Math.Abs(dy)) / Unit, speed = Math.Max(Math.Abs(c.VX), Math.Abs(c.VY));
         // What it runs on slowing to none at its Accel, v² / 2a, so it comes to rest in the band rather than past it.
         int brake = (int)((long)speed * speed / (2L * hunt.Accel) / Unit);
@@ -757,12 +757,12 @@ internal sealed class HuntDrive : DriveRule
         StandStill(m, c, hunt);
         if (m.Clock < c.Recall(ThrowAt)) return;
         c.Keep(ThrowAt, 0);
-        if (ShelterOf(m, c, spec, at) is not int wall) return;
-        m.Lob(c, hunt.Lob.Projectile, c.X, c.Y - spec.Body.Height * Unit / 2, m.Middle(wall % m.GridWidth), m.Middle(wall / m.GridWidth), hunt.Lob.Flight);
+        if (ShelterOf(m, c, spec, at) is not { } wall) return;
+        m.Lob(c, hunt.Lob.Projectile, c.X, c.Y - spec.Body.Height * Unit / 2, m.Middle(wall.X), m.Middle(wall.Y), hunt.Lob.Flight);
     }
 
-    /// <summary>The solid cell nearest its quarry on the straight line from its middle to it: what its charge is thrown at; null for none.</summary>
-    private static int? ShelterOf(CreaturesModule m, Creature c, Spec.Species spec, (int X, int Y) at) =>
+    /// <summary>The solid spot nearest its quarry on the straight line from its middle to it: what its charge is thrown at; null for none.</summary>
+    private static Spot? ShelterOf(CreaturesModule m, Creature c, Spec.Species spec, (int X, int Y) at) =>
         m.FirstSolid(m.Middle(at.X), m.Middle(at.Y), c.X, c.Y - spec.Body.Height * Unit / 2);
 
     /// <summary>Held still: at once on ground, slowing at its <c>Accel</c> where things float.</summary>

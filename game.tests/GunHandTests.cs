@@ -121,11 +121,11 @@ public class GunHandTests
         // Up and right at 45°, from just over the ground.
         var fire = hand.Step(16, pressed: true, Nailer, (2500, 19_900), 224, Spec.Shots.Nail).Fire!;
         w.Step(fire);
-        int? simEnd = null;
+        Spot? simEnd = null;
         for (int t = 0; t < 40 && simEnd == null; t++)
         {
-            hand.Tick((f, p, g, passed, carry) => w.M.Creatures.StepOf(f, p, g, passed, carry), w.M.Grid.Width, w.M.Grid.Height);
-            if (w.M.Creatures.Ended.Count > 0) simEnd = w.M.Creatures.Ended.Single().Cell;
+            hand.Tick((f, p, g, passed, carry) => w.M.Creatures.StepOf(f, p, g, passed, carry));
+            if (w.M.Creatures.Ended.Count > 0) simEnd = w.M.Creatures.Ended.Single().At;
             else
             {
                 var sim = w.M.Creatures.Shots.Single();
@@ -134,7 +134,7 @@ public class GunHandTests
             }
         }
         Assert.NotNull(simEnd);
-        Assert.Equal(simEnd, hand.TakeEnded().Single().EndCell);
+        Assert.Equal(simEnd, hand.TakeEnded().Single().EndAt);
     }
 
     [Fact]
@@ -165,9 +165,9 @@ public class GunHandTests
         // As a guest's frame runs, its copy a round trip ahead: flown on the world before its Fire even applies.
         for (int t = 0; t < 40 && hand.Shots.Count > 0; t++)
         {
-            hand.Tick((f, p, g, passed, carry) => w.M.Creatures.StepOf(f, p, g, passed, carry), w.M.Grid.Width, w.M.Grid.Height);
+            hand.Tick((f, p, g, passed, carry) => w.M.Creatures.StepOf(f, p, g, passed, carry));
             drawn.AddRange(hand.TakeHits().Select(h => (h.What, h.Broke)));
-            if (hand.Shots.Count > 0 && hand.Shots[0].EndCell == null) Assert.True(hand.Shots[0].Passed.Count <= 1);
+            if (hand.Shots.Count > 0 && hand.Shots[0].EndAt == null) Assert.True(hand.Shots[0].Passed.Count <= 1);
             hand.TakeEnded();
         }
         w.Step(fire);
@@ -197,7 +197,7 @@ public class GunHandTests
         // As the host's frame runs: the world's tick, then this hand's shots flown to it.
         w.Step(fire);
         Assert.Empty(w.M.Creatures.Creatures);
-        hand.Tick((f, p, g, passed, carry) => w.M.Creatures.StepOf(f, p, g, passed, carry), w.M.Grid.Width, w.M.Grid.Height);
+        hand.Tick((f, p, g, passed, carry) => w.M.Creatures.StepOf(f, p, g, passed, carry));
         // No copy flown on the host: one stepped now would meet a world its own hit already changed, flying on past the loper unhit.
         Assert.Empty(hand.Shots);
         Assert.Empty(hand.TakeHits());

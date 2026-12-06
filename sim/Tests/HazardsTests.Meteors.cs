@@ -125,12 +125,12 @@ public partial class HazardsTests
     [Fact]
     public void CrackAScrapWallBeforeAnyoneLandsAndBreakItFromPowerThree()
     {
-        var weak = Row("..##############");
-        Assert.Empty(StrikeAt(weak, 15, 2, landed: false).Walls);
-        Assert.Equal([(15, (HazardsModule.Charge(2, Weak)))], Cracks(weak));
-        var strong = Row("..##############");
-        Assert.Equal([15], StrikeAt(strong, 15, 3, landed: false).Walls);
-        Assert.Equal([(14, (HazardsModule.Charge(3, Weak) - Scrap - Content.Damage.Step))], Cracks(strong));
+        var weak = Ringed("..##############");
+        Assert.Empty(StrikeAt(weak, 34, 2, landed: false).Walls);
+        Assert.Equal([(34, (HazardsModule.Charge(2, Weak)))], Cracks(weak));
+        var strong = Ringed("..##############");
+        Assert.Equal([34], StrikeAt(strong, 34, 3, landed: false).Walls);
+        Assert.Equal([(33, (HazardsModule.Charge(3, Weak) - Scrap - Content.Damage.Step))], Cracks(strong));
     }
 
     /// <summary>Iron, 500 a cell to break (damage-scale): power 2 cracks it by its 340, power 3 breaks it.</summary>
@@ -233,7 +233,7 @@ public partial class HazardsTests
         Assert.Equal([3, 4, 5, 6, 7], walls);
         Assert.Equal(walls, backs);
         var charged = Soil();
-        Assert.True(charged.M.Building.Burst(FloorStack.Nobody, 7, HazardsModule.Charge(2, Shower), Shower.Reach, 0, Spoils.Drop));
+        Assert.True(charged.M.Building.Burst(FloorStack.Nobody, charged.SpotOf(7), HazardsModule.Charge(2, Shower), Shower.Reach, 0, Spoils.Drop));
         Assert.All(walls, c => Assert.Null(charged.M.Grid.WallAt(c)));
         Assert.All(Enumerable.Range(0, 8), c => Assert.NotNull(charged.M.Grid.BackAt(c)));
     }
@@ -257,6 +257,17 @@ public partial class HazardsTests
     }
 
     /// <summary>One row of <paramref name="row"/> as drawn, a cell a character, meteors falling; iron built at once over <paramref name="iron"/>.</summary>
+    /// <summary>
+    /// <paramref name="row"/> as <see cref="Row"/> draws it, ringed by bedrock: past the ship's grid is open space (space-layers),
+    /// where a burst would get round the row. Its cell x is cell <c>Width + 1 + x</c> of the grid.
+    /// </summary>
+    private static Scenario Ringed(string row)
+    {
+        string edge = new('#', row.Length + 2), rock = new('b', row.Length + 2);
+        var layout = Layout.Parse($"{edge}\n#{row}#\n{edge}").WithMaterials($"{rock}\nb{new string('.', row.Length)}b\n{rock}");
+        return new Scenario(layout with { Meteors = true }).Run();
+    }
+
     private static Scenario Row(string row, params int[] iron)
     {
         var w = new Scenario(Layout.Parse(row) with { Meteors = true }).Do(new SetInstant(true));

@@ -7,7 +7,7 @@ namespace Stillwake.Game.Tests;
 /// <summary>Which creatures this player's own shots hit (2026-10-29-kills-crumble): heard as its own blows, from afar.</summary>
 public class OwnShotsTests
 {
-    private static ShotHit Hit(Ref by, ShotTarget what, int id) => new(1, by, "nail", "nailer", 0, (0, 0), what, 3, false, id);
+    private static ShotHit Hit(Ref by, ShotTarget what, int id) => new(1, by, "nail", "nailer", new Stillwake.Sim.Spot(0, 0), (0, 0), what, 3, false, id);
 
     [Fact]
     public void OnlyTheCreaturesThisPlayersHeroShotAreItsOwn()

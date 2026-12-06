@@ -19,9 +19,12 @@ public class WaveTests
     private static (List<int> Reached, List<(int Cell, int Left)> Unpaid) Spread(string[] rows, int start, int first, int charge, int most = 8)
     {
         int width = rows[0].Length;
-        int? Enter(int cell) => rows[cell / width][cell % width] switch { '#' => null, '.' => 0, var c => c - '0' };
+        // Past the rows a stop, as a closed grid's edge.
+        int? Enter(Spot at) => at.X < 0 || at.Y < 0 || at.X >= width || at.Y >= rows.Length ? null
+            : rows[at.Y][at.X] switch { '#' => null, '.' => 0, var c => c - '0' };
         var (reached, unpaid) = (new List<int>(), new List<(int, int)>());
-        new Wave().Spread(width, rows.Length, start, first, charge, most, Enter, (cell, _) => reached.Add(cell), (cell, left) => unpaid.Add((cell, left)));
+        new Wave().Spread(new Spot(start % width, start / width), first, charge, most, Enter, (at, _) => reached.Add(at.Y * width + at.X),
+            (at, left) => unpaid.Add((at.Y * width + at.X, left)));
         return (reached, unpaid);
     }
 
