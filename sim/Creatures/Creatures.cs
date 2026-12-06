@@ -220,7 +220,7 @@ public sealed partial class CreaturesModule : Module<CreaturesState>
         var spec = Spec.Get(creature.Species);
         // A tool's pace is its weapon's (0098): the drill's quick hits each knock a share, rounded toward none.
         int? from = HeroCell(c.From);
-        Hurt(creature, spec, _held.Damage(c.From, c.Tool), new Hit(c.From, AwayFrom(creature, from is int f ? _grid.SpotOf(f) : null),
+        Hurt(creature, spec, _held.Damage(c.From, c.Tool), new Hit(c.From, AwayFrom(creature, _crew.HeroOf(c.From)?.At),
             Math.Min(Spec.KnockPace, Content.Weapons.Of(c.Tool)!.Pace), _debris.Clock + 1, Line: LineFrom(creature, spec, from)));
     }
 

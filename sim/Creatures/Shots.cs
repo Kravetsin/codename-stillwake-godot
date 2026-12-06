@@ -179,7 +179,7 @@ public sealed partial class CreaturesModule
         }
         if (target is not { } t) return false;
         int reach = p.Bursts?.Wave ?? 0, ex = t.X - Spot.Down(s.X, Unit), ey = t.Y - Spot.Down(s.Y, Unit);
-        if (ex * ex + ey * ey <= reach * reach && Sees(s.X, s.Y, t)) return true;
+        if ((long)ex * ex + (long)ey * ey <= (long)reach * reach && Sees(s.X, s.Y, t)) return true;
         int turn = Math.Clamp(Rays.FineApart(heading, Rays.FineHeadingTo(Middle(t.X) - s.X, Middle(t.Y) - s.Y)), -homes.Turn, homes.Turn);
         s.Heading = (heading + turn) & (Rays.FineTurn - 1);
         var (ux, uy) = Rays.FineDirection(s.Heading.Value);
@@ -298,7 +298,7 @@ public sealed partial class CreaturesModule
         {
             case ShotTarget.Creature:
                 var creature = target.Creature!;
-                int away = s.VX != 0 ? Math.Sign(s.VX) : AwayFrom(creature, HeroCell(peer) is int cell ? _grid.SpotOf(cell) : null);
+                int away = s.VX != 0 ? Math.Sign(s.VX) : AwayFrom(creature, _crew.HeroOf(peer)?.At);
                 // From a system: the debris has drifted this tick, so its clock already stamps this tick's blows.
                 int knock = Math.Min(Spec.KnockPace, Content.Shots.GunOf(s.Gun)?.Knock ?? 0);
                 return Hurt(creature, Spec.Get(creature.Species), damage, new Hit(peer, away, knock, _debris.Clock, Shot: true, Line: (s.VX, s.VY)));
