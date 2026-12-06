@@ -36,7 +36,7 @@ public class NetTrafficTests(ITestOutputHelper output)
             var stamped = new List<Stamped>();
             for (int p = 0; p < players; p++)
             {
-                stamped.Add(new Stamped(p, Sample.Encode(new Enter(1_048_575 - t * 3 + p) { Surface = 0 })));
+                stamped.Add(new Stamped(p, Sample.Encode(new Enter(2047 - t * 3 + p, 511) { Surface = 0 })));
                 if (t % 7 == p % 7) stamped.Add(new Stamped(p, Sample.Encode(new Strike(40 + p, Stillwake.Content.Weapons.Axe.Item) { Surface = 0 })));
             }
             foreach (var s in stamped.Where(s => s.From > 0)) inbox[s.From].Add(Protocol.Write<ToHost>(new CommandMessage(s.Command)));
@@ -88,7 +88,7 @@ public class NetTrafficTests(ITestOutputHelper output)
     [Fact]
     public void FourThreatenedHeroesCostTheHostLessThanTheHeroesItAlreadyRelays()
     {
-        var enter = Sample.Encode(new Enter(1_048_575) { From = 3, Surface = 0 });
+        var enter = Sample.Encode(new Enter(2047, 511) { From = 3, Surface = 0 });
         int quiet = Protocol.Write<ToClient>(new TickMessage(100_000, [])).Length;
         int busy = Protocol.Write<ToClient>(new TickMessage(100_000, [.. Enumerable.Range(0, 4).Select(p => new Stamped(p, enter))])).Length;
         int reports = (busy - quiet) * World.TicksPerSecond * 3;

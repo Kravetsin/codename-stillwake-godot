@@ -130,7 +130,7 @@ public sealed partial class BuildingModule
 
     // A hero not on this surface aims no carry: the cells' own word says nothing of where the blow came from.
     private void ApplyHewCells(HewCells c) =>
-        HitAll(Listed(c.Cells), c.Tool, c.From, _crew.HeroOf(c.From) is { } hero ? (hero.Cell % _grid.Width * 1000 + 500, hero.Cell / _grid.Width * 1000 + 500) : null);
+        HitAll(Listed(c.Cells), c.Tool, c.From, _crew.HeroOf(c.From) is { } hero ? (hero.At.X * 1000 + 500, hero.At.Y * 1000 + 500) : null);
 
     /// <summary>
     /// The fan's hits (<see cref="Hew"/>), then each wall or piece one broke passes its weapon's <c>Carries</c> share of what went
@@ -247,7 +247,7 @@ public sealed partial class BuildingModule
     {
         if (peer is int p)
         {
-            _itemsOps.GiveOrDrop(p, cost, cell);
+            _itemsOps.GiveOrDrop(p, cost, _grid.SpotOf(cell));
             _crewOps.Loot(p, cost);
         }
         else _itemsOps.DropAt(FloorStack.Nobody, cost, cell);

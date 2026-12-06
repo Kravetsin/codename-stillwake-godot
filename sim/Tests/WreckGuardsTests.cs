@@ -199,7 +199,7 @@ public class WreckGuardsTests
     internal static (Scenario W, Registry V, Built Built) Boarded(string cls, string species)
     {
         var w = new Scenario(Registry.Wreck);
-        w.Do(new Enter(w.M.Crew.Spawn)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
         for (int i = 0; i < 20; i++)
         {
             w.Do(new Find(cls, Wrecked: true)).Run();
@@ -280,7 +280,7 @@ public class WreckGuardsTests
     {
         var c = Content.Vessels.Class(cls)!;
         var w = new Scenario(Registry.Wreck);
-        w.Do(new Enter(w.M.Crew.Spawn)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
         w.Do(forced ? new Find(cls, [new(WreckKind.Icing, false)]) : new Find(cls, Wrecked: true)).Run();
         var contact = w.M.Places.Contacts[^1];
         w.Do(new Jump(contact.Id)).Run();
@@ -318,7 +318,7 @@ public class WreckGuardsTests
             second.Step(commands);
             Assert.Equal(first.Hash(), second.Hash());
         }
-        Both(new Enter(a.Crew.Spawn));
+        Both(new EnterCell(a.Crew.Spawn).On(a.Grid));
         Both(new Find("liner", Wrecked: true));
         var contact = a.Places.Contacts[^1];
         Both(new Jump(contact.Id));
@@ -327,7 +327,7 @@ public class WreckGuardsTests
         Assert.NotEmpty(v.Creatures.Creatures);
         var start = v.Creatures.Creatures.Select(c => (c.X, c.Y)).ToList();
         for (int i = 0; i < 120; i++) Both();
-        Both(new Enter(a.Crew.Spawn) { From = 1 });
+        Both(new EnterCell(a.Crew.Spawn) { From = 1 }.On(a.Grid));
         Both(new Transfer(surface) { From = 1 });
         for (int i = 0; i < 60; i++) Both();
         var joined = World.Load(first.Save(), new Registry().All);

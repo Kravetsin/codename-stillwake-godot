@@ -145,7 +145,7 @@ public class ToysTests
     public void TheDeathDropKeepsTheToyAsGearButSwitchesItOff()
     {
         var w = new Scenario(Vacuum).Put(Belt, Battery(Full)).Put(Bag, new Stack(Lamp, 1)).Put(Bag + 1, new Stack("scrap", 5));
-        w.Do(new Enter(1)).Run().Do(new Run(Lamp, true)).Run(2).Do(new Succumb()).Run();
+        w.Do(new EnterCell(1)).Run().Do(new Run(Lamp, true)).Run(2).Do(new Succumb()).Run();
         Assert.Empty(w.Refusals);
         Assert.Empty(On(w));
         Assert.Equal(new Stack(Lamp, 1), w.M.Items.Inventory(0)[Bag]);
@@ -159,7 +159,7 @@ public class ToysTests
     public void PassingOutSwitchesEveryToyOff()
     {
         var w = new Scenario(Vacuum).Put(Belt, Battery(Full)).Put(Bag, new Stack(Lamp, 1)).Put(Bag + 1, new Stack(Reel, 1));
-        w.Do(new Enter(1)).Run().Do(new Run(Lamp, true)).Do(new Run(Reel, true)).Run();
+        w.Do(new EnterCell(1)).Run().Do(new Run(Lamp, true)).Do(new Run(Reel, true)).Run();
         Assert.Equal([Lamp, Reel], On(w));
         for (int ticks = 0; ticks < 4000 && w.M.Crew.HeroOf(0)!.Out == 0; ticks++) w.Run();
         Assert.True(w.M.Crew.HeroOf(0)!.Out > 0);
@@ -170,7 +170,7 @@ public class ToysTests
     public void LeavingSwitchesEveryToyOff()
     {
         var w = new Scenario(Vacuum).Put(Belt, Battery(Full)).Put(Bag, new Stack(Lamp, 1));
-        w.Do(new Enter(1)).Run().Do(new Run(Lamp, true)).Run().Do(new Leave()).Run(5);
+        w.Do(new EnterCell(1)).Run().Do(new Run(Lamp, true)).Run().Do(new Leave()).Run(5);
         Assert.Empty(On(w));
     }
 
@@ -216,7 +216,7 @@ public class ToysTests
     public void ToysStayOnAcrossSurfacesPayingThere()
     {
         var w = new Scenario(string.Join("\n", "............", ".##########.", ".#..D..S..#.", ".##########.", "............"));
-        w.Do(new Enter(w.M.Crew.Spawn)).Do(new OpenSurface(Content.Surfaces.TestStrip.Id)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Do(new OpenSurface(Content.Surfaces.TestStrip.Id)).Run();
         w.Put(Belt, Battery(Full)).Put(Bag, new Stack(Lamp, 1)).Put(Bag + 1, new Stack(Scanner, 1));
         w.Do(new Run(Scanner, true)).Do(new Run(Lamp, true)).Run();
         w.Do(new Transfer(1)).Run();

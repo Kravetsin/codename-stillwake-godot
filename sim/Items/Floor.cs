@@ -11,9 +11,6 @@ internal static class FloorRules
     /// <summary>Thousandths of a cell: a stack's position and speed, as the hero's and debris's are.</summary>
     public const int Unit = 1000;
 
-    /// <summary>Division rounding down, as Math.floor does, for positions left of or above the grid.</summary>
-    private static int Down(int a, int b) => a >= 0 ? a / b : -((-a + b - 1) / b);
-
     /// <summary>
     /// Built up: anything solid, a wall, a floor or a shut doorway. A stack rests on one and is pushed out of one. A machine is not:
     /// a stack falls through it to the floor it stands on, where a hero finds it.
@@ -26,10 +23,10 @@ internal static class FloorRules
         x < 0 || y < 0 || x >= grid.Width || y >= grid.Height || Built(grid, y * grid.Width + x);
 
     /// <summary>Whether the point (<paramref name="x"/>, <paramref name="y"/>), in thousandths, is in what stops a stack: past the grid's edge, or in a built cell.</summary>
-    private static bool InSolid(IGridQueries grid, int x, int y) => Blocks(grid, Down(x, Unit), Down(y, Unit));
+    private static bool InSolid(IGridQueries grid, int x, int y) => Blocks(grid, Spot.Down(x, Unit), Spot.Down(y, Unit));
 
     /// <summary>The cell a stack is in: the one its bottom middle point lies just above.</summary>
-    public static int CellOf(int x, int y, int width) => Down(y - 1, Unit) * width + Down(x, Unit);
+    public static int CellOf(int x, int y, int width) => Spot.Down(y - 1, Unit) * width + Spot.Down(x, Unit);
 
     /// <summary>The bottom middle point of <paramref name="cell"/>: where a stack laid on it lies.</summary>
     private static (int X, int Y) BottomMiddle(int cell, int width) => (cell % width * Unit + Unit / 2, (cell / width + 1) * Unit);
@@ -111,7 +108,7 @@ internal static class FloorRules
     private static bool Move(FloorStack s, IGridQueries grid, IRoomsQueries rooms, int gravity)
     {
         int width = grid.Width, height = grid.Height;
-        int row = Down(s.Y - 1, Unit);
+        int row = Spot.Down(s.Y - 1, Unit);
         if (InSolid(grid, s.X, s.Y - 1))
         {
             if (PushedTo(s.Cell, grid, rooms) is int to) (s.X, s.Y) = BottomMiddle(to, width);
@@ -132,12 +129,12 @@ internal static class FloorRules
             int nx = s.X + s.Vx;
             if (!InSolid(grid, nx, s.Y - 1)) s.X = nx;
             else s.Vx = Bounced(-s.Vx, s.Item);
-            int x = Down(s.X, Unit);
+            int x = Spot.Down(s.X, Unit);
             if (s.Vy > 0)
             {
                 int to = s.Y + s.Vy;
                 bool landed = false;
-                for (int r = row + 1; r <= Down(to - 1, Unit); r++)
+                for (int r = row + 1; r <= Spot.Down(to - 1, Unit); r++)
                 {
                     if (!Blocks(grid, x, r)) continue;
                     s.Y = r * Unit;
@@ -154,7 +151,7 @@ internal static class FloorRules
                 else s.Y = to;
             }
             // Resting on something: it slides to a stop.
-            if (s.Vy == 0 && Blocks(grid, x, Down(s.Y - 1, Unit) + 1))
+            if (s.Vy == 0 && Blocks(grid, x, Spot.Down(s.Y - 1, Unit) + 1))
                 s.Vx = Math.Sign(s.Vx) * Math.Max(0, Math.Abs(s.Vx) - Tune.Friction);
         }
         if (s.X < 0 || s.Y <= 0 || s.X >= width * Unit || s.Y > height * Unit) return false;

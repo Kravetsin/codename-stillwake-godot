@@ -5,8 +5,8 @@ namespace Stillwake.Sim.Crew;
 public sealed partial class CrewModule
 {
     /// <summary>
-    /// Moves heroes about: mostly near the spawn, where the rooms are, one time in four anywhere on the
-    /// grid or a little off it, so the field, the band past it and the edge are all breathed in. The desync
+    /// Moves heroes about: mostly near the spawn, where the rooms are, one time in four anywhere on the grid or out to
+    /// <c>Space.Reach</c> past it every way, or past that to be clamped, so the field, the deep and open space are all breathed in. The desync
     /// fuzz sends from several clients, so several heroes come and go. Now and then a hero picks a suit
     /// colour, one past the last now and then, so taken and missing colours are refused; chooses a look; thrusts or stops,
     /// mostly with no jetpack worn, so <c>crew.noJetpack</c> is drawn; breathes a canister, refused with a
@@ -32,9 +32,17 @@ public sealed partial class CrewModule
             return look.Skin % 2 == 0 ? new ChooseLook(look) { From = from }
                 : new ChooseSkins(SkinSets[(look.Hair + 2) % SkinSets.Length]) { From = from };
         }
-        int cells = _grid.Width * _grid.Height;
-        int cell = rng.Below(4) != 0 ? State.Spawn + (int)rng.Below(9) - 4 : (int)rng.Below((ulong)cells + 100) - 50;
-        return new Enter(cell) { From = from };
+        if (rng.Below(4) != 0)
+        {
+            var (x, y) = _grid.SpotOf(State.Spawn);
+            return new Enter(x + (int)rng.Below(9) - 4, y) { From = from };
+        }
+        // Half the time on the grid or near it, half anywhere out to past Reach.
+        return rng.Below(2) == 0
+            ? new Enter((int)rng.Below((ulong)_grid.Width + 100) - 50, (int)rng.Below((ulong)_grid.Height + 100) - 50) { From = from }
+            : new Enter(Far(_grid.Width), Far(_grid.Height)) { From = from };
+
+        int Far(int size) => (int)rng.Below(2UL * Content.Space.Reach + (ulong)size + 200) - Content.Space.Reach - 100;
 
         // Any index, a negative or a large one now and then: the sim takes them as sent.
         int Pick() => (int)rng.Below(12) - 2;

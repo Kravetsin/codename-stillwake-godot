@@ -184,7 +184,7 @@ public class BuildingTests
             #########
             """;
         int middle = 9 * 18 + 8;
-        var w = new Scenario(tall).Do(new Crew.Enter(middle)).Do(new SetInstant(true)).Run();
+        var w = new Scenario(tall).Do(new EnterCell(middle)).Do(new SetInstant(true)).Run();
         string?[] Down(int column) => Enumerable.Range(5, 7).Select(row => w.M.Building.Problem(row * 18 + column, Wall, 0)).ToArray();
         string?[] body = [null, .. Enumerable.Repeat("building.heroInside", 6)];
         Assert.Equal(body, Down(8));
@@ -197,7 +197,7 @@ public class BuildingTests
     public void RefusesAnInstantWallOnAHeroAsItsLastTickOfWorkWouldBe()
     {
         int hero = At(3, 1) + 18;
-        var w = new Scenario(Open).Do(new Crew.Enter(hero)).Do(new SetInstant(true)).Run();
+        var w = new Scenario(Open).Do(new EnterCell(hero)).Do(new SetInstant(true)).Run();
         Assert.Equal("building.heroInside", w.M.Building.Problem(hero + 18, Wall, 0));
         w.Do(new PlacePlan(hero + 18, Wall)).Do(new PlacePlan(hero + 2, Wall)).Run();
         Assert.Equal(["building.heroInside"], Reasons(w));

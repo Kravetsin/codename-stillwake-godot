@@ -4,6 +4,7 @@ using Stillwake.Sim;
 using Stillwake.Sim.Building;
 using Stillwake.Sim.Grid;
 using Xunit;
+using Spot = Stillwake.Game.Features.Building.Spot;
 
 namespace Stillwake.Game.Tests;
 

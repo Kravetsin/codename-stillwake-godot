@@ -58,7 +58,7 @@ public class CountsTests
     {
         var w = new Scenario(Space).Run(Content.Debris.Every);
         w.M.Debris.Pieces[0].Item = kind;
-        return w.Do(new Enter(10 + 2 + 20)).Run();
+        return w.Do(new EnterCell(10 + 2 + 20)).Run();
     }
 
     /// <summary>Soil over turf with an acacia standing at column 5, played under a planet's rules, as <c>FloraTests</c>' meadow.</summary>
@@ -279,7 +279,7 @@ public class CountsTests
     public void TheKitCountsNothing()
     {
         var w = new Scenario(Space) { Bare = true };
-        w.Do(new Enter(w.M.Crew.Spawn)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
         Assert.Equal(1, Carried(w, Inventory.Kit[0].Item));
         Assert.Empty(w.M.Knowledge.Obtained);
     }
@@ -288,7 +288,7 @@ public class CountsTests
     public void MovingDroppingPickingUpAndSortingCountNothing()
     {
         var w = new Scenario(Open).GiveItems(0, ("scrap", 10));
-        w.Do(new Enter(w.At(2, 3))).Do(new Enter(w.At(3, 3)) { From = 1 }).Run();
+        w.Do(new EnterCell(w.At(2, 3))).Do(new EnterCell(w.At(3, 3)) { From = 1 }).Run();
         int from = w.M.Items.Inventory(0).ToList().FindIndex(s => s?.Item == "scrap");
         w.Do(new Move(new Slot(from), new Target(Inventory.Hotbar + 3), 4)).Run();
         w.Do(new Sort()).Run();
@@ -311,7 +311,7 @@ public class CountsTests
     public void ATransferCountsNothing()
     {
         var w = new Scenario(Space);
-        w.Do(new Enter(w.M.Crew.Spawn)).Do(new OpenSurface(Surfaces.TestStrip.Id)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Do(new OpenSurface(Surfaces.TestStrip.Id)).Run();
         w.GiveItems(0, ("scrap", 5)).Do(new Transfer(1)).Run();
         Assert.Equal(5, w.On(1).Items.Inventory(0).Sum(s => s?.Item == "scrap" ? s.Count : 0));
         Assert.Empty(w.M.Knowledge.Obtained);
@@ -354,8 +354,8 @@ public class CountsTests
     public void AnotherSurfacesCountReachesTheWorldsList()
     {
         var w = new Scenario(Space);
-        w.Do(new Enter(w.M.Crew.Spawn)).Do(new OpenSurface(Surfaces.TestStrip.Id)).Run();
-        w.On(1).Items.GiveOrDrop(0, [("scrap", 2)], w.On(1).Crew.Spawn);
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Do(new OpenSurface(Surfaces.TestStrip.Id)).Run();
+        w.On(1).Items.GiveOrDrop(0, [("scrap", 2)], w.SpotOf(w.On(1).Crew.Spawn, 1));
         Assert.Equal(2, w.On(1).Knowledge.ObtainedOf("scrap"));
         Assert.Equal(2, Got(w, "scrap"));
     }

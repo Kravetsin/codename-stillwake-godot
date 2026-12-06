@@ -164,7 +164,7 @@ public class GuardsAboardTests
     internal static (Scenario W, Registry V, Built Built) Boarded(string cls, uint index = 0)
     {
         var w = new Scenario(Registry.Wreck);
-        w.Do(new Enter(w.M.Crew.Spawn)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
         for (uint i = 0; i <= index; i++) w.Do(new Find(cls, Wrecked: false)).Run();
         var contact = w.M.Places.Contacts[^1];
         w.Do(new Jump(contact.Id)).Run();
@@ -176,8 +176,8 @@ public class GuardsAboardTests
     /// <summary>Peer <paramref name="peer"/>'s hero come aboard <paramref name="w"/>'s vessel at <paramref name="cell"/>: a peer joining, then crossing over.</summary>
     internal static void Board(Scenario w, int peer, int cell)
     {
-        w.Do(new Enter(w.M.Crew.Spawn) { From = peer }).Run();
-        w.Do(new Transfer(w.World.SurfaceOf(0), cell) { From = peer }).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn) { From = peer }).Run();
+        w.Do(new Transfer(w.World.SurfaceOf(0), w.SpotOf(cell, w.World.SurfaceOf(0))) { From = peer }).Run();
         Assert.Equal(w.World.SurfaceOf(0), w.World.SurfaceOf(peer));
     }
 
@@ -200,7 +200,7 @@ public class GuardsAboardTests
         int m = Content.Vessels.Margin;
         var hero = v.Crew.HeroOf(0)!;
         hero.Out = 1000;
-        w.Do(new Enter((m + room.Floor - 3) * v.Grid.Width + m + room.Left + 1)).Run(60);
+        w.Do(new EnterCell((m + room.Floor - 3) * v.Grid.Width + m + room.Left + 1)).Run(60);
         Assert.Equal(Posture.Docked, guard.Posture);
         hero.Out = 0;
         w.Run();
@@ -256,7 +256,7 @@ public class GuardsAboardTests
     public void AGuardFarPastEveryKeepBoxStaysAsleepAtItsDock()
     {
         var (w, v, _) = Boarded("liner");
-        var hero = v.Crew.HeroOf(0)!.Cell % v.Grid.Width;
+        var hero = v.Crew.HeroOf(0)!.At.X;
         var far = v.Creatures.Creatures.MaxBy(c => Math.Abs(c.X / CreaturesModule.Unit - hero))!;
         Assert.True(Math.Abs(far.X / CreaturesModule.Unit - hero) > Spec.Hard.X, "no guard past the hard box");
         var (x, y) = (far.X, far.Y);
@@ -269,7 +269,7 @@ public class GuardsAboardTests
     public void AGuardIsNeverLetOut()
     {
         var (w, v, _) = Boarded("freighter");
-        int cell = v.Crew.HeroOf(0)!.Cell;
+        int cell = v.Grid.CellOf(v.Crew.HeroOf(0)!.At)!.Value;
         foreach (var rule in Aboard.Rules)
         {
             w.Do(new Release(rule.Species, cell)).Run();

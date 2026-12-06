@@ -25,7 +25,7 @@ public class BreakerTests
 
     private static char[][] Space() => [.. Enumerable.Range(0, Height).Select(_ => Enumerable.Repeat('.', Width).ToArray())];
 
-    private static Scenario Hero(Scenario w, int x, int y, int peer = 0) => w.Do(new Enter(y * Width + x) { From = peer });
+    private static Scenario Hero(Scenario w, int x, int y, int peer = 0) => w.Do(new EnterCell(y * Width + x) { From = peer });
 
     /// <summary>A breaker put out by state with its middle in the middle of cell (<paramref name="x"/>, <paramref name="y"/>): no release lets a flyer out afloat.</summary>
     internal static Creature Put(Scenario w, int x, int y)

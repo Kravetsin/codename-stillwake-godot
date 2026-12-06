@@ -55,7 +55,7 @@ public class BurstLogTests
     public void AThrownChargesBurstIsLoggedByItsBlast()
     {
         string charge = Spec.Shots.Thrown.Item;
-        var w = new Scenario(".....#....\n..........\n##########", cells: true).Do(new Crew.Enter(12)).GiveItems(0, (charge, 1)).Wields(charge).Run();
+        var w = new Scenario(".....#....\n..........\n##########", cells: true).Do(new EnterCell(12)).GiveItems(0, (charge, 1)).Wields(charge).Run();
         w.Do(new Fire(charge, CreaturesModule.Unit + CreaturesModule.Unit / 2, CreaturesModule.Unit / 2, 0));
         for (int i = 0; i < 200 && w.M.Creatures.Ended.Count == 0; i++) w.Run();
         var end = w.M.Creatures.Ended.Single();

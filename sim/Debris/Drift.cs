@@ -186,16 +186,15 @@ public sealed partial class DebrisModule
             }
     }
 
-    /// <summary>Every hero's reported cell, in id order, as a column and row; one off the grid, which only the fuzz and an old save hold, is nowhere.</summary>
+    /// <summary>Every hero's reported spot, in id order, as a column and row; one off the grid is nowhere yet (space-layers A-3).</summary>
     private void FindHeroes()
     {
         _heroes.Clear();
-        int width = _grid.Width, cells = width * _grid.Height;
         var heroes = _crew.Heroes;
         for (int i = 0; i < heroes.Count; i++)
         {
-            int cell = heroes[i].Cell;
-            if (cell >= 0 && cell < cells) _heroes.Add((cell % width, cell / width));
+            var at = heroes[i].At;
+            if (_grid.CellOf(at) != null) _heroes.Add((at.X, at.Y));
         }
     }
 

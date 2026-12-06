@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Stillwake.Sim;
 using Stillwake.Sim.Atmosphere;
 using Stillwake.Sim.Crew;
+using Stillwake.Sim.Grid;
 using Stillwake.Sim.Players;
 using Stillwake.Sim.Rooms;
 
@@ -12,25 +13,26 @@ namespace Stillwake.Game.Features.Crew;
 public static class Report
 {
     /// <summary>
-    /// <c>Enter</c> with the body's cell, when the sim does not know hero <paramref name="id"/> yet, or
+    /// <c>Enter</c> with the body's spot, when the sim does not know hero <paramref name="id"/> yet, or
     /// puts it in another room than the body is in, on the other side of the air's edge, or of the
     /// lifepod's reach: a hero breathes room air only in a cell holding it, the pod's only by it. Rooms and
     /// air are compared where they are now, never remembered: a door that merges or splits rooms renames
     /// them. Until the host releases it, the same <c>Enter</c> goes out again each frame — a few, and only
-    /// on crossing an edge. Else, as the hero's report, while the sim holds it in another cell than the
+    /// on crossing an edge. Else, as the hero's report, while the sim holds it at another spot than the
     /// body's and <paramref name="every"/> ticks have gone since the last one sent (<paramref name="reported"/>,
     /// at world tick <paramref name="tick"/>): what the degrees and the cold read (0050), every tick it moves while a
     /// creature threatens it (<see cref="Every"/>). Null otherwise.
     /// </summary>
-    public static Command? Of(ICrewQueries crew, IRoomsQueries rooms, IAtmosphereQueries air, int width, int id, Hero hero, int tick, int reported,
+    public static Command? Of(ICrewQueries crew, IRoomsQueries rooms, IAtmosphereQueries air, IGridQueries grid, int id, Hero hero, int tick, int reported,
         int every = Stillwake.Content.Crew.ReportEvery)
     {
-        int cell = hero.BodyCell(width);
+        var at = hero.BodySpot;
         var known = crew.HeroOf(id);
-        if (known != null && rooms.RoomAt(known.Cell) == rooms.RoomAt(cell) && air.AiredAt(known.Cell) == air.AiredAt(cell)
-            && crew.ByPod(known.Cell) == crew.ByPod(cell))
-            return known.Cell != cell && tick - reported >= every ? new Enter(cell) : null;
-        return new Enter(cell);
+        if (known != null && rooms.RoomAt(known.At) == rooms.RoomAt(at) && Aired(known.At) == Aired(at) && crew.ByPod(known.At) == crew.ByPod(at))
+            return known.At != at && tick - reported >= every ? new Enter(at.X, at.Y) : null;
+        return new Enter(at.X, at.Y);
+
+        bool Aired(Spot spot) => grid.CellOf(spot) is int cell && air.AiredAt(cell);
     }
 
     /// <summary>

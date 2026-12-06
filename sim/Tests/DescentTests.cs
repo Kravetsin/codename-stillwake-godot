@@ -50,7 +50,7 @@ public class DescentTests
     private static Scenario Ready(int fuel = 7, bool planet = true, ((int, int), (int, int))[]? cables = null, string[]? rows = null)
     {
         var w = new Scenario(Layout.Parse(rows ?? Rows, null, cables ?? Cables), doubled: true);
-        w.Do(new Enter(Floor)).Do(new Enter(Floor + 1) { From = 1 }).GiveItems(0, ("biofuel", fuel)).GiveItems(1, ("biofuel", fuel));
+        w.Do(new EnterCell(Floor)).Do(new EnterCell(Floor + 1) { From = 1 }).GiveItems(0, ("biofuel", fuel)).GiveItems(1, ("biofuel", fuel));
         if (planet) w.Do(new OpenSurface(PlanetTypes.Small.Id));
         w.Run();
         foreach (int peer in new[] { 0, 1 })
@@ -416,7 +416,7 @@ public class DescentTests
         string[] wide = [.. Rows[..4], "#..ZZ.ZZ.......#", "#..ZZ.ZZ.......#", "#..ZZ.ZZ.......#", "###_____########", .. Rows[8..]];
         var w = new Scenario(Layout.Parse(wide, null, [((0, 0), (3, 7))]), doubled: true);
         int stand = Char(10, 6) + Wide, second = Char(6, 4);
-        w.Do(new Enter(stand)).Do(new Enter(stand + 1) { From = 1 }).GiveItems(0, ("biofuel", 5)).GiveItems(1, ("biofuel", 5))
+        w.Do(new EnterCell(stand)).Do(new EnterCell(stand + 1) { From = 1 }).GiveItems(0, ("biofuel", 5)).GiveItems(1, ("biofuel", 5))
             .Do(new OpenSurface(PlanetTypes.Small.Id)).Run();
         foreach (var (peer, home) in new[] { (0, LeftHome), (1, second) })
         {
@@ -487,7 +487,7 @@ public class DescentTests
                 0 or 1 when pods.Count > 0 => new Board(pods[(int)rng.Below((uint)pods.Count)].Id),
                 2 => new Alight(),
                 3 or 4 => new Launch(),
-                5 => m.Crew.HeroOf(peer) == null ? new Enter(Floor) : new Leave(),
+                5 => m.Crew.HeroOf(peer) == null ? new EnterCell(Floor).On(m.Grid) : new Leave(),
                 _ => new Transfer(here == 0 ? 1 : 0),
             };
             sent.Add(c with { From = peer, Surface = here });

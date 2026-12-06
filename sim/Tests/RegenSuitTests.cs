@@ -51,7 +51,7 @@ public class RegenSuitTests
     {
         var w = new Scenario(Layout.Parse(PodRoom) with { Known = [] }, doubled: true) { Bare = true }.Wear(0, Helmet.Heavy).Wear(0, Suit.Regen);
         for (int i = 0; i < batteries.Length; i++) w.Put(Belt + i, new Stack("battery", 1, batteries[i]));
-        w.Do(new Enter(cell) { From = 0 }).Run().Fed();
+        w.Do(new EnterCell(cell) { From = 0 }).Run().Fed();
         if (on) w.Do(new SuitMode(true) { From = 0 }).Run();
         return Breaths(w, 1);
     }
@@ -135,8 +135,8 @@ public class RegenSuitTests
         var w = new Scenario(Layout.Parse(PodRoom).Doubled().InWorld()) { Bare = true }.Wear(0, Helmet.Heavy).Wear(0, Suit.Regen);
         w.Put(Belt, new Stack("battery", 1, Full));
         int left = (Content.World.Width - Content.World.ZoneWidth) / 2, cell = Content.World.Height / 2 * Content.World.Width + left - Field.Margin / 2;
-        Assert.Equal(-150, w.M.Crew.TemperatureAt(cell));
-        w.Do(new Enter(cell) { From = 0 }).Run().Do(new SuitMode(true) { From = 0 }).Run();
+        Assert.Equal(-150, w.M.Crew.TemperatureAt(w.SpotOf(cell)));
+        w.Do(new EnterCell(cell) { From = 0 }).Run().Do(new SuitMode(true) { From = 0 }).Run();
         Breaths(w, 1);
         int air = HeroOf(w).Air, charge = Charge0(w);
         Breaths(w, 2);
@@ -155,7 +155,7 @@ public class RegenSuitTests
     [Fact]
     public void SwitchingOnIsRefusedWithoutABodyWithAModeOrAHeroAndOffIsAlwaysTaken()
     {
-        var w = new Scenario(PodRoom).Do(new Enter(Beyond) { From = 0 }).Run();
+        var w = new Scenario(PodRoom).Do(new EnterCell(Beyond) { From = 0 }).Run();
         w.Do(new SuitMode(true) { From = 0 }).Do(new SuitMode(false) { From = 0 }).Do(new SuitMode(true) { From = 1 }).Run();
         Assert.Equal(["crew.noSuitMode", "crew.noHero"], Reasons(w));
         Assert.Equal("crew.noSuitMode", w.M.Crew.SuitModeProblem(0));

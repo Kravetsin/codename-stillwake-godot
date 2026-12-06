@@ -344,7 +344,7 @@ public class MagneticFlareTests
     public void ARepairGoesAtTheHerosWorkRate(bool ration, int repairs)
     {
         var w = World().GiveItems(0, (Foods.Ration, 1));
-        w.Do(new Crew.Enter(Lamp)).Run();
+        w.Do(new EnterCell(Lamp)).Run();
         if (ration) w.Do(new Crew.Eat(Foods.Ration)).Run();
         int lamp = Id(w, Lamp);
         Break(w, Lamp);

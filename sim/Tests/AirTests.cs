@@ -519,7 +519,7 @@ public class AirTests
                     case "load": w.Do(new LoadCanister(tank)); break;
                     case "valve": w.Do(new SetValve(At(1, 2), !w.M.Pipes.ValveAt(At(1, 2))!.Open)); break;
                     case "breach": w.Do(new ClearAt(step.Cell, "structure")); break;
-                    case "breathe": w.Do(new Enter(step.Cell)); break;
+                    case "breathe": w.Do(new EnterCell(step.Cell)); break;
                     case "vent":
                         w.Do(w.M.Grid.MachineAt(step.Cell) != null
                             ? new ClearAt(step.Cell, "machine")

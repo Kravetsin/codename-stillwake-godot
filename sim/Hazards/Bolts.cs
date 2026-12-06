@@ -86,10 +86,9 @@ public sealed partial class HazardsModule
     /// </summary>
     private void Aim(BoltRule bolt)
     {
-        int size = _grid.Width * _grid.Height;
         _drawable.Clear();
         foreach (var hero in _crew.Heroes)
-            if (hero.Out == 0 && hero.Cell >= 0 && hero.Cell < size) _drawable.Add(hero.Cell);
+            if (hero.Out == 0 && _grid.CellOf(hero.At) is int at) _drawable.Add(at);
         if (_drawable.Count == 0) return;
         int near = _drawable[(int)Fork().Below((uint)_drawable.Count)];
         if (Target(near, bolt.Columns) is int cell) State.Strike = new Strike(cell, bolt.Glow, bolt.Spread);
@@ -109,7 +108,7 @@ public sealed partial class HazardsModule
         for (int i = 0; i < heroes.Count; i++)
         {
             var hero = heroes[i];
-            if (_crew.OpenSky(hero.Cell) && Math.Abs(hero.Cell % width - x) <= strike.Spread) _crewOps.Shock(hero.Id, rule.Shock, Harm.Lightning);
+            if (_crew.OpenSky(hero.At) && Math.Abs(hero.At.X - x) <= strike.Spread) _crewOps.Shock(hero.Id, rule.Shock, Harm.Lightning);
         }
     }
 
@@ -146,7 +145,7 @@ public sealed partial class HazardsModule
         {
             int cell = y * width + x;
             if (_grid.WallAt(cell) != null) return _grid.Zone.Contains(x, y) ? cell : null;
-            if (!_crew.OpenSky(cell)) return null;
+            if (!_crew.OpenSky(new Spot(x, y))) return null;
         }
         return null;
     }
@@ -161,7 +160,7 @@ public sealed partial class HazardsModule
     private void BringBolt(BoltNow c)
     {
         var rule = BoltRules!;
-        if (Target(_crew.HeroOf(c.From)!.Cell, rule.Columns) is int cell) State.Strike = new Strike(cell, rule.Glow, rule.Spread);
+        if (_grid.CellOf(_crew.HeroOf(c.From)!.At) is int near && Target(near, rule.Columns) is int cell) State.Strike = new Strike(cell, rule.Glow, rule.Spread);
     }
 
     /// <summary>A number of ticks in <paramref name="span"/>, both ends included, drawn by a fork.</summary>

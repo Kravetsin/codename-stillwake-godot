@@ -48,7 +48,7 @@ public class SuitsTests
     private static readonly int Beyond = AtPod(14, 6);
 
     private static Hero HeroOf(Scenario w, int id = 0) => w.M.Crew.HeroOf(id)!;
-    private static Enter EnterAt(int cell, int from = 0) => new(cell) { From = from };
+    private static EnterCell EnterAt(int cell, int from = 0) => new(cell) { From = from };
 
     /// <summary>Runs whole breaths: from just after one beat to just after the <paramref name="count"/>-th next.</summary>
     private static Scenario Breaths(Scenario w, int count) =>
@@ -105,10 +105,10 @@ public class SuitsTests
     {
         var bare = Breaths(InVacuum(Beyond), 2);
         Assert.Equal(Lungs - 2, HeroOf(bare).Air);
-        Assert.Equal(Felt, bare.M.Crew.Felt(0, HeroOf(bare).Cell));
+        Assert.Equal(Felt, bare.M.Crew.Felt(0, HeroOf(bare).At));
         var suited = Breaths(InVacuum(Beyond, suited: true), 5);
         Assert.Equal(Full - 5, HeroOf(suited).Air);
-        Assert.Equal(0, suited.M.Crew.Felt(0, HeroOf(suited).Cell));
+        Assert.Equal(0, suited.M.Crew.Felt(0, HeroOf(suited).At));
     }
 
     [Fact]
@@ -123,7 +123,7 @@ public class SuitsTests
         var bag = w.M.Items.Inventory(0).Take(Content.Inventory.Slots).ToList();
         Assert.Equal((1, 1), (bag.Count(s => s?.Item == Helmet), bag.Count(s => s?.Item == Body)));
         Breaths(w, 5);
-        Assert.Equal((Lungs, 0), (HeroOf(w).Air, w.M.Crew.Felt(0, HeroOf(w).Cell)));
+        Assert.Equal((Lungs, 0), (HeroOf(w).Air, w.M.Crew.Felt(0, HeroOf(w).At)));
     }
 
     [Fact]
@@ -169,13 +169,13 @@ public class SuitsTests
         int air = HeroOf(helmeted).Air;
         Breaths(helmeted, 2);
         // The helmet still adds its own degrees (gear-roles).
-        Assert.Equal((Full, air - 2, Felt + Content.Items.Get(Helmet).Low!.Value), (helmeted.M.Crew.CapacityOf(0), HeroOf(helmeted).Air, helmeted.M.Crew.Felt(0, HeroOf(helmeted).Cell)));
+        Assert.Equal((Full, air - 2, Felt + Content.Items.Get(Helmet).Low!.Value), (helmeted.M.Crew.CapacityOf(0), HeroOf(helmeted).Air, helmeted.M.Crew.Felt(0, HeroOf(helmeted).At)));
 
         var bodied = InVacuum(Beyond, suited: true);
         TakeOff(Breaths(bodied, 1), HeadSlot);
         Assert.Equal(Lungs, HeroOf(bodied).Air);
         Breaths(bodied, 3);
-        Assert.Equal((Lungs, Lungs - 3, Felt + Content.Items.Get(Body).Low!.Value), (bodied.M.Crew.CapacityOf(0), HeroOf(bodied).Air, bodied.M.Crew.Felt(0, HeroOf(bodied).Cell)));
+        Assert.Equal((Lungs, Lungs - 3, Felt + Content.Items.Get(Body).Low!.Value), (bodied.M.Crew.CapacityOf(0), HeroOf(bodied).Air, bodied.M.Crew.Felt(0, HeroOf(bodied).At)));
     }
 
     [Fact]
@@ -214,7 +214,7 @@ public class SuitsTests
     {
         // The pod gives back the breath; the hull's cold is felt, for the client's body, not paid in air (body-temperature).
         var w = Breaths(InVacuum(Hatch), 3);
-        Assert.Equal((Lungs, 0, Felt), (HeroOf(w).Air, HeroOf(w).Out, w.M.Crew.Felt(0, HeroOf(w).Cell)));
+        Assert.Equal((Lungs, 0, Felt), (HeroOf(w).Air, HeroOf(w).Out, w.M.Crew.Felt(0, HeroOf(w).At)));
     }
 
     [Fact]
@@ -264,7 +264,7 @@ public class SuitsTests
         // Off the grid the deep's −2000° on a basic suit's −110°: 1890 felt, for the client's body; the tank buys no reach (body-temperature).
         var w = Heavy(-5);
         Breaths(w, 3);
-        Assert.Equal((100 - 3, 0, 0, 1890), (HeroOf(w).Air, HeroOf(w).Gasp, HeroOf(w).Out, w.M.Crew.Felt(0, -5)));
+        Assert.Equal((100 - 3, 0, 0, 1890), (HeroOf(w).Air, HeroOf(w).Gasp, HeroOf(w).Out, w.M.Crew.Felt(0, w.SpotOf(-5))));
     }
 
     [Fact]

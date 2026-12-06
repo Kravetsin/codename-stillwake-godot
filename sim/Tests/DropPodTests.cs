@@ -127,7 +127,7 @@ public class DropPodTests
     [Fact]
     public void ASeatedHeroIsRefusedAJumpToAVessel()
     {
-        var w = World(Stood).Do(new Enter(At(12, 9))).Run();
+        var w = World(Stood).Do(new EnterCell(At(12, 9))).Run();
         w.Do(new Board(PodId(w))).Do(new Sim.Places.Find("shuttle")).Run();
         w.Do(new Sim.Places.Jump(w.M.Places.Contacts[^1].Id)).Run();
         Assert.Equal(["places.seated"], Reasons(w));
@@ -137,7 +137,7 @@ public class DropPodTests
     [Fact]
     public void SeatsTheHeroThatBoardsItAndLetsItLeave()
     {
-        var w = World(Stood).Do(new Enter(At(12, 9))).Run();
+        var w = World(Stood).Do(new EnterCell(At(12, 9))).Run();
         int pod = PodId(w);
         Assert.Null(w.M.Landing.SeatOf(0));
         w.Do(new Board(pod)).Run();
@@ -152,7 +152,7 @@ public class DropPodTests
     [Fact]
     public void RefusesAnotherHeroInATakenPodASeatedOneANonePodAndLeavingUnseated()
     {
-        var w = World(Stood).Do(new Enter(At(12, 9))).Do(new Enter(At(13, 9)) { From = 1 }).Run();
+        var w = World(Stood).Do(new EnterCell(At(12, 9))).Do(new EnterCell(At(13, 9)) { From = 1 }).Run();
         int pod = PodId(w), crate = pod + 100;
         w.Do(new Alight()).Do(new Board(pod)).Do(new Board(pod) { From = 1 }).Do(new Board(pod)).Do(new Board(crate) { From = 1 }).Run();
         Assert.Equal(["landing.notSeated", "landing.taken", "landing.seated", "landing.noPod"], Reasons(w));
@@ -163,11 +163,11 @@ public class DropPodTests
     [Fact]
     public void FreesTheSeatOfAHeroThatLeftThePodTakenApartOrAHeroPassedOut()
     {
-        var w = World(Stood).Do(new Enter(At(12, 9))).Run();
+        var w = World(Stood).Do(new EnterCell(At(12, 9))).Run();
         int pod = PodId(w);
         w.Do(new Board(pod)).Do(new Leave()).Run();
         Assert.Null(w.M.Landing.RiderOf(pod));
-        w.Do(new Enter(At(12, 9))).Do(new Board(pod)).Run();
+        w.Do(new EnterCell(At(12, 9))).Do(new Board(pod)).Run();
         Assert.Equal(0, w.M.Landing.RiderOf(pod));
         w.Do(new SetCreative(true)).Do(new Deconstruct(At(6, 4), "machine")).Run();
         for (int i = 0; i < 400 && w.M.Grid.MachineById(pod) != null; i++) w.Do(new Work(w.M.Building.Plans.Single().Id)).Run();
@@ -178,7 +178,7 @@ public class DropPodTests
     [Fact]
     public void TakesBiofuelIntoItsSlotAndNothingElse()
     {
-        var w = World(Stood).Do(new Enter(At(12, 9))).GiveItems(0, ("biofuel", 3), ("scrap", 2)).Run();
+        var w = World(Stood).Do(new EnterCell(At(12, 9))).GiveItems(0, ("biofuel", 3), ("scrap", 2)).Run();
         int pod = PodId(w);
         int Slot(string item) => w.M.Items.Inventory(0).ToList().FindIndex(s => s?.Item == item);
         w.Do(new Move(new Stillwake.Sim.Items.Place(Slot("scrap")), new Target(null, pod), 2)).Run();

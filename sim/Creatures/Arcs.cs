@@ -97,7 +97,7 @@ public sealed partial class CreaturesModule
     /// </summary>
     private (int X, int Y) Landing(int x0, int y0, int x1, int y1)
     {
-        int x = Down(x1 - Math.Sign(x1 - x0), Unit), y = Down(y1 - Math.Sign(y1 - y0), Unit);
+        int x = Spot.Down(x1 - Math.Sign(x1 - x0), Unit), y = Spot.Down(y1 - Math.Sign(y1 - y0), Unit);
         return (x1 - Math.Sign(x1 - x0), (FloorUnder(x, y) + 1) * Unit - 1);
     }
 
@@ -111,7 +111,7 @@ public sealed partial class CreaturesModule
         foreach (var arc in arcs)
         {
             arc.Left -= 1;
-            if (arc.Left <= 0 && arc.Leaves is { } leaves) LayPatch(leaves, Down(arc.X1, Unit), Down(arc.Y1, Unit), floor: true);
+            if (arc.Left <= 0 && arc.Leaves is { } leaves) LayPatch(leaves, Spot.Down(arc.X1, Unit), Spot.Down(arc.Y1, Unit), floor: true);
         }
         arcs.RemoveAll(a => a.Left <= 0);
     }

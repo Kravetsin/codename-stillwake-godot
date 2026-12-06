@@ -82,7 +82,7 @@ public class DebrisZonesTests
     [Fact]
     public void SpawnsAFarPieceOnTheRingRoundAHeroOutPastTheStreamOutOfItsViewOnItsBeat()
     {
-        var w = new Scenario(Wide).Do(new Enter(800 + 300 * 1280)).Run(DebrisSpec.Far.Every - 1);
+        var w = new Scenario(Wide).Do(new EnterCell(800 + 300 * 1280)).Run(DebrisSpec.Far.Every - 1);
         Assert.Empty(Far(w));
         w.Run();
         var piece = Assert.Single(Far(w));
@@ -105,7 +105,7 @@ public class DebrisZonesTests
         // at column 200 is past it, its ring's left side in the box and the rest off the grid.
         var narrow = Layout.Parse([.. Enumerable.Range(0, 40).Select(_ => "#".PadRight(300))]);
         var alone = new Scenario(narrow);
-        var watched = new Scenario(narrow).Do(new Enter(20 * 300 + 200));
+        var watched = new Scenario(narrow).Do(new EnterCell(20 * 300 + 200));
         var (a, b) = (Spawns(alone, 600), Spawns(watched, 600));
         Assert.Empty(Far(watched));
         Assert.All(b, s => Assert.Equal(DebrisSpec.Ship.Id, s.Piece.Zone));
@@ -120,7 +120,7 @@ public class DebrisZonesTests
         // Both heroes in it, neither seeing where the stream starts (279) nor where it ends (12).
         var roomy = Open(320, 120, 140, 50, 12, 12);
         var alone = new Scenario(roomy);
-        var near = new Scenario(roomy).Do(new Enter(40 * 320 + 140)).Do(new Enter(80 * 320 + 150) { From = 1 });
+        var near = new Scenario(roomy).Do(new EnterCell(40 * 320 + 140)).Do(new EnterCell(80 * 320 + 150) { From = 1 });
         var (a, b) = (Spawns(alone, 800), Spawns(near, 800));
         Assert.Empty(Far(near));
         Assert.True(a.Count > 3);
@@ -150,7 +150,7 @@ public class DebrisZonesTests
     private static Scenario With(Layout map, params (int X, int Y)[] heroes)
     {
         var w = new Scenario(map);
-        for (int i = 0; i < heroes.Length; i++) w.Do(new Enter(heroes[i].Y * map.Width + heroes[i].X) { From = i });
+        for (int i = 0; i < heroes.Length; i++) w.Do(new EnterCell(heroes[i].Y * map.Width + heroes[i].X) { From = i });
         return w;
     }
 
@@ -159,7 +159,7 @@ public class DebrisZonesTests
     {
         // The stream one short of its cap from the start, a hero far out filling its share meanwhile: the
         // stream's next beat fills it, however many far pieces are out.
-        var w = new Scenario(Wide with { DebrisAtStart = DebrisSpec.Ship.Max - 1 }).Do(new Enter(120 * 1280 + 900));
+        var w = new Scenario(Wide with { DebrisAtStart = DebrisSpec.Ship.Max - 1 }).Do(new EnterCell(120 * 1280 + 900));
         bool full = false;
         for (int t = 0; t < 850 && !full; t++)
         {
@@ -216,7 +216,7 @@ public class DebrisZonesTests
     /// <summary>Wide with a hero at (800, 300) and its first far piece spawned; the piece's id.</summary>
     private static (Scenario W, int Piece) FirstFar()
     {
-        var w = new Scenario(Wide).Do(new Enter(800 + 300 * 1280)).Run(DebrisSpec.Far.Every);
+        var w = new Scenario(Wide).Do(new EnterCell(800 + 300 * 1280)).Run(DebrisSpec.Far.Every);
         return (w, Far(w).Single().Id);
     }
 
@@ -238,7 +238,7 @@ public class DebrisZonesTests
     public void RemovesAFarPieceLeftOutOfEveryKeepBoxExactlyItsLingerAfterItWasLastSeen()
     {
         var (w, id) = FirstFar();
-        w.Do(new Enter(Aside(w, id))).Run();
+        w.Do(new EnterCell(Aside(w, id))).Run();
         Assert.Equal(DebrisSpec.Far.Every, PieceOf(w, id)!.SeenAt);
         w.Run(DebrisSpec.Far.Every + Around.Linger - 1 - Debris(w).Clock);
         Assert.NotNull(PieceOf(w, id));
@@ -250,11 +250,11 @@ public class DebrisZonesTests
     public void KeepsAFarPieceAHeroCameBackToItsLingerCountedAgainFromThen()
     {
         var (w, id) = FirstFar();
-        w.Do(new Enter(Aside(w, id))).Run(300);
-        w.Do(new Enter(300 * 1280 + 800)).Run();
+        w.Do(new EnterCell(Aside(w, id))).Run(300);
+        w.Do(new EnterCell(300 * 1280 + 800)).Run();
         int back = Debris(w).Clock;
         Assert.Equal(back, PieceOf(w, id)!.SeenAt);
-        w.Do(new Enter(Aside(w, id))).Run(Around.Linger - 1);
+        w.Do(new EnterCell(Aside(w, id))).Run(Around.Linger - 1);
         Assert.NotNull(PieceOf(w, id));
         w.Run();
         Assert.Null(PieceOf(w, id));
@@ -265,7 +265,7 @@ public class DebrisZonesTests
     {
         var (w, id) = FirstFar();
         var (x, y) = CellOf(PieceOf(w, id)!);
-        w.Do(new Enter(y * 1280 + x - Around.Hard.X - 1)).Run();
+        w.Do(new EnterCell(y * 1280 + x - Around.Hard.X - 1)).Run();
         Assert.Null(PieceOf(w, id));
         // The last hero gone from the world takes the far field with it: no box keeps it.
         var (left, _) = FirstFar();
@@ -277,7 +277,7 @@ public class DebrisZonesTests
     public void NeverRemovesAStreamPieceByDistanceOnlyAtItsEnd()
     {
         // A hero far off, the stream out: its pieces drift on, each gone only past its end.
-        var w = new Scenario(Wide with { DebrisAtStart = 6 }).Do(new Enter(20 * 1280 + 1260)).Run();
+        var w = new Scenario(Wide with { DebrisAtStart = 6 }).Do(new EnterCell(20 * 1280 + 1260)).Run();
         var last = Pieces(w).Where(p => p.Zone == DebrisSpec.Ship.Id).ToDictionary(p => p.Id, p => (p.X, p.Speed, p.End));
         Assert.Equal(6, last.Count);
         for (int t = 0; t < Around.Linger + 100; t++)
@@ -345,7 +345,7 @@ public class DebrisZonesTests
     {
         // A hero by the left edge, above the stream's box: whatever it spawns stays in its keep box till the
         // edge takes it. Its first piece is moved to two cells from the edge, to be there soon.
-        var w = new Scenario(Wide).Do(new Enter(120 * 1280 + 60)).Run(DebrisSpec.Far.Every);
+        var w = new Scenario(Wide).Do(new EnterCell(120 * 1280 + 60)).Run(DebrisSpec.Far.Every);
         // A beat whose draw falls off the grid spawns nothing, and the ring's left side is off it.
         for (int t = 0; t < 100 && !Far(w).Any(); t++) w.Run();
         var first = Far(w).First();
@@ -390,7 +390,7 @@ public class DebrisZonesTests
         var kinds = new List<string>();
         for (uint seed = 1; seed <= 5; seed++)
         {
-            var w = new Scenario(Open(2800, 600, 100, 300, 12, 6), seed).Do(new Enter(300 * 2800 + 1800));
+            var w = new Scenario(Open(2800, 600, 100, 300, 12, 6), seed).Do(new EnterCell(300 * 2800 + 1800));
             kinds.AddRange(Spawns(w, 700).Where(s => s.Piece.Zone == DebrisSpec.Far.Id).Select(s => s.Piece.Item));
         }
         Assert.True(kinds.Count > 120, $"{kinds.Count} spawned");
@@ -476,7 +476,7 @@ public class DebrisZonesTests
                 {
                     case "enter":
                         // Mostly on the grid, now and then a little off it.
-                        w.Do(new Enter(s.Cell % (cells + 40) - 20) { From = s.Peer });
+                        w.Do(new EnterCell(s.Cell % (cells + 40) - 20) { From = s.Peer });
                         break;
                     case "wall":
                         if (w.M.Grid.StructureAt(s.Cell % cells) == Structure.Empty) w.Do(new Place(s.Cell % cells, Placement.Wall()));
@@ -510,7 +510,7 @@ public class DebrisZonesTests
             int n = pieces.Count(p => p.Zone == zone.Id);
             if (n > zone.Max) return $"{n} pieces of {zone.Id}";
         }
-        var heroes = w.M.Crew.Heroes.Where(h => h.Cell >= 0 && h.Cell < width * height).Select(h => (X: h.Cell % width, Y: h.Cell / width)).ToList();
+        var heroes = w.M.Crew.Heroes.Where(h => h.At.X >= 0 && h.At.Y >= 0 && h.At.X < width && h.At.Y < height).Select(h => (h.At.X, h.At.Y)).ToList();
         bool Seen((int X, int Y) c) => heroes.Any(h => Within(c, h, DebrisSpec.View));
         // No piece of any zone appears in a hero's farthest view, but one by the hull pushed to the grid's last column;
         // none is taken away in one, but past the grid's left edge.

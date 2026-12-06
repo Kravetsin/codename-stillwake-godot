@@ -66,7 +66,7 @@ public class RoomsTests
         Assert.False(w.M.Rooms.Afloat(w.At(7, 3)));
         // A stack dropped there floats where it is: inside the ship, it drifts nowhere.
         int cell = w.At(3, 3);
-        w.Do(new Crew.Enter(cell)).GiveItems(0, ("plate", 3)).Do(new Items.Drop(new Items.Place(0), 3, cell, 0) { From = 0 }).Run();
+        w.Do(new EnterCell(cell)).GiveItems(0, ("plate", 3)).Do(new Items.Drop(new Items.Place(0), 3, cell, 0) { From = 0 }).Run();
         var dropped = Assert.Single(w.M.Items.Floor);
         w.Run(600);
         var after = Assert.Single(w.M.Items.Floor);

@@ -316,7 +316,7 @@ public sealed partial class BuildingModule : Module<BuildingState>, IBuildingQue
         // A ladder or a doorway comes apart whole, as it was built (0104); a machine's cables stay, on a peg (0110).
         if (layer == "machine" && _grid.MachineAt(cell) is { } machine) _powerOps.Unplug(machine.Id);
         foreach (int part in layer == "structure" ? _grid.PieceOf(cell) : [cell]) _gridOps.Clear(part, layer);
-        _itemsOps.GiveOrDrop(from, refund, cell);
+        _itemsOps.GiveOrDrop(from, refund, _grid.SpotOf(cell));
     }
 
     /// <summary>Puts <paramref name="place"/> into the grid at <paramref name="cell"/>, a slot validation found free.</summary>

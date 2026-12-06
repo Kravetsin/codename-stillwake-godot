@@ -53,7 +53,7 @@ internal sealed class PounceMove : MoveRule
     /// <summary>The cell <paramref name="c"/> pounces at: its grudge's hero within <paramref name="run"/> cells, else the nearest within it; null for none.</summary>
     internal static (int X, int Y)? Aim(CreaturesModule m, Creature c, int run)
     {
-        int x = CreaturesModule.Down(c.X, CreaturesModule.Unit), y = CreaturesModule.Down(c.Y - 1, CreaturesModule.Unit);
+        int x = Spot.Down(c.X, CreaturesModule.Unit), y = Spot.Down(c.Y - 1, CreaturesModule.Unit);
         if (c.Target is { Kind: RefKind.Hero } target && m.HeroAt(target.Id, awake: true) is { } grudge && Math.Max(Math.Abs(grudge.X - x), Math.Abs(grudge.Y - y)) <= run)
             return grudge;
         return m.Nearest(c, awake: true) is ({ } hero, int far) && far <= run ? hero : null;
@@ -62,7 +62,7 @@ internal sealed class PounceMove : MoveRule
     /// <summary>The cell of <paramref name="c"/>'s target alone, out in space within <paramref name="run"/> cells; null otherwise.</summary>
     private static (int X, int Y)? AimAtTarget(CreaturesModule m, Creature c, int run) =>
         c.Target is { Kind: RefKind.Hero } target && m.OutAt(target.Id) is { } at
-        && Math.Max(Math.Abs(at.X - CreaturesModule.Down(c.X, CreaturesModule.Unit)), Math.Abs(at.Y - CreaturesModule.Down(c.Y - 1, CreaturesModule.Unit))) <= run
+        && Math.Max(Math.Abs(at.X - Spot.Down(c.X, CreaturesModule.Unit)), Math.Abs(at.Y - Spot.Down(c.Y - 1, CreaturesModule.Unit))) <= run
             ? at : null;
 
     internal override void Steer(CreaturesModule m, Creature c, Spec.Species spec, Spec.Move mv) { }

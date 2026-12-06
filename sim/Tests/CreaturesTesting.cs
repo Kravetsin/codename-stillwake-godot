@@ -136,7 +136,7 @@ public static class CreaturesTesting
     private const int Peers = 10;
 
     /// <summary>Hero <paramref name="peer"/> reported at the feet of the map's character at (<paramref name="x"/>, <paramref name="y"/>), level with a creature standing there.</summary>
-    public static Scenario HeroAt(this Scenario w, int x, int y, int peer = 0) => w.Do(new Enter(w.Feet(x, y)) { From = peer });
+    public static Scenario HeroAt(this Scenario w, int x, int y, int peer = 0) => w.Do(new EnterCell(w.Feet(x, y)) { From = peer });
 
     /// <summary>The middle of the cell a hero <see cref="HeroAt"/> column <paramref name="x"/> is reported in, in thousandths of a cell.</summary>
     public static int HeroMiddle(this Scenario w, int x) => x * w.Scale * CreaturesModule.Unit + CreaturesModule.Unit / 2;

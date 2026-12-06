@@ -106,6 +106,6 @@ public partial class FarDemo(DebrisView view, Func<(Client Client, Registry M)?>
         foreach (var p in m.Debris.Pieces)
             if (p.Zone == Spec.Debris.Far.Id) far++;
         var (drawn, made) = view.Pictures;
-        GD.Print($"FAR {_seconds:F0}s tick {client.World.Tick}: {m.Debris.Pieces.Count} pieces out, {far} far; {drawn} drawn, {made} pictures made; hero at {hero?.Cell % m.Grid.Width},{hero?.Cell / m.Grid.Width}");
+        GD.Print($"FAR {_seconds:F0}s tick {client.World.Tick}: {m.Debris.Pieces.Count} pieces out, {far} far; {drawn} drawn, {made} pictures made; hero at {hero?.At.X},{hero?.At.Y}");
     }
 }

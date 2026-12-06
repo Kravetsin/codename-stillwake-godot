@@ -267,13 +267,11 @@ public sealed partial class LogisticsModule
     /// <summary>Drone <paramref name="d"/> falls where it is, with what it carries, as stacks on the floor for anyone to pick up.</summary>
     private void Drop(Drone d)
     {
-        int cell = Down(d.Y, Unit) * _grid.Width + Down(d.X, Unit);
+        int cell = Spot.Down(d.Y, Unit) * _grid.Width + Spot.Down(d.X, Unit);
         _itemsOps.LayDown(d.Stack, cell);
         LayCarried(d, cell);
         State.Drones.Remove(d);
     }
-
-    private static int Down(int a, int b) => a >= 0 ? a / b : -((-a + b - 1) / b);
 
     // Cells.
 

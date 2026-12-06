@@ -133,11 +133,11 @@ public class ThermometerTests
     {
         var w = new TestWorld(Layout.Parse(["S"]).InWorld());
         int spawn = w.M.Crew.Spawn;
-        w.Step(new Enter(spawn) { From = 0 });
+        w.Step(new EnterCell(spawn) { From = 0 });
         Assert.Equal(
             new ThermometerReading(Spec.Temperature.Hull, Spec.Temperature.BareLow, Spec.Temperature.BareHigh, -Spec.Temperature.Hull, 0, 3512,
                 Spec.Temperature.Normal + Spec.Temperature.Hull * Spec.Temperature.Sway),
-            Thermometers.Read(w.M.Crew, 0, spawn, 35.12f));
+            Thermometers.Read(w.M.Crew, 0, w.M.Grid.SpotOf(spawn), 35.12f));
         w.Step(new Sim.Items.SetCreative(true));
         // The helmet's and the suit's degrees add up (gear-roles).
         foreach (var (item, slot) in new[] { (Spec.Suit.Basic, Spec.Suit.Slot), (Spec.Helmet.Basic, Spec.Helmet.Slot) })
@@ -147,6 +147,6 @@ public class ThermometerTests
             int worn = Spec.Inventory.Slots + Spec.Inventory.Equipment.ToList().IndexOf(slot);
             w.Step(new Sim.Items.Move(new Sim.Items.Place(bag), new Sim.Items.Target(worn), 1) { From = 0 });
         }
-        Assert.Equal(new ThermometerReading(Spec.Temperature.Hull, -110, 50, 0, 0, Spec.Temperature.Normal), Thermometers.Read(w.M.Crew, 0, spawn, BodyHeat.Normal));
+        Assert.Equal(new ThermometerReading(Spec.Temperature.Hull, -110, 50, 0, 0, Spec.Temperature.Normal), Thermometers.Read(w.M.Crew, 0, w.M.Grid.SpotOf(spawn), BodyHeat.Normal));
     }
 }

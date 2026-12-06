@@ -44,12 +44,12 @@ public class GainsTests
     public void NotesOnlyWhatFitsNothingWhenNothingDoesAndNothingItsCallerShowsItself()
     {
         var w = World().GiveItems(0, ("canister", (Inventory.Slots - 1) * StackOf("canister")));
-        w.M.Items.GiveOrDrop(0, [("scrap", StackOf("scrap") + 7)], At(2, 0));
+        w.M.Items.GiveOrDrop(0, [("scrap", StackOf("scrap") + 7)], w.SpotOf(At(2, 0)));
         Assert.Equal([(0, "scrap", StackOf("scrap"), At(2, 0))], Noted(w));
         // The bag full now: what falls is a floor stack, a gain only once picked up.
-        w.M.Items.GiveOrDrop(0, [("iron", 3)], At(3, 0));
+        w.M.Items.GiveOrDrop(0, [("iron", 3)], w.SpotOf(At(3, 0)));
         // A debris grab's loot is shown from where the piece was (CaughtFrom), not here.
-        w.M.Items.GiveOrDrop(1, [("iron", 3)], At(3, 0), noted: false);
+        w.M.Items.GiveOrDrop(1, [("iron", 3)], w.SpotOf(At(3, 0)), noted: false);
         Assert.Single(w.M.Items.Gains);
     }
 
@@ -57,7 +57,7 @@ public class GainsTests
     public void KeepsTheLatestGainsTheirSequenceClimbingAndALoadEmptiesThem()
     {
         var w = World();
-        for (int i = 0; i < ItemsModule.GainsKept + 3; i++) w.M.Items.GiveOrDrop(0, [("scrap", 1)], At(1, 0));
+        for (int i = 0; i < ItemsModule.GainsKept + 3; i++) w.M.Items.GiveOrDrop(0, [("scrap", 1)], w.SpotOf(At(1, 0)));
         Assert.Equal(ItemsModule.GainsKept, w.M.Items.Gains.Count);
         Assert.Equal(4L, w.M.Items.Gains[0].Seq);
         Assert.Equal(ItemsModule.GainsKept + 3L, w.M.Items.Gains[^1].Seq);

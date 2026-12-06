@@ -67,7 +67,7 @@ public class EscortAboardTests
 
         public Aboard Hero(int x, int y, int peer = 0)
         {
-            W.Do(new Enter(Cell(x, y)) { From = peer });
+            W.Do(new EnterCell(Cell(x, y)) { From = peer });
             return this;
         }
 
@@ -554,7 +554,7 @@ public class EscortAboardTests
             {
                 var r = rooms[(int)rng.Below((uint)rooms.Count)];
                 int row = M + r.Floor - 1 - (int)rng.Below((uint)Math.Min(r.Height, 9));
-                w.Do(new Enter(row * width + M + r.Left + (int)rng.Below((uint)r.Width)));
+                w.Do(new EnterCell(row * width + M + r.Left + (int)rng.Below((uint)r.Width)));
                 var all = v.Creatures.Creatures;
                 if (rng.Below(3) == 0 && all.Count > 0) w.Do(new Strike(all[(int)rng.Below((uint)all.Count)].Id, Content.Weapons.Axe.Item));
                 if (rng.Below(2) == 0)
@@ -598,7 +598,7 @@ public class EscortAboardTests
         {
             for (int i = 0; i < ticks; i++) Both();
         }
-        Both(new Enter(a.Crew.Spawn));
+        Both(new EnterCell(a.Crew.Spawn).On(a.Grid));
         Both(new Find("liner", Wrecked: false));
         var contact = a.Places.Contacts[^1];
         Both(new Jump(contact.Id));
@@ -610,19 +610,19 @@ public class EscortAboardTests
         var room = vessel.Compartments[v.Creatures.Docks[CreaturesModule.DockOf(escort)!.Value].Room];
         int feet = M + room.Floor - 1, id = escort.Id, column = escort.X / U;
         // Woken by a step in; a hero far in line is shot, one near lunged at.
-        Both(new Enter(feet * width + column - 3));
+        Both(new Enter(column - 3, feet));
         Run(Wake + 2);
-        Both(new Enter(feet * width + column - 14));
+        Both(new Enter(column - 14, feet));
         Run(Gauss.WindUp + Gauss.Recover + 4);
-        Both(new Enter(feet * width + column - 4));
+        Both(new Enter(column - 4, feet));
         Run(30);
         // Its hero behind the door on the hall's right, shut: a pry.
         int door = M + room.Left + room.Width;
         Both(new SetDoor((M + room.Floor - Content.Vessels.Open) * width + door, false));
-        Both(new Enter(feet * width + door + 8));
+        Both(new Enter(door + 8, feet));
         Run(Patrol.Pry + 60);
         Both(new Strike(id, Content.Weapons.Axe.Item));
-        Both(new Enter(a.Crew.Spawn) { From = 1 });
+        Both(new EnterCell(a.Crew.Spawn) { From = 1 }.On(a.Grid));
         Both(new Transfer(surface) { From = 1 });
         Run(30);
         var joined = World.Load(first.Save(), new Registry().All);

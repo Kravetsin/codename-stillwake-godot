@@ -39,13 +39,13 @@ public class DangerTests
         int byPod = w.M.Crew.Spawn, away = 7 * 18 + 15;
         // Bare, as a peer's first heroes are: low by the lungs' capacity.
         int lungs = Suits.Lungs, low = (int)Math.Ceiling(lungs * Danger.Low) - 1;
-        w.Step(new Enter(away) { From = 0 }).Step(new Enter(away) { From = 1 });
+        w.Step(new EnterCell(away) { From = 0 }).Step(new EnterCell(away) { From = 1 });
         while (w.M.Crew.HeroOf(0)!.Air > low) w.Step();
-        w.Step(new Enter(byPod) { From = 1 });
-        var read = Danger.Read(w.M.Crew, w.M.Atmosphere, 0);
+        w.Step(new EnterCell(byPod) { From = 1 });
+        var read = Danger.Read(w.M.Crew, w.M.Grid, w.M.Atmosphere, 0);
         Assert.Equal((lungs, SuitDanger.Low, false), (read.Capacity, read.Danger, read.InAir));
         Assert.True(read.Air <= low);
-        Assert.Equal(SuitDanger.None, Danger.Read(w.M.Crew, w.M.Atmosphere, 1).Danger);
+        Assert.Equal(SuitDanger.None, Danger.Read(w.M.Crew, w.M.Grid, w.M.Atmosphere, 1).Danger);
     }
 
     [Fact]

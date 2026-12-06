@@ -1,5 +1,6 @@
 using Stillwake.Sim.Atmosphere;
 using Stillwake.Sim.Crew;
+using Stillwake.Sim.Grid;
 
 namespace Stillwake.Game.Features.Crew;
 
@@ -27,12 +28,12 @@ public static class Danger
     /// Hero <paramref name="id"/>'s air and capacity (the suit's tank, or its lungs bare), full while the sim does not know
     /// it, its danger, and whether it breathes room air or the pod's: what the gauge shows.
     /// </summary>
-    public static (int Air, int Capacity, SuitDanger Danger, bool InAir) Read(ICrewQueries crew, IAtmosphereQueries air, int id)
+    public static (int Air, int Capacity, SuitDanger Danger, bool InAir) Read(ICrewQueries crew, IGridQueries grid, IAtmosphereQueries air, int id)
     {
         var hero = crew.HeroOf(id);
         int capacity = crew.CapacityOf(id);
         // The pod's air refills a hero as room air does.
-        bool inRoomAir = hero != null && (air.AiredAt(hero.Cell) || crew.ByPod(hero.Cell));
+        bool inRoomAir = hero != null && (grid.CellOf(hero.At) is int cell && air.AiredAt(cell) || crew.ByPod(hero.At));
         return (hero?.Air ?? capacity, capacity, Of(hero == null ? null : (hero.Air, capacity, hero.Out), inRoomAir), inRoomAir);
     }
 }

@@ -30,8 +30,8 @@ public class BarrelsTests
     private static Scenario Space(IReadOnlyList<(int X, int Y)>? walls = null, params (int X, int Y)[] others)
     {
         var rows = Enumerable.Range(0, 20).Select(y => new string([.. Enumerable.Range(0, W).Select(x => walls?.Contains((x, y)) == true ? '#' : '.')]));
-        var w = new Scenario(string.Join('\n', rows), cells: true).Do(new Enter(10 * W + 2));
-        for (int i = 0; i < others.Length; i++) w.Do(new Enter(others[i].Y * W + others[i].X) { From = i + 1 });
+        var w = new Scenario(string.Join('\n', rows), cells: true).Do(new EnterCell(10 * W + 2));
+        for (int i = 0; i < others.Length; i++) w.Do(new EnterCell(others[i].Y * W + others[i].X) { From = i + 1 });
         return w.Run();
     }
 

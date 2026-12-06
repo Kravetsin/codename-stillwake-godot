@@ -165,7 +165,7 @@ public class GalleyTests
     [Fact]
     public void ADishIsEatenForItsKcal()
     {
-        var w = new Scenario("S.......").GiveItems(0, (Foods.Porridge, 1), (Foods.Stew, 1)).Do(new Enter(1)).Run();
+        var w = new Scenario("S.......").GiveItems(0, (Foods.Porridge, 1), (Foods.Stew, 1)).Do(new EnterCell(1)).Run();
         w.Do(new Eat(Foods.Porridge)).Do(new Eat(Foods.Stew)).Run();
         Assert.Empty(w.Refusals);
         Assert.Equal(600 + 800, w.M.Crew.HeroOf(0)!.Satiety);
@@ -181,7 +181,7 @@ public class GalleyTests
         Assert.Equal(0, Carried(w, "seed"));
         Assert.Equal(0, Made(w, "seed"));
         // Eaten, nothing is drawn: a raw fruit eaten on the same seed and tick gives its seed back.
-        Scenario Eating(string food) => new Scenario("S.......", seed: 3).GiveItems(0, (food, 20)).Do(new Enter(1)).Run();
+        Scenario Eating(string food) => new Scenario("S.......", seed: 3).GiveItems(0, (food, 20)).Do(new EnterCell(1)).Run();
         int Seeds(Scenario s) => s.M.Items.Inventory(0).Sum(x => x?.Item == "seed" ? x.Count : 0);
         var cooked = Eating(Foods.Porridge);
         var raw = Eating(Foods.Fruit);

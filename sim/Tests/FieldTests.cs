@@ -38,7 +38,7 @@ public class FieldTests
 
     /// <summary>One world, never stepped, for the queries alone.</summary>
     private static readonly Lazy<Scenario> Still = new(World);
-    private static int Degrees(int cell) => Still.Value.M.Crew.TemperatureAt(cell);
+    private static int Degrees(int cell) => Still.Value.M.Crew.TemperatureAt(Still.Value.SpotOf(cell));
     private static int Degrees(int x, int y) => Degrees(At(x, y));
 
     private static Hero HeroOf(Scenario w, int id = 0) => w.M.Crew.HeroOf(id)!;
@@ -47,7 +47,7 @@ public class FieldTests
     private static Scenario BroughtIn(int cell)
     {
         var w = ToBreath(World()).Run();
-        return w.Do(new Enter(cell) { From = 0 }).Run();
+        return w.Do(new EnterCell(cell) { From = 0 }).Run();
     }
 
     /// <summary>Runs to the tick before the next breath: a command done now lands on the breath's tick.</summary>
@@ -104,7 +104,7 @@ public class FieldTests
     public void ABasicSuitFeelsNothingInTheZoneAndBreathesThereAsAnywhere()
     {
         var w = Breaths(BroughtIn(At(Left + FieldSpec.Margin, MidY)), 5);
-        Assert.Equal((Scenario.Full - 5, 0), (HeroOf(w).Air, w.M.Crew.Felt(0, HeroOf(w).Cell)));
+        Assert.Equal((Scenario.Full - 5, 0), (HeroOf(w).Air, w.M.Crew.Felt(0, HeroOf(w).At)));
     }
 
     [Fact]
@@ -115,7 +115,7 @@ public class FieldTests
         foreach (var (cell, felt) in new[] { (At(Left, MidY), 90), (At(0, MidY), 1890), (At(MidX, 0), 1890), (-5, 1890) })
         {
             var w = Breaths(BroughtIn(cell), 3);
-            Assert.Equal((Scenario.Full - 3, 0, 0, felt), (HeroOf(w).Air, HeroOf(w).Out, HeroOf(w).Gasp, w.M.Crew.Felt(0, cell)));
+            Assert.Equal((Scenario.Full - 3, 0, 0, felt), (HeroOf(w).Air, HeroOf(w).Out, HeroOf(w).Gasp, w.M.Crew.Felt(0, w.SpotOf(cell))));
         }
     }
 
@@ -124,9 +124,9 @@ public class FieldTests
     {
         // Half way across the field, −150° on −110°: 40 felt; back in the zone, nothing, on the tick the report lands.
         var w = Breaths(BroughtIn(At(Left + FieldSpec.Margin / 2, MidY)), 1);
-        Assert.Equal((40, Scenario.Full - 1), (w.M.Crew.Felt(0, HeroOf(w).Cell), HeroOf(w).Air));
-        ToBreath(w).Do(new Enter(At(Left + FieldSpec.Margin + 10, MidY)) { From = 0 }).Run();
-        Assert.Equal((0, Scenario.Full - 2), (w.M.Crew.Felt(0, HeroOf(w).Cell), HeroOf(w).Air));
+        Assert.Equal((40, Scenario.Full - 1), (w.M.Crew.Felt(0, HeroOf(w).At), HeroOf(w).Air));
+        ToBreath(w).Do(new EnterCell(At(Left + FieldSpec.Margin + 10, MidY)) { From = 0 }).Run();
+        Assert.Equal((0, Scenario.Full - 2), (w.M.Crew.Felt(0, HeroOf(w).At), HeroOf(w).Air));
     }
 
     [Fact]
@@ -134,12 +134,12 @@ public class FieldTests
     {
         var w = ToBreath(World().Wear(0, JetpackSpec.Item)).Run();
         int cell = At(Left + FieldSpec.Margin / 2, MidY);
-        w.Do(new Enter(cell) { From = 0 }).Do(new Enter(cell) { From = 1 }).Do(new Thrust(true) { From = 0 }).Run();
+        w.Do(new EnterCell(cell) { From = 0 }).Do(new EnterCell(cell) { From = 1 }).Do(new Thrust(true) { From = 0 }).Run();
         Breaths(w, 1);
         // Hero 1 breathes; hero 0 too, and vents 20 ticks of thrust on top; the cold takes neither's air, felt by both alike.
         Assert.Equal(Scenario.Full - 1, HeroOf(w, 1).Air);
         Assert.Equal(Scenario.Full - 1 - Content.Crew.BreathEvery / JetpackSpec.TicksPerUnit, HeroOf(w, 0).Air);
-        Assert.Equal((40, 40), (w.M.Crew.Felt(0, cell), w.M.Crew.Felt(1, cell)));
+        Assert.Equal((40, 40), (w.M.Crew.Felt(0, w.SpotOf(cell)), w.M.Crew.Felt(1, w.SpotOf(cell))));
     }
 
     [Fact]
@@ -158,8 +158,8 @@ public class FieldTests
     {
         // A test map's zone is the whole map, so its field reaches past the grid every way.
         var w = new Scenario(PodRoom);
-        Assert.All(Enumerable.Range(0, w.Layout.Width * w.Layout.Height), cell => Assert.Equal(Hull, w.M.Crew.TemperatureAt(cell)));
-        Assert.Equal((Deep, Deep), (w.M.Crew.TemperatureAt(-1), w.M.Crew.TemperatureAt(w.Layout.Width * w.Layout.Height)));
+        Assert.All(Enumerable.Range(0, w.Layout.Width * w.Layout.Height), cell => Assert.Equal(Hull, w.M.Crew.TemperatureAt(w.SpotOf(cell))));
+        Assert.Equal((Deep, Deep), (w.M.Crew.TemperatureAt(w.SpotOf(-1)), w.M.Crew.TemperatureAt(w.SpotOf(w.Layout.Width * w.Layout.Height))));
     }
 
     // Invariants.
@@ -215,7 +215,7 @@ public class FieldTests
             for (int peer = 0; peer < 4; peer++) w.GiveItems(peer, (Content.Crew.Canister, 3));
             foreach (var s in all)
             {
-                if (s.Type == "enter") w.Do(new Enter(s.Cell) { From = s.Hero });
+                if (s.Type == "enter") w.Do(new EnterCell(s.Cell) { From = s.Hero });
                 else if (s.Type == "thrust") w.Do(new Thrust(s.Ticks == 1) { From = s.Hero });
                 else if (s.Type == "refill") w.Do(new Refill { From = s.Hero });
                 w.Run(s.Type == "wait" ? s.Ticks : 1);

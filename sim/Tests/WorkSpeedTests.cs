@@ -37,7 +37,7 @@ public class WorkSpeedTests
     private static Scenario Fresh(Fed fed, params (string Item, int Count)[] items)
     {
         var w = new Scenario(Open).GiveItems(0, [.. items, (Foods.Ration, 1), (Foods.Seed, 1)]);
-        w.Do(new Enter(At(1, 1))).Run();
+        w.Do(new EnterCell(At(1, 1))).Run();
         if (fed == Fed.Ration) w.Do(new Eat(Foods.Ration)).Run();
         if (fed == Fed.Seed) w.Do(new Eat(Foods.Seed)).Run();
         Assert.Empty(w.Refusals);

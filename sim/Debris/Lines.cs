@@ -45,7 +45,7 @@ public sealed partial class DebrisModule
         var box = HookBox(piece);
         int hookX = Math.Clamp(c.HookX, -box.HalfW, box.HalfW), hookY = Math.Clamp(c.HookY, -box.HalfH, box.HalfH);
         var (x, y) = box.At(hookX, hookY);
-        long dx = x - (hero.Cell % _grid.Width * (long)Unit + Unit / 2), dy = y - (hero.Cell / _grid.Width * (long)Unit + Unit / 2);
+        long dx = x - (hero.At.X * (long)Unit + Unit / 2), dy = y - (hero.At.Y * (long)Unit + Unit / 2);
         int length = (int)Math.Min(TurnedBox.Root(dx * dx + dy * dy), Content.Harpoon.Range);
         DropLineOf(c.From);
         DropLineOn(c.Piece);
@@ -120,11 +120,10 @@ public sealed partial class DebrisModule
     private void DropLetGo()
     {
         var lines = State.Lines;
-        int cells = _grid.Width * _grid.Height;
         for (int i = lines.Count - 1; i >= 0; i--)
         {
             var hero = _crew.HeroOf(lines[i].By);
-            if (hero == null || hero.Out > 0 || hero.Cell < 0 || hero.Cell >= cells || !Outside(hero.Cell)) Drop(lines[i]);
+            if (hero == null || hero.Out > 0 || !Outside(hero)) Drop(lines[i]);
         }
     }
 }

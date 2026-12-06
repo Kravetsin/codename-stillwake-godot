@@ -237,15 +237,15 @@ public sealed partial class BuildingModule
 
     /// <summary>
     /// Whether a hero's body is in <paramref name="cell"/>: within the box a standing body fills round the cell its client last
-    /// reported (<c>Hero.Cell</c>, the body's middle), whichever side of it the middle is on. A body off its feet may reach a
+    /// reported (<c>Hero.At</c>, the body's middle), whichever side of it the middle is on. A body off its feet may reach a
     /// row further down, not asked: a wall would land under its feet.
     /// </summary>
     private bool HeroIn(int cell)
     {
-        int w = _grid.Width, x = cell % w, y = cell / w;
+        var (x, y) = _grid.SpotOf(cell);
         foreach (var hero in _crew.Heroes)
         {
-            int across = x - hero.Cell % w, down = y - hero.Cell / w;
+            int across = x - hero.At.X, down = y - hero.At.Y;
             if (Math.Abs(across) <= ColumnsBeside && down >= -RowsUp && down <= RowsDown) return true;
         }
         return false;

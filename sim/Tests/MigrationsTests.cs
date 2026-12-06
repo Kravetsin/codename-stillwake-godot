@@ -355,7 +355,7 @@ public class MigrationsTests
     public void EmptiesAFormatSixtyOneWantedMeterCountedInBreathsAndDropsItsStirring()
     {
         var w = new Scenario(Layout.Parse("................\n................").OnPlanet());
-        w.Do(new Crew.Enter(2)).Run();
+        w.Do(new EnterCell(2)).Run();
         var hero = w.M.Crew.HeroOf(0)!;
         (hero.Need, hero.Wanted) = (1500, 900);
         var save = JsonNode.Parse(w.World.Save())!.AsObject();
@@ -384,7 +384,7 @@ public class MigrationsTests
     public void DropsThePodPasteOfAFormatSixtyFourSaveItsOtherMealsKeptUntilSeventySeven()
     {
         // A format-64 hero printed with pod paste and a ration since: after the upgrade the ration alone, and one with paste alone hungry.
-        var w = new Scenario("S.......").GiveItems(0, (Content.Foods.Ration, 1)).Do(new Crew.Enter(1)).Do(new Crew.Enter(1) { From = 1 }).Do(new Crew.Eat(Content.Foods.Ration)).Run();
+        var w = new Scenario("S.......").GiveItems(0, (Content.Foods.Ration, 1)).Do(new EnterCell(1)).Do(new EnterCell(1) { From = 1 }).Do(new Crew.Eat(Content.Foods.Ration)).Run();
         var save = JsonNode.Parse(w.World.Save())!.AsObject();
         save["format"] = 64;
         var heroes = save["slices"]!["crew"]!["heroes"]!.AsArray();
@@ -414,7 +414,7 @@ public class MigrationsTests
         // after the upgrade it loads hungry, its air the lungs and its helmet, no stim anywhere.
         string[] rows = ["####################", "#..................#", "#S.KK..............#", "####################"];
         var w = new Scenario(Layout.Parse(rows, null), doubled: true);
-        w.GiveItems(0, (Content.Foods.Ration, 1)).Do(new Crew.Enter(w.M.Crew.Spawn)).Run();
+        w.GiveItems(0, (Content.Foods.Ration, 1)).Do(new EnterCell(w.M.Crew.Spawn)).Run();
         int crate = w.M.Grid.MachinesOf("crate").Single().Id;
         w.FillCrate(crate, ("wire", 5));
         int tank = Content.Items.Get(Content.Helmet.Basic).Tank;
@@ -460,7 +460,7 @@ public class MigrationsTests
         // drifting in, a station planned, and a learner knowing the station: after the upgrade none of it is left, the credits are.
         string[] rows = ["####################", "#..................#", "#S.KK..............#", "####################"];
         var w = new Scenario(Layout.Parse(rows, null), doubled: true);
-        w.Do(new Crew.Enter(w.M.Crew.Spawn)).Do(new OpenSurface(Content.Surfaces.TestStrip.Id)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Do(new OpenSurface(Content.Surfaces.TestStrip.Id)).Run();
         int crate = w.M.Grid.MachinesOf("crate").Single().Id;
         w.FillCrate(crate, ("wire", 5));
         // All known, so a lot that repeats, its good renamed below.

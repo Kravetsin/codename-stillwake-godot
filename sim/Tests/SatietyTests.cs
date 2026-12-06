@@ -27,7 +27,7 @@ public class SatietyTests
     {
         var w = new Scenario(Vacuum);
         if (items.Length > 0) w.GiveItems(0, items);
-        w.Do(new Enter(1)).Run(Breath - 2);
+        w.Do(new EnterCell(1)).Run(Breath - 2);
         return w;
     }
 
@@ -57,7 +57,7 @@ public class SatietyTests
     [Fact]
     public void APrintedHeroWakesHungryWithAnEmptyBar()
     {
-        var w = new Scenario(Vacuum).Do(new Enter(1)).Run();
+        var w = new Scenario(Vacuum).Do(new EnterCell(1)).Run();
         Assert.Equal((0, 0), (HeroOf(w).Satiety, HeroOf(w).Surplus));
         Assert.True(w.M.Crew.Hungry(0));
     }
@@ -213,7 +213,7 @@ public class SatietyTests
     {
         var w = new Scenario(Vacuum).GiveItems(0, (Foods.Ration, 1), (CrewSpec.Canister, 1));
         Eat(w, Foods.Ration);
-        w.Do(new Enter(1)).Run();
+        w.Do(new EnterCell(1)).Run();
         HeroOf(w).Out = 100;
         Eat(w, Foods.Ration);
         HeroOf(w).Out = 0;
@@ -227,7 +227,7 @@ public class SatietyTests
     [Fact]
     public void ACreativeHeroEatsTakingNothingItsBarHeldFullNeverHungry()
     {
-        var w = new Scenario(Vacuum).Do(new SetCreative(true)).Do(new Enter(1)).Run();
+        var w = new Scenario(Vacuum).Do(new SetCreative(true)).Do(new EnterCell(1)).Run();
         Assert.Equal(Diet.Capacity, HeroOf(w).Satiety);
         Eat(w, Foods.Ration);
         Assert.Empty(w.Refusals);
@@ -295,7 +295,7 @@ public class SatietyTests
         return Prop.ForAll(steps.ToArbitrary(), all =>
         {
             var w = new Scenario(Vacuum).GiveItems(0, (Foods.Ration, 20), (Foods.Roast, 20)).GiveItems(1, (Foods.Roast, 20), (Foods.Seed, 20));
-            w.Do(new Enter(1) { From = 0 }).Do(new Enter(1) { From = 1 }).Run();
+            w.Do(new EnterCell(1) { From = 0 }).Do(new EnterCell(1) { From = 1 }).Run();
             foreach (var s in all)
             {
                 foreach (int peer in new[] { 0, 1 })

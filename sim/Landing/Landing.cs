@@ -775,7 +775,7 @@ public sealed class LandingModule : Module<LandingState>, ICarries, IOutlives, I
     }
 
     /// <summary>A pod carried here docked aboard or landed off the ship; its hero seated in it when it rode and is here and awake.</summary>
-    public void Arrive(int peer, object? carried, int? cell)
+    public void Arrive(int peer, object? carried, Spot? at)
     {
         if (carried is Rode r)
         {

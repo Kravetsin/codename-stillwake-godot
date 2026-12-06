@@ -41,7 +41,7 @@ public class PlanetRulesTests
     private static Scenario Down(bool bare, params (string Item, int Count)[] items)
     {
         var w = new Scenario(Ship) { Bare = bare };
-        w.Do(new Enter(w.M.Crew.Spawn)).Do(new OpenSurface(Strip.Id)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Do(new OpenSurface(Strip.Id)).Run();
         if (items.Length > 0) w.GiveItems(0, items);
         return w.Do(new Transfer(1)).Run();
     }
@@ -122,7 +122,7 @@ public class PlanetRulesTests
 
         // Out in the ship's space, a breath every breath.
         var ship = new Scenario(Ship);
-        ship.Do(new Enter(0)).Run(span);
+        ship.Do(new EnterCell(0)).Run(span);
         Assert.Equal(Scenario.Full - every, ship.M.Crew.HeroOf(0)!.Air);
     }
 
@@ -136,7 +136,7 @@ public class PlanetRulesTests
         static int Paid(bool fed)
         {
             var w = new Scenario(Ship);
-            w.Do(new Enter(w.M.Crew.Spawn)).Do(new OpenSurface(Strip.Id)).Run();
+            w.Do(new EnterCell(w.M.Crew.Spawn)).Do(new OpenSurface(Strip.Id)).Run();
             w.Run().Do(new Transfer(1)).Run();
             if (fed) w.Fed(surface: 1);
             w.Do(new Exert(true)).Run();
@@ -173,7 +173,7 @@ public class PlanetRulesTests
         w.Run();
         int room = m.Rooms.RoomAt(Cell(43, 23))!.Value;
         Assert.NotEqual(Rooms.RoomsModule.Space, room);
-        w.Do(new Enter(Cell(43, 23))).Run();
+        w.Do(new EnterCell(Cell(43, 23))).Run();
         // A paying breath and four more, its air put back through a save every few ticks: with no vent it shrinks from the
         // far edge, the middle last (2026-11-05-air-bubbles).
         for (int t = 0; t < Strip.ThinAir!.Value * Content.Crew.BreathEvery; t += 4)
@@ -194,9 +194,9 @@ public class PlanetRulesTests
         var w = Down();
         var crew = w.On(1).Crew;
         int cells = Width * 2 * Strip.Rows.Count;
-        Assert.All(Enumerable.Range(0, cells), cell => Assert.True(crew.TemperatureAt(cell) >= Strip.Temperatures[0], $"{cell}"));
+        Assert.All(Enumerable.Range(0, cells), cell => Assert.True(crew.TemperatureAt(w.SpotOf(cell, 1)) >= Strip.Temperatures[0], $"{cell}"));
         // At the strip's very corner, outside, the suit still pays its thin air alone.
-        w.Do(new Enter(0)).Run(Strip.ThinAir!.Value * Content.Crew.BreathEvery);
+        w.Do(new EnterCell(0)).Run(Strip.ThinAir!.Value * Content.Crew.BreathEvery);
         Assert.Equal(Scenario.Full - 1, crew.HeroOf(0)!.Air);
     }
 
@@ -206,7 +206,7 @@ public class PlanetRulesTests
         Scenario Thrusting(bool on)
         {
             var w = new Scenario(Ship);
-            w.Do(new Enter(w.M.Crew.Spawn)).Do(new OpenSurface(Strip.Id)).Run();
+            w.Do(new EnterCell(w.M.Crew.Spawn)).Do(new OpenSurface(Strip.Id)).Run();
             w.Wear(0, Content.Jetpack.Item).Do(new Transfer(1)).Run();
             if (on) w.Do(new Thrust(true));
             return w.Run(3 * Content.Jetpack.TicksPerUnit * Content.Crew.BreathEvery);
