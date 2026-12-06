@@ -46,7 +46,8 @@ public sealed partial class BuildingModule
         var weapon = Weapons.Of(tool) ?? throw new InvalidOperationException($"building.hew: {tool} deals no damage");
         var cells = new List<int>();
         var plants = new List<Plant>();
-        Rays.Fan(_grid.Width, _grid.Height, x, y, heading, weapon, cell => Stops(cell, cells, plants));
+        // Past the grid a ray stops only on a closed grid's edge: nothing stands there to strike.
+        Rays.Fan(x, y, heading, weapon, at => _grid.CellOf(at) is int cell ? Stops(cell, cells, plants) : _grid.Blocks(at));
         cells.Sort();
         for (int i = cells.Count - 1; i > 0; i--)
             if (cells[i] == cells[i - 1]) cells.RemoveAt(i);

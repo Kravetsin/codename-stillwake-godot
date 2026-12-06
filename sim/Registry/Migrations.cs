@@ -595,6 +595,24 @@ public static class Migrations
             }
             return root;
         },
+        // 79 → 80 (space-layers A-2): a drum's pending burst is at a spot in the plane, not a grid cell. Each one's cell becomes its
+        // column and row by the width of its own surface's grid, as a hero's did in 79.
+        root =>
+        {
+            foreach (var slices in new[] { root["slices"]! }.Concat((root["surfaces"]?.AsArray() ?? []).Select(s => s!["slices"]).OfType<JsonNode>()))
+            {
+                if (slices["debris"]?["bursting"] is not JsonArray bursting || slices["grid"]?["width"] is not JsonValue w) continue;
+                int width = w.GetValue<int>();
+                foreach (var burst in bursting)
+                {
+                    if (burst!["cell"] is not JsonValue saved) continue;
+                    int cell = saved.GetValue<int>(), y = Spot.Down(cell, width);
+                    burst.AsObject().Remove("cell");
+                    burst["at"] = new JsonObject { ["x"] = cell - y * width, ["y"] = y };
+                }
+            }
+            return root;
+        },
     ];
 
     /// <summary><paramref name="node"/> with every string value <paramref name="from"/> in it, however deep, made <paramref name="to"/>.</summary>

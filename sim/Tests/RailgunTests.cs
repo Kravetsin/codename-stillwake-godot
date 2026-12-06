@@ -64,7 +64,7 @@ public class RailgunTests
         Assert.Equal([(ShotTarget.Solid, 140, true), (ShotTarget.Solid, 65, true), (ShotTarget.Solid, 16, false)], hits.Select(h => (h.What, h.Damage, h.Broke)));
         Assert.Equal((null, null), (w.M.Grid.WallAt(row + 30)?.Id, w.M.Grid.WallAt(row + 31)?.Id));
         Assert.Equal(16, w.M.Building.Cracks.Single(c => c.Cell == row + 32).Damage);
-        Assert.Equal((row + 32, true), (end.Cell, end.Met));
+        Assert.Equal((w.SpotOf(row + 32), true), (end.At, end.Met));
         Assert.Equal(0, loper.Damage);
     }
 
@@ -110,14 +110,14 @@ public class RailgunTests
         var w = CreaturesTesting.Planet(layout, CreaturesTesting.Lifeless, cells: true).Do(new EnterCell(19 * 60 + 2))
             .GiveItems(0, (Gun.Item, 1), ("nail", 10)).Wields(Gun.Item).Put(Belt, new Stack("battery", 1, Spec.Charge.Battery)).Run();
         var (hits, end) = PierceTests.Flown(w, new Fire(Gun.Item, 25 * Unit, 17 * Unit + Unit / 2, Right));
-        Assert.Equal((17 * 60 + 30, true), (end.Cell, end.Met));
+        Assert.Equal((new Spot(30, 17), true), (end.At, end.Met));
         Assert.Equal((ShotTarget.Solid, 0, false), (hits.Single().What, hits.Single().Damage, hits.Single().Broke));
         Assert.Equal("bedrock", w.M.Grid.WallAt(17 * 60 + 30)?.Id);
 
         var aboard = new Scenario(".....#....\n..........", cells: true).Do(new EnterCell(2)).GiveItems(0, (Gun.Item, 1), ("nail", 1)).Wields(Gun.Item)
             .Put(Belt, new Stack("battery", 1, Spec.Charge.Battery)).Run();
         var (_, at) = PierceTests.Flown(aboard, new Fire(Gun.Item, Unit + Unit / 2, Unit / 2, Right));
-        Assert.Equal((5, true), (at.Cell, at.Met));
+        Assert.Equal((new Spot(5, 0), true), (at.At, at.Met));
         Assert.NotNull(aboard.M.Grid.WallAt(5));
     }
 
@@ -215,17 +215,17 @@ public class RailgunTests
             IReadOnlyList<ShotPass> passed = [];
             int? carry = null;
             var predicted = new List<(ShotTarget, int, bool)>();
-            int? copyEnd = null;
+            (Spot At, bool Met)? copyEnd = null;
             for (int t = 0; t < 60 && copyEnd == null; t++)
             {
                 var step = w.M.Creatures.StepOf(copy, Spec.Shots.Nail, Gun.Item, passed, carry);
                 predicted.AddRange(step.Hits.Select(h => (h.What, h.Damage, h.Broke)));
                 (copy, passed, carry) = (step.Next, step.Passed, step.Carry);
-                if (step.Met >= 0 || step.Next.Left <= 0) copyEnd = step.Met;
+                copyEnd = step.End;
             }
             var (hits, end) = PierceTests.Flown(w, fire);
             Assert.Equal(hits.Select(h => (h.What, h.Damage, h.Broke)), predicted);
-            Assert.Equal(end.Met ? end.Cell : -1, copyEnd);
+            Assert.Equal((end.At, end.Met), copyEnd);
         }
     }
 
@@ -272,7 +272,7 @@ public class RailgunTests
     {
         var w = Planet(30, '#', 's', new Box(0, 0, 29, 22));
         var (_, end) = PierceTests.Flown(w, new Fire(Gun.Item, 25 * Unit, 17 * Unit + Unit / 2, Right));
-        Assert.Equal((17 * 60 + 30, true), (end.Cell, end.Met));
+        Assert.Equal((new Spot(30, 17), true), (end.At, end.Met));
         Assert.Empty(w.M.Building.Cracks);
     }
 

@@ -139,13 +139,13 @@ public readonly record struct TurnedBox(int Piece, int X, int Y, int HalfW, int 
     }
 
     /// <summary>
-    /// Whether the box covers part of <paramref name="cell"/> of a grid <paramref name="width"/> cells wide: no axis of either
-    /// separates them, a box only touching the cell's edge not covering it. Exact, every term a whole <c>long</c>.
+    /// Whether the box covers part of the cell at <paramref name="at"/>, on the grid or past it: no axis of either separates them, a
+    /// box only touching the cell's edge not covering it. Exact, every term a whole <c>long</c>.
     /// </summary>
-    public bool Covers(int cell, int width)
+    public bool Covers(Spot at)
     {
         const long half = Unit / 2;
-        long dx = X - (cell % width * (long)Unit + half), dy = Y - (cell / width * (long)Unit + half);
+        long dx = X - (at.X * (long)Unit + half), dy = Y - (at.Y * (long)Unit + half);
         long c = Math.Abs((long)Cos), s = Math.Abs((long)Sin);
         return Math.Abs(dx) * Unit < half * Unit + HalfW * c + HalfH * s
             && Math.Abs(dy) * Unit < half * Unit + HalfW * s + HalfH * c
@@ -293,7 +293,7 @@ public sealed partial class DebrisModule : Module<DebrisState>, IDebrisQueries, 
         _items.DropAt(FloorStack.Nobody, loot, CellOf(piece.X, piece.Y, _grid.Width));
         _crewOps.Loot(peer, loot);
         // A drum goes off where it was, by whoever broke it, when Creatures next takes the list (fuel-drums).
-        if (Content.Wreckage.BurstOf(piece.Item) != null) State.Bursting.Add(new PendingBurst(CellOf(piece.X, piece.Y, _grid.Width), peer, piece.Item));
+        if (Content.Wreckage.BurstOf(piece.Item) != null) State.Bursting.Add(new PendingBurst(Spot.Under(piece.X, piece.Y), peer, piece.Item));
         return true;
     }
 
@@ -391,9 +391,9 @@ public sealed partial class DebrisModule : Module<DebrisState>, IDebrisQueries, 
     /// <summary>
     /// The wrecks a hit of <paramref name="tool"/> from (<paramref name="x"/>, <paramref name="y"/>) toward
     /// <paramref name="heading"/> would strike (<see cref="HewWrecks"/>), in spawn order: each ray's first, whose box
-    /// (<see cref="Content.Wreckage.SizeOf"/>) covers part of a cell the ray crosses, the first spawned of those in one cell; a
-    /// ray stops at a wall or whatever stops a body, and a wreck whose middle is not in space is passed by. What the command
-    /// strikes and the client's preview.
+    /// (<see cref="Content.Wreckage.SizeOf"/>) covers part of a cell the ray crosses, on the grid or past it, the first spawned of
+    /// those in one cell; a ray stops at a wall or whatever stops a body, and a wreck whose middle is not in space is passed by. What
+    /// the command strikes and the client's preview.
     /// </summary>
     public IReadOnlyList<Piece> Struck(string tool, int x, int y, int heading)
     {
@@ -401,12 +401,12 @@ public sealed partial class DebrisModule : Module<DebrisState>, IDebrisQueries, 
         var wrecks = Wrecks();
         var struck = new List<Piece>();
         if (wrecks.Count == 0) return struck;
-        Rays.Fan(_grid.Width, _grid.Height, x, y, heading, weapon, cell =>
+        Rays.Fan(x, y, heading, weapon, at =>
         {
-            if (_grid.WallAt(cell) != null || _grid.Blocks(cell)) return true;
+            if (_grid.CellOf(at) is int cell ? _grid.WallAt(cell) != null || _grid.Blocks(cell) : _grid.Blocks(at)) return true;
             foreach (var w in wrecks)
             {
-                if (!w.Covers(cell, _grid.Width)) continue;
+                if (!w.Covers(at)) continue;
                 var p = PieceById(w.Piece)!;
                 if (!struck.Contains(p)) struck.Add(p);
                 return true;
@@ -418,14 +418,14 @@ public sealed partial class DebrisModule : Module<DebrisState>, IDebrisQueries, 
     }
 
     /// <summary>
-    /// The wrecks a hit may strike now, in spawn order, with their boxes: wreckage whose middle is in space, as for
-    /// <see cref="Struck"/>. A new list a call: a shot's flight takes it once a tick and asks it of each cell it crosses.
+    /// The wrecks a hit may strike now, in spawn order, with their boxes: wreckage whose middle is in space, on the grid or past it,
+    /// as for <see cref="Struck"/>. A new list a call: a shot's flight takes it once a tick and asks it of each cell it crosses.
     /// </summary>
     public IReadOnlyList<TurnedBox> Wrecks()
     {
         var wrecks = new List<TurnedBox>();
         foreach (var p in State.Pieces)
-            if (ShapeOf(p) is { } shape && Outside(CellOf(p.X, p.Y, _grid.Width))) wrecks.Add(shape);
+            if (ShapeOf(p) is { } shape && _rooms.RoomAt(Spot.Under(p.X, p.Y)) == RoomsModule.Space) wrecks.Add(shape);
         return wrecks;
     }
 

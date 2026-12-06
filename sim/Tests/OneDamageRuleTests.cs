@@ -137,7 +137,7 @@ public class OneDamageRuleTests
         var nailed = Range(Shots.Nailer);
         var (nails, stop) = PierceTests.Flown(nailed, Along(Shots.Nailer));
         Assert.Equal([(ShotTarget.Machine, Shots.Nailer.BlockDamage, false)], nails.Select(h => (h.What, h.Damage, h.Broke)));
-        Assert.Equal((30, true), (stop.Cell % 60, stop.Met));
+        Assert.Equal((30, true), (stop.At.X, stop.Met));
         Assert.Equal(Shots.Nailer.BlockDamage, CrackAt(nailed, Furnace(nailed).Cell));
     }
 }

@@ -125,11 +125,11 @@ public sealed class NetEntry
 }
 
 /// <summary>
-/// A wreck that bursts as it breaks (<c>Wreckage.Bursts</c>, fuel-drums), broken and not yet gone off: at <paramref name="Cell"/>, its
-/// middle's when it broke, by peer <paramref name="Peer"/> (<c>FloorStack.Nobody</c> for a creature's shot or burst), its blast its
+/// A wreck that bursts as it breaks (<c>Wreckage.Bursts</c>, fuel-drums), broken and not yet gone off: at <paramref name="At"/>, its
+/// middle's spot when it broke, on the grid or past it, by peer <paramref name="Peer"/> (<c>FloorStack.Nobody</c> for a creature's shot or burst), its blast its
 /// kind's, <paramref name="Kind"/>. A record of public properties, as the saves write those alone.
 /// </summary>
-public sealed record PendingBurst(int Cell, int Peer, string Kind);
+public sealed record PendingBurst(Spot At, int Peer, string Kind);
 
 /// <summary>
 /// The debris slice. Public so it can be named, its members internal: others read

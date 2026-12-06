@@ -69,17 +69,18 @@ public sealed partial class CreaturesModule
 
     /// <summary>
     /// Where a line from (<paramref name="x"/>, <paramref name="y"/>) running (<paramref name="run"/>, <paramref name="rise"/>) on stops:
-    /// where it enters the first solid cell, else its end. Where an arc ends, and where a catcher's aim line is drawn to (catcher-motion).
+    /// where it enters the first spot that stops it (<see cref="Stops"/>), else its end. Where an arc ends, and where a catcher's aim
+    /// line is drawn to (catcher-motion).
     /// </summary>
     public (int X, int Y) BeamStop(int x, int y, long run, long rise)
     {
         // As a share num / den of the way; the whole way with none.
         long num = 1, den = 1;
-        Rays.Walk(_grid.Width, _grid.Height, x, y, run, rise, at =>
+        Rays.Walk(x, y, run, rise, at =>
         {
-            if (!Solid(at)) return false;
+            if (!Stops(at)) return false;
             (num, den) = (0, 1);
-            int left = at % _grid.Width * Unit, top = at / _grid.Width * Unit;
+            long left = (long)at.X * Unit, top = (long)at.Y * Unit;
             if (run != 0) Later(run > 0 ? left - x : x - (left + Unit), Math.Abs(run));
             if (rise != 0) Later(rise > 0 ? top - y : y - (top + Unit), Math.Abs(rise));
             return true;

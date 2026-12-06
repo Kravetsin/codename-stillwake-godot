@@ -82,7 +82,7 @@ public partial class HeroView
         int tick = client.World.Tick;
         if (_gunTick < 0 || _gunTick > tick) _gunTick = tick;
         int me = client.Id;
-        for (; _gunTick < tick; _gunTick++) _guns.Tick((f, p, g, passed, carry) => m.Creatures.StepOf(f, p, g, passed, carry, me), m.Grid.Width, m.Grid.Height);
+        for (; _gunTick < tick; _gunTick++) _guns.Tick((f, p, g, passed, carry) => m.Creatures.StepOf(f, p, g, passed, carry, me));
         _guns.TakeEnded();
         foreach (var hit in _guns.TakeHits()) ShotEnds.Show(m, _ownShotEnds, hit);
         _ownShots.Show(_guns.Shots.Select(s =>

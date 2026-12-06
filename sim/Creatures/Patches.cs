@@ -86,9 +86,9 @@ public sealed partial class CreaturesModule
     {
         int mx = p.Left * Unit + p.Width * Unit / 2, my = p.Top * Unit + p.Height * Unit / 2;
         bool clear = true;
-        Rays.Walk(_grid.Width, _grid.Height, mx, my, Middle(x) - mx, Middle(y) - my, cell =>
+        Rays.Walk(mx, my, (long)Middle(x) - mx, (long)Middle(y) - my, at =>
         {
-            if (!Solid(cell)) return false;
+            if (!Stops(at)) return false;
             clear = false;
             return true;
         });

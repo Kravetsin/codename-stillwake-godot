@@ -40,11 +40,11 @@ public class ShotsInvariantTests
         return strip ? layout with { Kind = Spec.Surfaces.TestStrip.Id } : layout;
     }
 
-    private static string? Broken(Scenario w, Dictionary<int, (int X, int Y)> was, HashSet<(int Shot, int Cell)> hit)
+    private static string? Broken(Scenario w, bool closed, Dictionary<int, (int X, int Y)> was, HashSet<(int Shot, int Cell)> hit)
     {
         foreach (var h in w.M.Creatures.Hits)
-            if (h.What == ShotTarget.Solid && h.Damage > 0 && Spec.Shots.GunOf(h.Gun)?.Pierces == Spec.Pierce.All && !hit.Add((h.Shot, h.Cell)))
-                return $"shot {h.Shot} hit cell {h.Cell} twice";
+            if (h.What == ShotTarget.Solid && h.Damage > 0 && Spec.Shots.GunOf(h.Gun)?.Pierces == Spec.Pierce.All && !hit.Add((h.Shot, w.M.Grid.CellOf(h.At)!.Value)))
+                return $"shot {h.Shot} hit cell {h.At} twice";
         var shots = w.M.Creatures.Shots;
         for (int i = 0; i < shots.Count; i++)
         {
@@ -52,13 +52,16 @@ public class ShotsInvariantTests
             var gun = Spec.Shots.GunOf(s.Gun)!;
             int most = gun.Reach * Unit / gun.Speed;
             if (i > 0 && shots[i - 1].Id >= s.Id) return $"ids {shots[i - 1].Id} then {s.Id}";
-            if (s.X < 0 || s.Y < 0 || s.X >= Width * Unit || s.Y >= Height * Unit) return $"shot {s.Id} off the grid at ({s.X}, {s.Y})";
+            // A closed grid holds every shot; on the ship one flies on into open space, never past the reach (space-layers).
+            var under = Spot.Under(s.X, s.Y);
+            if (closed ? s.X < 0 || s.Y < 0 || s.X >= Width * Unit || s.Y >= Height * Unit : under.Reached(Width, Height) != under)
+                return $"shot {s.Id} off the grid at ({s.X}, {s.Y})";
             if (s.Left <= 0 || s.Left > most) return $"shot {s.Id} with {s.Left} ticks left";
             if (!was.TryGetValue(s.Id, out var from)) continue;
             int solid = -1;
-            Rays.Walk(Width, Height, from.X, from.Y, s.X - from.X, s.Y - from.Y, cell =>
+            Rays.Walk(from.X, from.Y, s.X - from.X, s.Y - from.Y, at =>
             {
-                if (w.M.Grid.Solid(cell) && !s.Passed.Contains(new ShotPass(ShotTarget.Solid, w.M.Building.ShotKey(cell)))) solid = cell;
+                if (w.M.Grid.CellOf(at) is int cell && w.M.Grid.Solid(cell) && !s.Passed.Contains(new ShotPass(ShotTarget.Solid, w.M.Building.ShotKey(cell)))) solid = cell;
                 return solid >= 0;
             });
             if (solid >= 0) return $"shot {s.Id} flew through solid cell {solid}";
@@ -67,7 +70,7 @@ public class ShotsInvariantTests
     }
 
     [Property(MaxTest = 60)]
-    public Property NoShotLeavesTheGridOutrunsItsReachOrFliesThroughASolidCell() => Prop.ForAll(Runs().ToArbitrary(), run =>
+    public Property NoShotLeavesAClosedGridOrSpaceOutrunsItsReachOrFliesThroughASolidCell() => Prop.ForAll(Runs().ToArbitrary(), run =>
     {
         var rng = new Rng(new RngState { S = (uint)run.Seed });
         string gun = (run.Rail ? Spec.Shots.Railgun : Spec.Shots.Nailer).Item;
@@ -80,7 +83,7 @@ public class ShotsInvariantTests
             for (int k = (int)rng.Below(3); k > 0; k--)
                 w.Do(new Fire(gun, (int)rng.Below(Width * Unit), (int)rng.Below(Height * Unit), (int)rng.Below(Spec.Headings.Turn)));
             w.Run();
-            if (Broken(w, was, hit) is { } broken) return false.Label($"tick {t}: {broken}");
+            if (Broken(w, run.Strip, was, hit) is { } broken) return false.Label($"tick {t}: {broken}");
         }
         return true.ToProperty();
     });

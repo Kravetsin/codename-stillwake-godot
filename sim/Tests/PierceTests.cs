@@ -72,7 +72,7 @@ public class PierceTests
         Assert.All(wrecks[..2], piece => Assert.DoesNotContain(piece, w.M.Debris.Pieces));
         Assert.True(end.Met);
         Assert.Equal((third, null), (wrecks[2].Damage, wrecks[2].Struck));
-        Assert.Equal(10, end.Cell / w.M.Grid.Width);
+        Assert.Equal(10, end.At.Y);
     }
 
     [Fact]
@@ -115,7 +115,7 @@ public class PierceTests
         for (int i = 0; i < 8; i++)
         {
             var (_, end) = Flown(w, new Fire(Nailer, 87 * Unit, 18 * Unit + Unit / 4, Right));
-            Assert.Equal((wall, true), (end.Cell, end.Met));
+            Assert.Equal((w.SpotOf(wall), true), (end.At, end.Met));
         }
         Assert.NotNull(w.M.Grid.WallAt(wall));
         Assert.Empty(w.M.Building.Cracks);
@@ -132,7 +132,7 @@ public class PierceTests
         // From beside them, so the nail meets them on the tick it flies.
         w.Do(new Fire(Nailer, first.X - 3 * Unit, first.Y - 2 * Unit, Right)).Run();
         Assert.Equal([(ShotTarget.Creature, true), (ShotTarget.Creature, false)], w.M.Creatures.Hits.Select(h => (h.What, h.Broke)));
-        Assert.Single(w.M.Creatures.Hits.Select(h => h.Cell).Distinct());
+        Assert.Single(w.M.Creatures.Hits.Select(h => h.At).Distinct());
         Assert.Equal(Second, second.Damage);
         w.Run();
         Assert.Empty(w.M.Creatures.Hits);
@@ -179,11 +179,11 @@ public class PierceTests
         var copy = ShotFlight.Launch(gun, fire.X, fire.Y, fire.Heading);
         IReadOnlyList<ShotPass> passed = [];
         var predicted = new List<(ShotTarget, bool)>();
-        int? copyEnd = null;
+        Spot? copyEnd = null;
         w.Do(fire);
         // As a guest's copy flies, ahead of the sim's by <ahead> ticks of its round trip: the wreck it breaks still whole there.
         var simHits = new List<(ShotTarget, bool)>();
-        int? simEnd = null;
+        Spot? simEnd = null;
         for (int t = 0; t < 200 && (copyEnd == null || simEnd == null); t++)
         {
             if (copyEnd == null)
@@ -193,12 +193,12 @@ public class PierceTests
                 Assert.Equal(hash, w.World.Hash());
                 predicted.AddRange(step.Hits.Select(h => (h.What, h.Broke)));
                 (copy, passed) = (step.Next, step.Passed);
-                if (step.Met >= 0) copyEnd = step.Met;
+                if (step.End is { } end) copyEnd = end.At;
             }
             if (t < ahead) continue;
             w.Run();
             simHits.AddRange(w.M.Creatures.Hits.Select(h => (h.What, h.Broke)));
-            if (w.M.Creatures.Ended.Count > 0) simEnd = w.M.Creatures.Ended.Single().Cell;
+            if (w.M.Creatures.Ended.Count > 0) simEnd = w.M.Creatures.Ended.Single().At;
         }
         Assert.Equal(simHits, predicted);
         Assert.Equal(2, passed.Count);

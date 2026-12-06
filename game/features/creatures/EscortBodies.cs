@@ -94,10 +94,9 @@ public partial class EscortBodies : Node2D
     /// <summary>
     /// A frame of the creatures in <paramref name="escorts"/> (those drawn as the escort), tick <paramref name="tick"/> drawn
     /// <paramref name="progress"/> of the way to the next, aiming at the heroes drawn at <paramref name="heroes"/> (their chests); what their
-    /// lamps light goes into <paramref name="lights"/>; the grid <paramref name="width"/> cells wide; <paramref name="shotByOwn"/> those this
-    /// player's own shots hit.
+    /// lamps light goes into <paramref name="lights"/>; <paramref name="shotByOwn"/> those this player's own shots hit.
     /// </summary>
-    public void Frame(CreaturesModule creatures, int width, IReadOnlyList<Creature> escorts, int tick, double progress, double elapsedMs,
+    public void Frame(CreaturesModule creatures, IReadOnlyList<Creature> escorts, int tick, double progress, double elapsedMs,
         IReadOnlyList<(float X, float Y)> heroes, List<LightSource> lights, IReadOnlySet<int> shotByOwn)
     {
         _clockMs += elapsedMs;
@@ -119,7 +118,7 @@ public partial class EscortBodies : Node2D
                 one.Damage = c.Damage;
             }
             Pose(one, c, feet, progress, dt);
-            if (one.Firing) Fire(creatures, width, one);
+            if (one.Firing) Fire(creatures, one);
             Heard(one, c, dt);
             Glows(one, lights);
         }
@@ -278,7 +277,7 @@ public partial class EscortBodies : Node2D
     /// Its gauss fired this tick: a trace from its muzzle to where the sim's shot stopped (its end this tick nearest it), else on along its
     /// gun to the first wall; a flash at the muzzle.
     /// </summary>
-    private void Fire(CreaturesModule creatures, int width, Shown one)
+    private void Fire(CreaturesModule creatures, Shown one)
     {
         var muzzle = one.World(one.Anchors.Muzzle);
         Vector2? end = null;
@@ -286,7 +285,7 @@ public partial class EscortBodies : Node2D
         foreach (var e in creatures.Ended)
         {
             if (e.Projectile != Spec.Shots.Gauss.Id) continue;
-            var at = new Vector2(e.Cell % width + 0.5f, e.Cell / width + 0.5f) * Cell;
+            var at = new Vector2(e.At.X + 0.5f, e.At.Y + 0.5f) * Cell;
             if (at.DistanceSquaredTo(muzzle) < best) (best, end) = (at.DistanceSquaredTo(muzzle), at);
         }
         if (end == null)

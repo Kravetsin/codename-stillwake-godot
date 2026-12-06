@@ -3,10 +3,11 @@ using Stillwake.Content;
 namespace Stillwake.Sim;
 
 /// <summary>
-/// A tool's fan of rays walked over the grid in whole numbers (the fan of rays): from a point in thousandths of a cell, each ray
-/// visits the cells it crosses in order until the visitor says it stops there, the grid's edge stops it, or its range runs
-/// out. A ray through a cell's exact corner visits both cells beside it, the x one first, and stops if either stops it, so two
-/// cells touching at a corner close the gap between them. The same walk for the sim and for the client's preview.
+/// A tool's fan of rays walked over the plane in whole numbers (the fan of rays, space-layers): from a point in thousandths of a
+/// cell, each ray visits the spots it crosses in order, on the grid or past it, until the visitor says it stops there or its
+/// range runs out: whether a place past the grid stops it is the visitor's word. A ray through a cell's exact corner visits both
+/// spots beside it, the x one first, and stops if either stops it, so two cells touching at a corner close the gap between them.
+/// The same walk for the sim and for the client's preview.
 /// </summary>
 public static class Rays
 {
@@ -92,29 +93,29 @@ public static class Rays
 
     /// <summary>
     /// Walks every ray of <paramref name="weapon"/>'s fan from (<paramref name="x"/>, <paramref name="y"/>), in thousandths of a
-    /// cell, aimed at <paramref name="heading"/>, in ray order (<see cref="Cast"/>); a cell met by several rays is visited by each.
+    /// cell, aimed at <paramref name="heading"/>, in ray order (<see cref="Cast"/>); a spot met by several rays is visited by each.
     /// </summary>
-    public static void Fan(int width, int height, int x, int y, int heading, Weapon weapon, Func<int, bool> stops)
+    public static void Fan(int x, int y, int heading, Weapon weapon, Func<Spot, bool> stops)
     {
-        for (int i = 0; i < weapon.Rays; i++) Cast(width, height, x, y, HeadingOf(weapon, heading, i), weapon.Range, stops);
+        for (int i = 0; i < weapon.Rays; i++) Cast(x, y, HeadingOf(weapon, heading, i), weapon.Range, stops);
     }
 
     /// <summary>
     /// Walks one ray from (<paramref name="x"/>, <paramref name="y"/>), in thousandths of a cell, along <paramref name="heading"/>
-    /// for <paramref name="range"/> thousandths, its end truncated toward its start: <paramref name="stops"/> is asked of each cell
-    /// it crosses, its start's first, but one it only touches at its end, and the ray ends at the first that answers true. Off the grid it ends unasked.
+    /// for <paramref name="range"/> thousandths, its end truncated toward its start: <paramref name="stops"/> is asked of each spot
+    /// it crosses, its start's first, but one it only touches at its end, and the ray ends at the first that answers true.
     /// </summary>
-    public static void Cast(int width, int height, int x, int y, int heading, int range, Func<int, bool> stops)
+    public static void Cast(int x, int y, int heading, int range, Func<Spot, bool> stops)
     {
         var (dx, dy) = Direction(heading);
-        Walk(width, height, x, y, (long)dx * range / Cell, (long)dy * range / Cell, stops);
+        Walk(x, y, (long)dx * range / Cell, (long)dy * range / Cell, stops);
     }
 
     /// <summary>
     /// Walks from (<paramref name="x"/>, <paramref name="y"/>) by (<paramref name="run"/>, <paramref name="rise"/>), all in
     /// thousandths of a cell, as <see cref="Cast"/> walks a ray: a shot's step (<see cref="ShotFlight"/>).
     /// </summary>
-    public static void Walk(int width, int height, int x, int y, long run, long rise, Func<int, bool> stops)
+    public static void Walk(int x, int y, long run, long rise, Func<Spot, bool> stops)
     {
         int sx = Math.Sign(run), sy = Math.Sign(rise);
         long ax = Math.Abs(run), ay = Math.Abs(rise);
@@ -122,8 +123,7 @@ public static class Rays
         // How far along each axis the ray goes to its next column and row line: compared across, as fractions of the ray.
         long nx = sx > 0 ? (cx + 1L) * Cell - x : (long)x - (long)cx * Cell;
         long ny = sy > 0 ? (cy + 1L) * Cell - y : (long)y - (long)cy * Cell;
-        bool Stops(int cellX, int cellY) =>
-            cellX < 0 || cellY < 0 || cellX >= width || cellY >= height || stops(cellY * width + cellX);
+        bool Stops(int cellX, int cellY) => stops(new Spot(cellX, cellY));
 
         if (Stops(cx, cy)) return;
         while (true)

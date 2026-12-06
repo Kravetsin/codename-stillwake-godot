@@ -54,10 +54,10 @@ public sealed partial class DebrisBodies : Node
 
     /// <summary>
     /// After the session's frame: on the host player's client, the bodies of <paramref name="debris"/>'s pieces, the ship's surface's,
-    /// kept in step with them, pushed by the new bursts of <paramref name="building"/> (the same surface's, its grid
-    /// <paramref name="width"/> cells across), and once a tick the feed; the sim's pieces drawn <paramref name="drift"/> ticks on.
+    /// kept in step with them, pushed by the new bursts of <paramref name="building"/> (the same surface's), and once a tick the feed; the
+    /// sim's pieces drawn <paramref name="drift"/> ticks on.
     /// </summary>
-    public void Frame(Client client, DebrisModule debris, BuildingModule building, int width, double drift)
+    public void Frame(Client client, DebrisModule debris, BuildingModule building, double drift)
     {
         if (client.Id != DebrisModule.HostPlayer)
         {
@@ -72,15 +72,16 @@ public sealed partial class DebrisBodies : Node
         if (client.World.Tick == _tick) return;
         _tick = client.World.Tick;
         Keep(debris, drift);
-        Push(building, width);
+        Push(building);
         Feed(client, debris, drift);
     }
 
     /// <summary>
     /// Each body within reach of a burst <paramref name="building"/> logged since the last read given its push (<see cref="BurstPush"/>),
-    /// from the middle of the burst's cell; the log read again from its start once its serials go back, a world loaded.
+    /// from the middle of the burst's spot, on the grid or past it; the log read again from its start once its serials go back, a world
+    /// loaded.
     /// </summary>
-    private void Push(BuildingModule building, int width)
+    private void Push(BuildingModule building)
     {
         var bursts = building.Bursts;
         if (bursts.Count == 0 || bursts[^1].Serial < _burstSeen) _burstSeen = 0;
@@ -89,7 +90,7 @@ public sealed partial class DebrisBodies : Node
             var burst = bursts[i];
             if (burst.Serial <= _burstSeen) continue;
             _burstSeen = burst.Serial;
-            double cx = burst.Cell % width * DebrisModule.Unit + DebrisModule.Unit / 2, cy = burst.Cell / width * DebrisModule.Unit + DebrisModule.Unit / 2;
+            double cx = burst.At.X * (double)DebrisModule.Unit + DebrisModule.Unit / 2, cy = burst.At.Y * (double)DebrisModule.Unit + DebrisModule.Unit / 2;
             foreach (var body in _bodies.Values)
             {
                 var (x, y, angle) = PoseOf(body);

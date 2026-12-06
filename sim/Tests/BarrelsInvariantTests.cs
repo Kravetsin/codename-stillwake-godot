@@ -49,7 +49,7 @@ public class BarrelsInvariantTests
             if (t < run.Ticks && rng.Below(3) == 0) w.Do(new HewPieces(axe, [drums[(int)rng.Below((uint)drums.Count)].Id]) { From = 1 });
             w.Run();
             // The far field's own pieces spawn 120 cells off and more, past where these fly.
-            bursts.AddRange(w.M.Creatures.DrumBursts.Where(b => b.Cell % W < 115).Select(b => b.Cell));
+            bursts.AddRange(w.M.Creatures.DrumBursts.Where(b => b.At.X < 115).Select(b => b.At.Y * W + b.At.X));
             if (t >= run.Ticks && w.M.Creatures.Shots.Count == 0 && ((DebrisState)w.M.Debris.Slice).Bursting.Count == 0) break;
         }
         var broken = drums.Where(d => w.M.Debris.PieceById(d.Id) == null).Select(d => DebrisModule.CellOf(d.X, d.Y, W)).Order().ToList();

@@ -9,10 +9,10 @@ namespace Stillwake.Sim.Creatures;
 /// <summary>
 /// Fires the sender's gun <c>Tool</c> (<c>Content.Shots</c>) from its muzzle at (<c>X</c>, <c>Y</c>), in thousandths of a cell,
 /// along <c>Heading</c> (<see cref="Content.Headings"/>): one of its ammo spent, none in creative, and a shot flying from the next
-/// step on (shots-are-the-sims). Refused with no such gun carried (<c>creatures.noGun</c>), the muzzle off the grid
-/// (<c>creatures.blocked</c>), no ammo (<c>items.notEnough</c>) and, for a gun that takes the belt's charge, too little of it
-/// (<c>items.flat</c>), which it spends (2026-10-27-the-railgun). Where the muzzle is, how often it fires and how long it is held are
-/// the client's word (0034).
+/// step on (shots-are-the-sims), on the grid or past it. Refused with no such gun carried (<c>creatures.noGun</c>), the muzzle past
+/// <c>Space.Reach</c> or a planet's or a vessel's edge (<c>creatures.blocked</c>), no ammo (<c>items.notEnough</c>) and, for a gun
+/// that takes the belt's charge, too little of it (<c>items.flat</c>), which it spends (2026-10-27-the-railgun). Where the muzzle is,
+/// how often it fires and how long it is held are the client's word (0034).
 /// </summary>
 public sealed record Fire(string Tool, int X, int Y, int Heading) : Command;
 
@@ -20,10 +20,11 @@ public sealed record Fire(string Tool, int X, int Y, int Heading) : Command;
 public readonly record struct ShotPass(ShotTarget What, int Id);
 
 /// <summary>
-/// A tick of a client's copy of a shot (<see cref="CreaturesModule.StepOf"/>): its motion next, the cell it met (-1 for none) or last
-/// flew in, the hits it would take there and on the way, and everything it would have flown on through by then.
+/// A tick of a client's copy of a shot (<see cref="CreaturesModule.StepOf"/>): its motion next, where it ends this tick and whether it
+/// met something there (<see cref="CreaturesModule.EndOf"/>; null while it flies on), the hits it would take there and on the way,
+/// and everything it would have flown on through by then.
 /// </summary>
-public sealed record ShotTick(ShotMotion Next, int Met, int Last, IReadOnlyList<ShotHit> Hits, IReadOnlyList<ShotPass> Passed, int? Carry = null);
+public sealed record ShotTick(ShotMotion Next, (Spot At, bool Met)? End, IReadOnlyList<ShotHit> Hits, IReadOnlyList<ShotPass> Passed, int? Carry = null);
 
 /// <summary>
 /// Shots (shots-are-the-sims): fired by heroes' guns, flown by the sim, a tick at a time, meeting what is in their way: a solid
@@ -51,7 +52,8 @@ public sealed partial class CreaturesModule
     public string? FireProblem(int peer, string tool, int x, int y)
     {
         if (Content.Shots.GunOf(tool) is not { } gun || _held.ToolStack(peer, gun.Item) == null) return "creatures.noGun";
-        if (!ShotFlight.OnGrid(x, y, _grid.Width, _grid.Height)) return "creatures.blocked";
+        // Past the reach, or past a planet's or a vessel's edge, where every place is solid.
+        if (Spot.Under(x, y) is var muzzle && (muzzle.Reached(_grid.Width, _grid.Height) != muzzle || _grid.CellOf(muzzle) == null && _grid.Solid(muzzle))) return "creatures.blocked";
         if (AmmoOf(peer, gun) == null) return "items.notEnough";
         return gun.Energy > 0 && !_held.CanDrain(peer, gun.Energy * Content.Charge.Scale) ? "items.flat" : null;
     }
@@ -97,9 +99,9 @@ public sealed partial class CreaturesModule
 
     /// <summary>
     /// The wrecks broken since the last tick's drain go off, in the order broken (fuel-drums); then every shot's step, in id order,
-    /// those fired this tick too: one that met something it did not break ends, as one that ran out or left the grid. The wrecks
-    /// are taken once, the debris having drifted. A drum broken now goes off on the next tick. Those killed are swept out at the
-    /// end, as the creatures' system sweeps a command's: the tick saves no creature dead and still listed.
+    /// those fired this tick too: one that met something it did not break ends, as one that ran out or came to a closed grid's edge
+    /// (<see cref="EndOf"/>). The wrecks are taken once, the debris having drifted. A drum broken now goes off on the next tick. Those
+    /// killed are swept out at the end, as the creatures' system sweeps a command's: the tick saves no creature dead and still listed.
     /// </summary>
     private void Fly()
     {
@@ -113,7 +115,7 @@ public sealed partial class CreaturesModule
             _wrecks = _debris.Pieces.Count > 0 ? _debris.Wrecks() : [];
             foreach (var drum in bursting)
             {
-                Burst(drum.Peer, drum.Cell, Content.Wreckage.BurstOf(drum.Kind) ?? throw new InvalidOperationException($"creatures.burst: {drum.Kind} never bursts"), null);
+                Burst(drum.Peer, drum.At, Content.Wreckage.BurstOf(drum.Kind) ?? throw new InvalidOperationException($"creatures.burst: {drum.Kind} never bursts"), null);
                 _drums.Add(drum);
             }
             int kept = 0;
@@ -132,26 +134,32 @@ public sealed partial class CreaturesModule
         var gun = Content.Shots.GunOf(s.Gun);
         if (p.Homes is { } homes && s.Heading is int heading && Steer(s, p, homes, heading))
         {
-            int here = s.X / Unit + s.Y / Unit * _grid.Width;
-            _ended.Add(new ShotEnd(s.Id, s.By, s.Projectile, s.Gun, here, Met: false, p.Bursts is { } fuse ? Burst(s, fuse, here) : -1));
+            var here = Spot.Under(s.X, s.Y);
+            _ended.Add(new ShotEnd(s.Id, s.By, s.Projectile, s.Gun, here, Met: false, p.Bursts is { } fuse ? Burst(s, fuse, here) : null));
             return false;
         }
-        var (next, met, last) = ShotFlight.Step(s.Motion, GravityAt(s.X, s.Y, p, gun), _grid.Width, _grid.Height, cell => Meets(s, p, gun, cell, from));
-        if (met >= 0)
+        var (next, met, last) = ShotFlight.Step(s.Motion, GravityAt(s.X, s.Y, p, gun), at => Meets(s, p, gun, at, from));
+        if (EndOf(next, met, last) is not { } end)
         {
-            // It met something this tick: it bursts from the cell it flew from, short of what it met, so a wall there is entered at its cost.
-            int burst = p.Bursts is { } blast ? Burst(s, blast, from.X / Unit + from.Y / Unit * _grid.Width) : -1;
-            _ended.Add(new ShotEnd(s.Id, s.By, s.Projectile, s.Gun, met, Met: true, burst));
-            return false;
+            (s.X, s.Y, s.VY, s.Left) = (next.X, next.Y, next.VY, next.Left);
+            return true;
         }
-        if (next.Left <= 0 || !ShotFlight.OnGrid(next.X, next.Y, _grid.Width, _grid.Height))
-        {
-            int burst = p.Bursts is { } blast ? Burst(s, blast, last) : -1;
-            _ended.Add(new ShotEnd(s.Id, s.By, s.Projectile, s.Gun, last, Met: false, burst));
-            return false;
-        }
-        (s.X, s.Y, s.VY, s.Left) = (next.X, next.Y, next.VY, next.Left);
-        return true;
+        // One that met something bursts from the spot it flew from, short of what it met, so a wall there is entered at its cost.
+        var burst = p.Bursts is { } blast ? Burst(s, blast, end.Met ? Spot.Under(from.X, from.Y) : end.At) : (Spot?)null;
+        _ended.Add(new ShotEnd(s.Id, s.By, s.Projectile, s.Gun, end.At, end.Met, burst));
+        return false;
+    }
+
+    /// <summary>
+    /// Where a shot's step (<see cref="ShotFlight.Step"/>) that came to <paramref name="next"/>, met <paramref name="met"/> and last flew
+    /// through <paramref name="last"/> ends it, and whether it met something there: what it met, on the grid or in open space past it;
+    /// unmet, in the last spot it flew through, when it ran out of reach or came to a closed grid's edge (a planet's, a vessel's: solid past
+    /// it, space-layers); null while it flies on. The sim's and a client's copy's (<see cref="ShotTick.End"/>) alike.
+    /// </summary>
+    internal (Spot At, bool Met)? EndOf(ShotMotion next, Spot? met, Spot last)
+    {
+        if (met is { } at) return _grid.CellOf(at) == null && _grid.Solid(at) ? (last, false) : (at, true);
+        return next.Left <= 0 ? (last, false) : null;
     }
 
     /// <summary>
@@ -170,8 +178,8 @@ public sealed partial class CreaturesModule
             if (dx * dx + dy * dy < best) (best, target) = (dx * dx + dy * dy, at);
         }
         if (target is not { } t) return false;
-        int reach = p.Bursts?.Wave ?? 0, ex = t.X - s.X / Unit, ey = t.Y - s.Y / Unit;
-        if (ex * ex + ey * ey <= reach * reach && Sees(s.X, s.Y, t)) return true;
+        int reach = p.Bursts?.Wave ?? 0, ex = t.X - Spot.Down(s.X, Unit), ey = t.Y - Spot.Down(s.Y, Unit);
+        if ((long)ex * ex + (long)ey * ey <= (long)reach * reach && Sees(s.X, s.Y, t)) return true;
         int turn = Math.Clamp(Rays.FineApart(heading, Rays.FineHeadingTo(Middle(t.X) - s.X, Middle(t.Y) - s.Y)), -homes.Turn, homes.Turn);
         s.Heading = (heading + turn) & (Rays.FineTurn - 1);
         var (ux, uy) = Rays.FineDirection(s.Heading.Value);
@@ -180,53 +188,55 @@ public sealed partial class CreaturesModule
     }
 
     /// <summary>
-    /// What <paramref name="s"/> meets in <paramref name="cell"/>, as it walks there: every target in it in turn (<see cref="TargetIn"/>),
+    /// What <paramref name="s"/> meets at <paramref name="at"/>, as it walks there: every target in it in turn (<see cref="TargetIn"/>),
     /// past what it passed, each hit with what the shot has kept; it flies on through what it pierces (<see cref="Pierces"/>), what
     /// still stands then kept as passed, else it stops there, as it does at one it has nothing left for or that takes nothing,
-    /// hitting nothing but listed, to show where it stopped. True where it stops.
+    /// hitting nothing but listed, to show where it stopped. True where it stops, and past a closed grid's edge (<see cref="Stops"/>).
     /// </summary>
-    private bool Meets(Shot s, Content.Projectile p, Content.Gun? gun, int cell, (int X, int Y) from)
+    private bool Meets(Shot s, Content.Projectile p, Content.Gun? gun, Spot at, (int X, int Y) from)
     {
         int peer = s.By.Kind == RefKind.Hero ? s.By.Id : FloorStack.Nobody;
         ShotPass? broken = null;
-        while (TargetIn(cell, p, _wrecks, s.Passed) is { } target)
+        if (_grid.CellOf(at) == null && Stops(at)) return true;
+        while (TargetIn(at, p, _wrecks, s.Passed) is { } target)
         {
-            if (target.Pass == broken) throw new InvalidOperationException($"creatures.shot: {target.Pass} still in {cell} once broken");
+            if (target.Pass == broken) throw new InvalidOperationException($"creatures.shot: {target.Pass} still in {at} once broken");
             if (Built(target.Pass))
             {
                 int block = s.Carry ?? Content.Shots.BlockDamageOf(s.Gun, p.Id);
                 bool hits = Takes(target.Pass, block);
                 int? left = hits ? _building.Hit(peer, target.Pass.Id, block) : null;
-                _hits.Add(new ShotHit(s.Id, s.By, s.Projectile, s.Gun, cell, from, target.Pass.What, hits ? block : 0, left != null, target.Pass.Id));
+                _hits.Add(new ShotHit(s.Id, s.By, s.Projectile, s.Gun, at, from, target.Pass.What, hits ? block : 0, left != null, target.Pass.Id));
                 if (CarryPast(gun, left) is not int carry) return true;
                 (s.Carry, s.Pierced, broken) = (carry, s.Pierced + 1, target.Pass);
                 continue;
             }
             int damage = Content.Shots.DamageOf(s.Gun, p.Id, s.Pierced);
             bool takes = Takes(target.Pass, damage), broke = takes && HitAt(s, peer, target, damage);
-            _hits.Add(new ShotHit(s.Id, s.By, s.Projectile, s.Gun, cell, from, target.Pass.What, takes ? damage : 0, broke, target.Pass.Id));
+            _hits.Add(new ShotHit(s.Id, s.By, s.Projectile, s.Gun, at, from, target.Pass.What, takes ? damage : 0, broke, target.Pass.Id));
             if (!Pierces(p, gun, takes, broke)) return true;
             s.Pierced += 1;
             if (broke) broken = target.Pass;
             else s.Passed.Add(target.Pass);
         }
         // A creature's shot that never bursts (the escort's gauss, derelict-guards) stops in the first awake hero it enters, hurting him.
-        if (s.By.Kind != RefKind.None || p.Bursts != null || HeroIn(cell) is not int hero) return false;
+        if (s.By.Kind != RefKind.None || p.Bursts != null || HeroIn(at) is not int hero) return false;
         _crewOps.Blow(hero, p.Damage, Harm.Blow);
         return true;
     }
 
     /// <summary>
-    /// The first awake hero, in the crew's order, whose body covers part of <paramref name="cell"/>: <c>Hero.Width</c> by <c>Hero.Height</c>
-    /// round the middle of its reported cell, the cell its body's middle is in; null for none.
+    /// The first awake hero, in the crew's order, whose body covers part of the cell at <paramref name="spot"/>: <c>Hero.Width</c> by
+    /// <c>Hero.Height</c> round the middle of its reported spot, the one its body's middle is in, on the grid or past it; null for none.
     /// </summary>
-    private int? HeroIn(int cell)
+    private int? HeroIn(Spot spot)
     {
-        int left = cell % _grid.Width * Unit, top = cell / _grid.Width * Unit, half = Content.Hero.Width / 2;
+        long left = (long)spot.X * Unit, top = (long)spot.Y * Unit;
+        int half = Content.Hero.Width / 2, up = Content.Hero.Height / 2;
         foreach (var hero in _crew.Heroes)
         {
-            if (HeroAt(hero.Id, awake: true) is not { } at) continue;
-            int x = Middle(at.X), y = Middle(at.Y), up = Content.Hero.Height / 2;
+            if (hero.Out != 0) continue;
+            long x = Middle(hero.At.X), y = Middle(hero.At.Y);
             if (x - half < left + Unit && x + half > left && y - up < top + Unit && y + up > top) return hero.Id;
         }
         return null;
@@ -256,24 +266,26 @@ public sealed partial class CreaturesModule
     private readonly record struct Target(ShotPass Pass, Creature? Creature);
 
     /// <summary>
-    /// The first thing a shot of <paramref name="p"/> meets in <paramref name="cell"/>, past those in <paramref name="passed"/>: what is
+    /// The first thing a shot of <paramref name="p"/> meets at <paramref name="at"/>, past those in <paramref name="passed"/>: what is
     /// solid as for a body, else, for a projectile that hits bodies, the lowest-id live creature in it, else a machine,
-    /// once by its top-left, the lifepod stopping it whole (one-damage-rule), else the first wreck of <paramref name="wrecks"/> still out; null for none.
+    /// once by its top-left, the lifepod stopping it whole (one-damage-rule), else the first wreck of <paramref name="wrecks"/> still out;
+    /// null for none. Past the grid nothing is built: only bodies, by column and row.
     /// </summary>
-    private Target? TargetIn(int cell, Content.Projectile p, IReadOnlyList<TurnedBox> wrecks, IReadOnlyList<ShotPass> passed)
+    private Target? TargetIn(Spot at, Content.Projectile p, IReadOnlyList<TurnedBox> wrecks, IReadOnlyList<ShotPass> passed)
     {
-        if (Solid(cell))
+        int? cell = _grid.CellOf(at);
+        if (cell is int c && Solid(c))
         {
             // A built piece by its first cell, so one over several cells is met, and passed, as one.
-            var solid = new ShotPass(ShotTarget.Solid, _built.ShotKey(cell));
+            var solid = new ShotPass(ShotTarget.Solid, _built.ShotKey(c));
             if (!passed.Contains(solid)) return new Target(solid, null);
         }
         if (!p.HitsBodies) return null;
-        if (CreatureIn(cell, passed) is { } creature) return new Target(new ShotPass(ShotTarget.Creature, creature.Id), creature);
-        if (_built.TargetAt(cell) is { Kind: TargetKind.Machine, Wreck: false } machine
+        if (CreatureIn(at, passed) is { } creature) return new Target(new ShotPass(ShotTarget.Creature, creature.Id), creature);
+        if (cell is int m && _built.TargetAt(m) is { Kind: TargetKind.Machine, Wreck: false } machine
             && new ShotPass(ShotTarget.Machine, machine.Key) is var met && !passed.Contains(met))
             return new Target(met, null);
-        return WreckIn(cell, wrecks, passed) is { } wreck ? new Target(new ShotPass(ShotTarget.Wreck, wreck.Piece), null) : null;
+        return WreckIn(at, wrecks, passed) is { } wreck ? new Target(new ShotPass(ShotTarget.Wreck, wreck.Piece), null) : null;
     }
 
     /// <summary>
@@ -286,7 +298,7 @@ public sealed partial class CreaturesModule
         {
             case ShotTarget.Creature:
                 var creature = target.Creature!;
-                int away = s.VX != 0 ? Math.Sign(s.VX) : AwayFrom(creature, HeroCell(peer));
+                int away = s.VX != 0 ? Math.Sign(s.VX) : AwayFrom(creature, _crew.HeroOf(peer)?.At);
                 // From a system: the debris has drifted this tick, so its clock already stamps this tick's blows.
                 int knock = Math.Min(Spec.KnockPace, Content.Shots.GunOf(s.Gun)?.Knock ?? 0);
                 return Hurt(creature, Spec.Get(creature.Species), damage, new Hit(peer, away, knock, _debris.Clock, Shot: true, Line: (s.VX, s.VY)));
@@ -311,16 +323,17 @@ public sealed partial class CreaturesModule
         var through = new List<ShotPass>(passed);
         var from = (f.X, f.Y);
         var spec = Content.Shots.GunOf(gun);
-        bool Judge(int cell)
+        bool Judge(Spot at)
         {
-            while (TargetIn(cell, p, wrecks, through) is { } target)
+            if (_grid.CellOf(at) == null && Stops(at)) return true;
+            while (TargetIn(at, p, wrecks, through) is { } target)
             {
                 if (Built(target.Pass))
                 {
                     int block = carry ?? Content.Shots.BlockDamageOf(gun, p.Id);
                     bool strikes = Takes(target.Pass, block);
-                    int? left = strikes ? _built.Surplus(peer, cell, block) : null;
-                    hits.Add(new ShotHit(0, Ref.None, p.Id, gun, cell, from, target.Pass.What, strikes ? block : 0, left != null, target.Pass.Id));
+                    int? left = strikes ? _built.Surplus(peer, _grid.CellOf(at)!.Value, block) : null;
+                    hits.Add(new ShotHit(0, Ref.None, p.Id, gun, at, from, target.Pass.What, strikes ? block : 0, left != null, target.Pass.Id));
                     if (CarryPast(spec, left) is not int more) return true;
                     carry = more;
                     through.Add(target.Pass);
@@ -332,45 +345,44 @@ public sealed partial class CreaturesModule
                     ShotTarget.Creature => !Shielded(target.Creature!, Spec.Get(target.Creature!.Species), new Hit(0, 0, 0, 0, Shot: true)) && Dies(target.Creature!, damage),
                     _ => _debris.Breaks(target.Pass.Id, damage),
                 };
-                hits.Add(new ShotHit(0, Ref.None, p.Id, gun, cell, from, target.Pass.What, takes ? damage : 0, breaks, target.Pass.Id));
+                hits.Add(new ShotHit(0, Ref.None, p.Id, gun, at, from, target.Pass.What, takes ? damage : 0, breaks, target.Pass.Id));
                 if (!Pierces(p, spec, takes, breaks)) return true;
                 through.Add(target.Pass);
             }
             return false;
         }
-        var (next, met, last) = ShotFlight.Step(f, GravityAt(f.X, f.Y, p, spec), _grid.Width, _grid.Height, Judge);
-        return new ShotTick(next, met, last, hits, through, carry);
+        var (next, met, last) = ShotFlight.Step(f, GravityAt(f.X, f.Y, p, spec), Judge);
+        return new ShotTick(next, EndOf(next, met, last), hits, through, carry);
     }
 
-
-    /// <summary><paramref name="s"/>'s burst from <paramref name="cell"/>, by its shooter (a creature's by no one): the cell it went off at.</summary>
-    private int Burst(Shot s, Content.Blast blast, int cell)
+    /// <summary><paramref name="s"/>'s burst from <paramref name="at"/>, by its shooter (a creature's by no one): the spot it went off at.</summary>
+    private Spot Burst(Shot s, Content.Blast blast, Spot at)
     {
-        Burst(s.By.Kind == RefKind.Hero ? s.By.Id : FloorStack.Nobody, cell, blast, s);
-        return cell;
+        Burst(s.By.Kind == RefKind.Hero ? s.By.Id : FloorStack.Nobody, at, blast, s);
+        return at;
     }
 
     /// <summary>
-    /// A burst of <paramref name="blast"/> by peer <paramref name="peer"/> from <paramref name="cell"/> (blasting-charge, unified-damage,
-    /// fuel-drums): a shot's where it ends, a drum's where it broke. <see cref="IBuildingOps.Burst"/> of its power, what it breaks dropped
-    /// there for anyone, wherever it goes off: the grid takes it only where a burst may enter (one-damage-rule). Then every wreck within
-    /// its <see cref="Content.Blast.Wave"/> takes its damage, in spawn order, one gone skipped; every awake hero within it and in its sight its
-    /// <see cref="Content.Blast.Body"/>, in the crew's order; every live creature whose body's box is within it and whose middle it sees
-    /// the same, in id order, through the hit path with no knock: whoever set it off too. The body <paramref name="shot"/> struck is
-    /// spared: a burst hurts it once, by its hit.
+    /// A burst of <paramref name="blast"/> by peer <paramref name="peer"/> from <paramref name="at"/> (blasting-charge, unified-damage,
+    /// fuel-drums), on the grid or past it: a shot's where it ends, a drum's where it broke. <see cref="IBuildingOps.Burst"/> of its power,
+    /// what it breaks dropped there for anyone, wherever it goes off: the grid takes it only where a burst may enter (one-damage-rule).
+    /// Then every wreck within its <see cref="Content.Blast.Wave"/> takes its damage, in spawn order, one gone skipped; every awake hero
+    /// whose reported spot is within it and in its sight its <see cref="Content.Blast.Body"/>, in the crew's order; every live creature
+    /// whose body's box is within it and whose middle it sees the same, in id order, through the hit path with no knock: whoever set it
+    /// off too. All by column and row (space-layers). The body <paramref name="shot"/> struck is spared: a burst hurts it once, by its hit.
     /// </summary>
-    private void Burst(int peer, int cell, Content.Blast blast, Shot? shot)
+    private void Burst(int peer, Spot at, Content.Blast blast, Shot? shot)
     {
-        _building.Burst(peer, cell, blast.Power, blast.Reach, blast.Push, Sim.Building.Spoils.Drop);
-        long cx = cell % _grid.Width * Unit + Unit / 2, cy = cell / _grid.Width * Unit + Unit / 2, reach = (long)blast.Wave * Unit;
+        _building.Burst(peer, at, blast.Power, blast.Reach, blast.Push, Sim.Building.Spoils.Drop);
+        int cx = Middle(at.X), cy = Middle(at.Y);
+        long reach = (long)blast.Wave * Unit;
         foreach (var w in _wrecks)
-            if (w.Gap((int)cx, (int)cy) <= reach && _debris.PieceById(w.Piece) != null) _debrisOps.Hit(peer, w.Piece, blast.WreckDamage);
-        int x = cell % _grid.Width, y = cell / _grid.Width;
+            if (w.Gap(cx, cy) <= reach && _debris.PieceById(w.Piece) != null) _debrisOps.Hit(peer, w.Piece, blast.WreckDamage);
         foreach (var hero in _crew.Heroes)
         {
-            if (HeroAt(hero.Id, awake: true) is not { } at) continue;
-            int dx = at.X - x, dy = at.Y - y;
-            if (dx * dx + dy * dy <= blast.Wave * blast.Wave && Sees(Middle(x), Middle(y), at)) _crewOps.Blow(hero.Id, blast.Body, Harm.Blow);
+            if (hero.Out != 0) continue;
+            long dx = hero.At.X - at.X, dy = hero.At.Y - at.Y;
+            if (dx * dx + dy * dy <= (long)blast.Wave * blast.Wave && Sees(cx, cy, (hero.At.X, hero.At.Y))) _crewOps.Blow(hero.Id, blast.Body, Harm.Blow);
         }
         int struck = shot != null ? StruckBy(shot) : 0;
         for (int i = 0; i < State.Creatures.Count; i++)
@@ -379,9 +391,9 @@ public sealed partial class CreaturesModule
             if (c.Dead || c.Id == struck) continue;
             var spec = Spec.Get(c.Species);
             var box = BoxOf(c);
-            if (box.Gap((int)cx, (int)cy) > reach || FirstSolid((int)cx, (int)cy, box.X, box.Y) != null) continue;
+            if (box.Gap(cx, cy) > reach || FirstSolid(cx, cy, box.X, box.Y) != null) continue;
             // From a system: the debris has drifted this tick, so its clock already stamps this tick's blows.
-            Hurt(c, spec, blast.Body, new Hit(peer, AwayFrom(c, cell), 0, _debris.Clock, Shot: true));
+            Hurt(c, spec, blast.Body, new Hit(peer, AwayFrom(c, at), 0, _debris.Clock, Shot: true));
         }
     }
 
@@ -396,11 +408,10 @@ public sealed partial class CreaturesModule
     /// <summary>
     /// <paramref name="c"/>'s lob of <paramref name="projectile"/> from (<paramref name="x0"/>, <paramref name="y0"/>) to land on
     /// (<paramref name="x1"/>, <paramref name="y1"/>) <paramref name="flight"/> ticks later, under the pull where it starts, its speeds
-    /// rounded toward none; flying on twice that again before it bursts in the air; its thrower flown through. None from off the grid.
+    /// rounded toward none; flying on twice that again before it bursts in the air; its thrower flown through.
     /// </summary>
     internal void Lob(Creature c, string projectile, int x0, int y0, int x1, int y1, int flight)
     {
-        if (!ShotFlight.OnGrid(x0, y0, _grid.Width, _grid.Height)) return;
         var p = Content.Shots.Get(projectile);
         long g = GravityAt(x0, y0, p, null);
         // In n ticks a shot falls n speeds, g n(n - 1)/2 gained, and n halves of g (ShotFlight.Step).
@@ -414,11 +425,10 @@ public sealed partial class CreaturesModule
     /// <summary>
     /// <paramref name="c"/>'s launch of a homing <paramref name="projectile"/> (catcher-missile) from (<paramref name="x"/>, <paramref name="y"/>)
     /// along fine heading <paramref name="heading"/> at its speed, rounded toward zero, flying <paramref name="flight"/> ticks at most; its
-    /// launcher flown through. None from off the grid.
+    /// launcher flown through.
     /// </summary>
     internal void Launch(Creature c, string projectile, int x, int y, int heading, int flight)
     {
-        if (!ShotFlight.OnGrid(x, y, _grid.Width, _grid.Height)) return;
         var p = Content.Shots.Get(projectile);
         var (ux, uy) = Rays.FineDirection(heading);
         int speed = p.Homes!.Speed;
@@ -431,13 +441,13 @@ public sealed partial class CreaturesModule
     /// <summary>
     /// <paramref name="c"/>'s <paramref name="shoot"/> flown (the escort's gauss, derelict-guards) from its muzzle (<see cref="MuzzleY"/>) at the middle of the
     /// hero whose reported cell, its body's middle's, is <paramref name="cell"/>: its speed on the longer axis, the other its share, rounded toward none, for as many
-    /// ticks as its reach takes, rounded up; its shooter flown through. False, and none, with its aim on its own middle or it off the grid.
+    /// ticks as its reach takes, rounded up; its shooter flown through. False, and none, with its aim on its own middle.
     /// </summary>
     internal bool Rail(Creature c, Spec.Species spec, Spec.Shoot shoot, int cell)
     {
         int x = c.X, y = MuzzleY(c, spec, shoot);
         long run = Middle(cell % _grid.Width) - x, rise = Middle(cell / _grid.Width) - y, far = Math.Max(Math.Abs(run), Math.Abs(rise));
-        if (far == 0 || !ShotFlight.OnGrid(x, y, _grid.Width, _grid.Height)) return false;
+        if (far == 0) return false;
         State.Fired += 1;
         var shot = new Shot
         {
@@ -458,26 +468,26 @@ public sealed partial class CreaturesModule
     /// <summary>The row, in thousandths, a flown <paramref name="shoot"/> of <paramref name="c"/> leaves from: its <c>Muzzle</c> over its feet, else its middle.</summary>
     internal static int MuzzleY(Creature c, Spec.Species spec, Spec.Shoot shoot) => c.Y - (shoot.Muzzle > 0 ? shoot.Muzzle : spec.Body.Height * Unit / 2);
 
-    /// <summary>What a shot of <paramref name="p"/> from <paramref name="gun"/> at (<paramref name="x"/>, <paramref name="y"/>) gains falling this tick: by the cell it starts the tick in, none afloat.</summary>
+    /// <summary>What a shot of <paramref name="p"/> from <paramref name="gun"/> at (<paramref name="x"/>, <paramref name="y"/>) gains falling this tick: by the spot it starts the tick in, none afloat.</summary>
     private int GravityAt(int x, int y, Content.Projectile p, Content.Gun? gun) =>
-        ShotFlight.Gravity(Rules, p, gun, _rooms.Afloat(y / Unit * _grid.Width + x / Unit));
+        ShotFlight.Gravity(Rules, p, gun, _rooms.Afloat(Spot.Under(x, y)));
 
     /// <summary>The wrecks a shot may meet this tick (<see cref="IDebrisQueries.Wrecks"/>), taken as the shots fly.</summary>
     private IReadOnlyList<TurnedBox> _wrecks = [];
 
-    /// <summary>The first wreck of <paramref name="wrecks"/>, in spawn order, still out and not in <paramref name="passed"/>, whose box covers part of <paramref name="cell"/>; null for none.</summary>
-    private TurnedBox? WreckIn(int cell, IReadOnlyList<TurnedBox> wrecks, IReadOnlyList<ShotPass> passed)
+    /// <summary>The first wreck of <paramref name="wrecks"/>, in spawn order, still out and not in <paramref name="passed"/>, whose box covers part of the cell at <paramref name="at"/>; null for none.</summary>
+    private TurnedBox? WreckIn(Spot at, IReadOnlyList<TurnedBox> wrecks, IReadOnlyList<ShotPass> passed)
     {
         foreach (var w in wrecks)
-            if (w.Covers(cell, _grid.Width) && _debris.PieceById(w.Piece) != null && !passed.Contains(new ShotPass(ShotTarget.Wreck, w.Piece))) return w;
+            if (w.Covers(at) && _debris.PieceById(w.Piece) != null && !passed.Contains(new ShotPass(ShotTarget.Wreck, w.Piece))) return w;
         return null;
     }
 
-    /// <summary>The lowest-id live creature not in <paramref name="passed"/> whose body's box overlaps <paramref name="cell"/>; null for none.</summary>
-    private Creature? CreatureIn(int cell, IReadOnlyList<ShotPass> passed)
+    /// <summary>The lowest-id live creature not in <paramref name="passed"/> whose body's box overlaps the cell at <paramref name="at"/>; null for none.</summary>
+    private Creature? CreatureIn(Spot at, IReadOnlyList<ShotPass> passed)
     {
         foreach (var c in State.Creatures)
-            if (!c.Dead && BoxOf(c).Covers(cell, _grid.Width) && !passed.Contains(new ShotPass(ShotTarget.Creature, c.Id))) return c;
+            if (!c.Dead && BoxOf(c).Covers(at) && !passed.Contains(new ShotPass(ShotTarget.Creature, c.Id))) return c;
         return null;
     }
 }

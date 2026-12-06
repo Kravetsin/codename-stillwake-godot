@@ -51,8 +51,8 @@ each stretch's (`ByHull`, stretches-of-space).
 - **`Grab(Piece)`** (0034): the sender gets the item, or a container's `Loot`, the rest at the
   hero (`GiveOrDrop`). Refused `debris.gone`, `debris.notOutside`, `debris.tooBig`.
 - **Wreckage** (0034, 0041, 0054, 0056): a kind with hit points in `Wreckage`; every weapon breaks every kind.
-  `HewWrecks(Tool, X, Y, Heading)`: each fan ray strikes the first wreck whose turned box
-  it crosses, or stops at a wall; `HewPieces(Tool, Pieces)` (tool-edge) each listed, reach unchecked.
+  `HewWrecks(Tool, X, Y, Heading)`: each fan ray strikes the first wreck whose turned box it crosses, past the grid
+  too, or stops at a wall; `HewPieces(Tool, Pieces)` (tool-edge) each listed, reach unchecked.
   One whose middle is not in space is passed. Each takes `Damage` once (0098) through `Hit`; at its hit points its `Loot` falls
   under its middle, anyone's, and `Chips.Drop` for the breaker; a `Bursts` kind queues its burst for Creatures. Salvaging hits add to `Cut`; broken with some,
   `Below(hp) < Cut` wins each line half again.
@@ -77,7 +77,7 @@ each stretch's (`ByHull`, stretches-of-space).
 
 ## Invariants
 
-- Piece ids grow and are never reused; no zone has more than its `Max` out.
+- Piece ids only grow; no zone has more than its `Max` out.
 - Every piece is on the grid, at or right of its `End` unless seen, left of its `Start` unless fed
   (`AsteroidTests`). None but a delivery spawns or goes in a view but at the grid's edges (`DebrisZonesTests`).
 - Each delivery is one queued entry until caught, broken or gone, no piece naming another (`DeliveriesTests`).
@@ -92,5 +92,5 @@ each stretch's (`ByHull`, stretches-of-space).
 - Reach, aim and the harpoon's shot: the client's (0044).
 - A stale reported cell, a big window or a narrow grid may show a spawn; heroes share one far field's density (0052). A half-broken far wreck can despawn.
 - A catch's popup is lost to a load or resync (0066); a floor stack picked up is not found.
-- A wreck is judged by its middle cell: over the hull it cannot be hit. An asteroid towed out of its band stays out.
+- A wreck is judged by its middle: over the hull it cannot be hit. An asteroid towed out of its band stays out.
 - Nets: no drone touches one; a piece through two is caught by the first; a full net raises no alert.

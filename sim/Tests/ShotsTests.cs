@@ -17,8 +17,8 @@ public class ShotsTests
     /// <summary>What a nailer's nail takes off a creature or a wreck, and off a block: the gun's and the nail's added.</summary>
     private static readonly int Hit = Gun.Damage + Nail.Damage, BlockHit = Gun.BlockDamage + Nail.BlockDamage;
 
-    /// <summary>Headings: along +x, down, and up and to the right at 45°.</summary>
-    private const int Right = 0, Down = 64, UpRight = 224;
+    /// <summary>Headings: along +x, down, up, and up and to the right at 45°.</summary>
+    private const int Right = 0, Down = 64, Up = 192, UpRight = 224;
 
     /// <summary>
     /// Ground on the test strip, the first planet's rules, a cell a character: 100 open cells by 30 over three rows of soil, a soil
@@ -77,15 +77,22 @@ public class ShotsTests
     }
 
     [Fact]
-    public void ItIsRefusedWithNoGunCarriedTheMuzzleOffTheGridAndNoNailsButSpendsNoneInCreative()
+    public void ItIsRefusedWithNoGunCarriedTheMuzzlePastTheReachOrAPlanetsEdgeAndNoNailsButSpendsNoneInCreative()
     {
         var w = Space();
         w.Do(new Fire(Spec.Weapons.Axe.Item, 10_500, 10_500, Right)).Run();
         w.Do(At(10, 10, Right) with { From = 1 }).Run();
-        w.Do(new Fire(Nailer, -1, 10_500, Right)).Run();
-        w.Do(new Fire(Nailer, 10_500, 20 * Unit, Right)).Run();
+        w.Do(new Fire(Nailer, -(Spec.Space.Reach + 1) * Unit, 10_500, Right)).Run();
+        w.Do(new Fire(Nailer, 10_500, (20 + Spec.Space.Reach) * Unit, Right)).Run();
         Assert.Equal(["creatures.noGun", "creatures.noGun", "creatures.blocked", "creatures.blocked"], w.Refusals.Select(r => r.Reason));
         Assert.Empty(w.M.Creatures.Shots);
+        // Just past a planet's edge every place is solid (space-layers); just past the ship's, open space.
+        var ground = Ground();
+        ground.Do(new Fire(Nailer, -1, 10_500, Right)).Run();
+        Assert.Equal("creatures.blocked", ground.Refusals.Single().Reason);
+        w.Do(new Fire(Nailer, -1, 10_500, Right)).Run();
+        Assert.Equal(4, w.Refusals.Count);
+        Assert.Single(w.M.Creatures.Shots);
 
         var dry = Space();
         while (Nails(dry) > 0) dry.Do(At(10, 10, Right)).Run();
@@ -112,7 +119,7 @@ public class ShotsTests
         Assert.Empty(w.M.Creatures.Shots);
         // From 2.5 cells, its reach's 96 ticks at 3 cells a tick: it ends over cell 290.
         // Its last cell, met nothing: no hit is shown where it stopped.
-        Assert.Equal((10 * 320 + 290, false), (w.M.Creatures.Ended.Single().Cell, w.M.Creatures.Ended.Single().Met));
+        Assert.Equal((new Spot(290, 10), false), (w.M.Creatures.Ended.Single().At, w.M.Creatures.Ended.Single().Met));
     }
 
     [Fact]
@@ -135,7 +142,7 @@ public class ShotsTests
             ends.AddRange(w.M.Creatures.Ended);
         }
         // Down on the floor, the hull's bottom row, well short of the far wall.
-        int cell = ends.Single().Cell;
+        int cell = w.M.Grid.CellOf(ends.Single().At)!.Value;
         Assert.Equal(11, cell / 60);
         Assert.InRange(cell % 60, 10, 40);
     }
@@ -152,7 +159,7 @@ public class ShotsTests
             w.Run();
             ends.AddRange(w.M.Creatures.Ended);
         }
-        int cell = ends.Single().Cell;
+        int cell = w.M.Grid.CellOf(ends.Single().At)!.Value;
         Assert.Equal(30, cell / 100);
         Assert.InRange(cell % 100 - 2, 30, 31);
         Assert.Equal(BlockHit, CrackAt(w, cell));
@@ -164,7 +171,7 @@ public class ShotsTests
         var w = Ground();
         w.Do(At(10, 31, Right)).Run();
         Assert.Empty(w.M.Creatures.Shots);
-        Assert.Equal((31 * 100 + 10, true), (w.M.Creatures.Ended.Single().Cell, w.M.Creatures.Ended.Single().Met));
+        Assert.Equal((new Spot(10, 31), true), (w.M.Creatures.Ended.Single().At, w.M.Creatures.Ended.Single().Met));
         Assert.Equal(BlockHit, CrackAt(w, 31 * 100 + 10));
     }
 
@@ -175,7 +182,7 @@ public class ShotsTests
         // (1, 2), both walls.
         var w = new Scenario("......\n..#...\n.#....\n......", cells: true).Do(new EnterCell(3 * 6 + 5)).GiveItems(0, (Nailer, 1), ("nail", 1)).Wields(Nailer).Run();
         w.Do(At(1, 1, 32)).Run();
-        Assert.Equal(1 * 6 + 2, w.M.Creatures.Ended.Single().Cell);
+        Assert.Equal(new Spot(2, 1), w.M.Creatures.Ended.Single().At);
     }
 
     /// <summary>Fires a nail as <paramref name="fire"/> and runs till it ends: the cell it ended in.</summary>
@@ -185,7 +192,7 @@ public class ShotsTests
         for (int i = 0; i < 200; i++)
         {
             w.Run();
-            if (w.M.Creatures.Ended.Count > 0) return w.M.Creatures.Ended.Single().Cell;
+            if (w.M.Creatures.Ended.Count > 0) return w.M.Grid.CellOf(w.M.Creatures.Ended.Single().At)!.Value;
         }
         throw new InvalidOperationException("the nail never ended");
     }
@@ -350,9 +357,12 @@ public class ShotsTests
     }
 
     [Fact]
-    public void ANailLeavingTheGridEndsInTheLastCellItCrossed()
+    public void ANailLeavingAPlanetsGridEndsInTheLastCellItCrossedOneLeavingTheShipsFliesOn()
     {
+        Assert.Equal(10, EndOf(Ground(), At(10, 10, Up)));
+        // Past the ship's grid is open space (space-layers): seven ticks reach its edge, the nail flies on.
         var w = Space();
-        Assert.Equal(10 * 320 + 319, EndOf(w, At(300, 10, Right)));
+        w.Do(At(300, 10, Right)).Run(20);
+        Assert.True(w.M.Creatures.Shots.Single().X > 320 * Unit);
     }
 }
