@@ -16,18 +16,15 @@ public sealed partial class CreaturesModule
     /// <summary>The arcs still lingering, in id order; live and read-only. One first seen is one struck that tick.</summary>
     public IReadOnlyList<Arc> Arcs => State.Arcs;
 
-    /// <summary>The index of cell <paramref name="at"/> on the grid.</summary>
-    internal int CellOf((int X, int Y) at) => at.Y * _grid.Width + at.X;
-
     /// <summary>
-    /// <paramref name="c"/>'s <paramref name="shoot"/> struck from its middle at the middle of <paramref name="cell"/>: cut to its
-    /// reach on the longer axis, toward none, and at the first solid cell between, where it enters it. False, and nothing struck,
-    /// with its target on its own middle.
+    /// <paramref name="c"/>'s <paramref name="shoot"/> struck from its middle at the middle of spot <paramref name="at"/>, on the grid or
+    /// past it: cut to its reach on the longer axis, toward none, and at the first solid cell between, where it enters it. False, and
+    /// nothing struck, with its target on its own middle.
     /// </summary>
-    internal bool StrikeArc(Creature c, Spec.Species spec, Spec.Shoot shoot, int cell)
+    internal bool StrikeArc(Creature c, Spec.Species spec, Spec.Shoot shoot, (int X, int Y) at)
     {
         int x = c.X, y = c.Y - spec.Body.Height * Unit / 2;
-        return Strike(c, shoot, x, y, Middle(cell % _grid.Width) - x, Middle(cell / _grid.Width) - y);
+        return Strike(c, shoot, x, y, (long)Middle(at.X) - x, (long)Middle(at.Y) - y);
     }
 
     /// <summary>

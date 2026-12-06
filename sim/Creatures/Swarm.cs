@@ -72,19 +72,20 @@ internal sealed class SwarmDrive : DriveRule
             return;
         }
         const int unit = CreaturesModule.Unit;
-        // A body's middle is never at 0, so 0 means no home yet.
-        if (c.Recall(HomeX) == 0)
+        // Its way's clock is past 0 once drawn, so 0 means no home yet: a body's middle may be at 0 past the grid (space-layers).
+        if (c.Recall(WayTill) == 0)
         {
             c.Keep(HomeX, c.X);
             c.Keep(HomeY, c.Y);
         }
-        if (c.Recall(WayX) == 0 || m.Clock >= c.Recall(WayTill))
+        if (c.Recall(WayTill) == 0 || m.Clock >= c.Recall(WayTill))
         {
             int roam = swarm.Roam * unit, s = spec.Body.Width * unit;
             int wx = c.Recall(HomeX) - roam + (int)m.Rand.Below((uint)(2 * roam + 1));
             int wy = c.Recall(HomeY) - roam + (int)m.Rand.Below((uint)(2 * roam + 1));
-            c.Keep(WayX, Math.Clamp(wx, s, m.GridWidth * unit - s));
-            c.Keep(WayY, Math.Clamp(wy, spec.Body.Height * unit + unit, m.GridHeight * unit - unit));
+            var plane = m.Plane;
+            c.Keep(WayX, Math.Clamp(wx, plane.Left * unit + s, (plane.Right + 1) * unit - s));
+            c.Keep(WayY, Math.Clamp(wy, plane.Top * unit + spec.Body.Height * unit + unit, (plane.Bottom + 1) * unit - unit));
             c.Keep(WayTill, m.Clock + swarm.RoamLeast + (int)m.Rand.Below((uint)(swarm.RoamMost - swarm.RoamLeast + 1)));
         }
         Steer(c, swarm, c.Recall(WayX) - c.X, c.Recall(WayY) - c.Y, swarm.RoamSpeed);
@@ -104,7 +105,7 @@ internal sealed class SwarmDrive : DriveRule
     /// <summary>A hero out again: its watch is over, and the next begins where it loses them next.</summary>
     private static void Forget(Creature c)
     {
-        if (c.Recall(HomeX) == 0) return;
+        if (c.Recall(WayTill) == 0) return;
         foreach (var key in (ReadOnlySpan<string>)[HomeX, HomeY, WayX, WayY, WayTill]) c.Keep(key, 0);
     }
 

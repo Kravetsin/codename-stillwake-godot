@@ -172,13 +172,12 @@ public sealed partial class CreaturesModule : Module<CreaturesState>
 
     /// <summary>
     /// Whether peer <paramref name="peer"/>'s hero is threatened: within <c>Creatures.ThreatReach</c> cells of it (box distance, by its
-    /// reported cell) a creature acts, retaliates, or is of a faction that hunts the crew. What its client asks to report where it
-    /// is every tick it moves (2026-10-26-creatures-are-composed); false with no hero on the grid.
+    /// reported spot, on the grid or past it) a creature acts, retaliates, or is of a faction that hunts the crew. What its client asks
+    /// to report where it is every tick it moves (2026-10-26-creatures-are-composed); false with no hero.
     /// </summary>
     public bool Threatens(int peer)
     {
-        if (HeroCell(peer) is not int cell) return false;
-        int hx = cell % _grid.Width, hy = cell / _grid.Width;
+        if (HeroAt(peer) is not var (hx, hy)) return false;
         foreach (var c in State.Creatures)
         {
             if (c.Dead || Math.Max(Math.Abs(Spot.Down(c.X, Unit) - hx), Math.Abs(Spot.Down(c.Y - 1, Unit) - hy)) > Spec.ThreatReach) continue;
@@ -219,7 +218,7 @@ public sealed partial class CreaturesModule : Module<CreaturesState>
         var creature = State.Creatures[at];
         var spec = Spec.Get(creature.Species);
         // A tool's pace is its weapon's (0098): the drill's quick hits each knock a share, rounded toward none.
-        int? from = HeroCell(c.From);
+        var from = HeroAt(c.From);
         Hurt(creature, spec, _held.Damage(c.From, c.Tool), new Hit(c.From, AwayFrom(creature, _crew.HeroOf(c.From)?.At),
             Math.Min(Spec.KnockPace, Content.Weapons.Of(c.Tool)!.Pace), _debris.Clock + 1, Line: LineFrom(creature, spec, from)));
     }
@@ -268,10 +267,12 @@ public sealed partial class CreaturesModule : Module<CreaturesState>
         (c.VX, c.VY) = (vx, vy);
     }
 
-    /// <summary>The line of a blow from a hero reported at <paramref name="cell"/> to the middle of <paramref name="c"/>; none with no hero on the grid.</summary>
-    private (int X, int Y) LineFrom(Creature c, Spec.Species spec, int? cell) =>
-        cell is int at && at >= 0 && at < _grid.Width * _grid.Height
-            ? (c.X - Middle(at % _grid.Width), c.Y - spec.Body.Height * Unit / 2 - Middle(at / _grid.Width)) : default;
+    /// <summary>
+    /// The line of a blow from a hero reported at <paramref name="from"/> to the middle of <paramref name="c"/>; none with no hero. Both
+    /// in the plane, within the reach, so it never overflows.
+    /// </summary>
+    private (int X, int Y) LineFrom(Creature c, Spec.Species spec, (int X, int Y)? from) =>
+        from is { } at ? (c.X - Middle(at.X), c.Y - spec.Body.Height * Unit / 2 - Middle(at.Y)) : default;
 
     /// <summary>Whether <paramref name="damage"/> more kills <paramref name="c"/>: what <see cref="Hurt"/> decides by.</summary>
     private static bool Dies(Creature c, int damage) => c.Damage + damage >= Spec.Get(c.Species).Life.Hp;
@@ -297,7 +298,7 @@ public sealed partial class CreaturesModule : Module<CreaturesState>
         if (spec.Lifetime == Spec.Lifetime.Hunter && !HuntDrive.Leaving(c) && HuntDrive.QuarryOf(c) is int quarry) _crewOps.CallOff(quarry);
         // Out of its top row, so what it gives flies out of it (2026-10-29-kill-feel); anyone may sweep it up at once.
         var yields = Loots.Roll(spec.Yields, Random);
-        _items.Spray(yields, _grid.SpotOf(TopCell(c, spec)), away);
+        _items.Spray(yields, TopSpot(c, spec), away);
         _crewOps.Loot(by, yields);
         // What it was paid for its hero goes to the ship, whoever struck it (tracker-catchers).
         if (spec.Purse is { } purse) _knowledge.Earn(purse.Min + (int)Random.Below((uint)(purse.Max - purse.Min + 1)));
@@ -339,8 +340,8 @@ public sealed partial class CreaturesModule : Module<CreaturesState>
         return c;
     }
 
-    /// <summary>The cell of <paramref name="c"/>'s top row under its middle: on the grid, and open, as its body is.</summary>
-    private int TopCell(Creature c, Spec.Species spec) => Spot.Down(c.Y - spec.Body.Height * Unit, Unit) * _grid.Width + Spot.Down(c.X, Unit);
+    /// <summary>The spot of <paramref name="c"/>'s top row under its middle: open, as its body is, on the grid or past it.</summary>
+    private static Spot TopSpot(Creature c, Spec.Species spec) => new(Spot.Down(c.X, Unit), Spot.Down(c.Y - spec.Body.Height * Unit, Unit));
 
     /// <summary>
     /// Which way across <paramref name="c"/> goes away from <paramref name="at"/>, a hero's reported spot or a burst's: the sign of its
@@ -356,12 +357,12 @@ public sealed partial class CreaturesModule : Module<CreaturesState>
         return c.VX > 0 ? -1 : 1;
     }
 
-    /// <summary>Whether a hero reported at <paramref name="cell"/> is within <paramref name="reach"/> cells of <paramref name="c"/> by box distance; none on the grid is not.</summary>
-    internal bool Near(Creature c, int? cell, int reach)
+    /// <summary>Whether a hero reported at <paramref name="at"/> is within <paramref name="reach"/> cells of <paramref name="c"/> by box distance; none is not.</summary>
+    internal static bool Near(Creature c, (int X, int Y)? at, int reach)
     {
-        if (cell is not int at || at < 0 || at >= _grid.Width * _grid.Height) return false;
+        if (at is not { } hero) return false;
         int x = Spot.Down(c.X, Unit), y = Spot.Down(c.Y - 1, Unit);
-        return Math.Max(Math.Abs(x - at % _grid.Width), Math.Abs(y - at / _grid.Width)) <= reach;
+        return Math.Max(Math.Abs(x - hero.X), Math.Abs(y - hero.Y)) <= reach;
     }
 
     /// <summary>Where creature <paramref name="id"/> is among the creatures; -1 for one gone, never spawned, or killed this tick.</summary>
@@ -371,8 +372,6 @@ public sealed partial class CreaturesModule : Module<CreaturesState>
         return at >= 0 && !State.Creatures[at].Dead ? at : -1;
     }
 
-    /// <summary>The cell peer <paramref name="peer"/>'s hero is reported in; null for none, or one off the grid (space-layers A-4).</summary>
-    internal int? HeroCell(int peer) => _crew.HeroOf(peer) is { } hero ? _grid.CellOf(hero.At) : null;
 
     /// <summary>The binary search of <paramref name="id"/> among the creatures, in id order as they spawned; -1 for none.</summary>
     private int IndexOf(int id)

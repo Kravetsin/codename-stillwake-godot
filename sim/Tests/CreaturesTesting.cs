@@ -39,16 +39,17 @@ public static class CreaturesTesting
     public static Scenario Planet(Layout map, Spec.Surfaces.Kind? kind = null, uint seed = 1, bool cells = false)
     {
         var w = new Scenario(map, seed, doubled: !cells);
-        w.M.Creatures.Where = new On(kind ?? Spec.PlanetTypes.First);
+        // The grid too, so past its edge is solid as on a planet (space-layers).
+        w.M.Creatures.Where = w.M.Grid.Where = new On(kind ?? Spec.PlanetTypes.First);
         return w;
     }
 
-    /// <summary><paramref name="w"/> saved and loaded, its creatures told again they run on the planet it put them on.</summary>
+    /// <summary><paramref name="w"/> saved and loaded, its creatures and grid told again they run on the planet it put them on.</summary>
     public static Scenario ReloadOnPlanet(this Scenario w)
     {
         var where = w.M.Creatures.Where;
         w.Reload();
-        w.M.Creatures.Where = where;
+        w.M.Creatures.Where = w.M.Grid.Where = where;
         return w;
     }
 

@@ -18,7 +18,7 @@ internal sealed class FlyerBody : BodyRule
     internal override bool Unstick(CreaturesModule m, Creature c, Spec.Shape s)
     {
         if (c.Recall(Through) == 1 || !m.Overlaps(s, c.X, c.Y)) return false;
-        c.Y = Math.Max(s.Height * Unit, c.Y - Unit);
+        c.Y = m.Held(s, c.X, c.Y - Unit).Y;
         return true;
     }
 
@@ -28,20 +28,23 @@ internal sealed class FlyerBody : BodyRule
     internal override string? ReleaseProblem(CreaturesModule m, Spec.Species spec, int cell)
     {
         if (m.Rules.Floats) return "creatures.notHere";
-        var (x, y) = Standing(spec, cell % m.GridWidth, cell / m.GridWidth);
+        var at = m.SpotOf(cell);
+        var (x, y) = Standing(spec, at.X, at.Y);
         return m.Overlaps(spec.Body, x, y) ? "creatures.blocked" : null;
     }
 
-    internal override void Place(CreaturesModule m, Creature c, Spec.Species spec, int cell) =>
-        (c.X, c.Y) = Standing(spec, cell % m.GridWidth, cell / m.GridWidth);
+    internal override void Place(CreaturesModule m, Creature c, Spec.Species spec, int cell)
+    {
+        var at = m.SpotOf(cell);
+        (c.X, c.Y) = Standing(spec, at.X, at.Y);
+    }
 
     internal override void Step(CreaturesModule m, Creature c, Spec.Species spec, bool grounded)
     {
         var s = spec.Body;
         if (c.Recall(Through) == 1)
         {
-            c.X = Math.Clamp(c.X + c.VX, s.Width * Unit / 2, m.GridWidth * Unit - s.Width * Unit / 2);
-            c.Y = Math.Max(s.Height * Unit, c.Y + c.VY);
+            (c.X, c.Y) = m.Held(s, c.X + c.VX, c.Y + c.VY);
             return;
         }
         // Rising it goes up first, else across first: a run up a step, then on; across an edge, then down (catcher-paths).

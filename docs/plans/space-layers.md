@@ -37,7 +37,9 @@ number when it merges (77 today), as two developers share them.
 - **What goes away:** far pieces and floating loot that no hero has seen for `Linger` (30 s), as far debris does today.
   **Floating loot near the ship counts as seen** (the build zone grown by the far field's keep box), so a stack thrown out
   of the airlock drifts as it does today. Bodies and towed pieces never go away by distance or sight; a body still goes
-  after `BodyLasts` (10 min), as today.
+  after `BodyLasts` (10 min), as today. **Creatures go by the keep boxes, as on the grid today:** those round a hero far out
+  stay; those by the ship that no hero is near go (a hero 300 cells from the ship already loses them), and a wreck's guards
+  are not spawned again.
 - **No wall anyone meets.** The integers set one limit, `Space.Reach`: 1 000 000 cells from the grid every way, some 9 hours
   of straight flight; a spot past it is clamped to it. Past about 250 000 cells (2 hours) the client's float32 makes bodies
   shake; no content is placed past 100 000.
@@ -170,8 +172,8 @@ The audit of every grid bound with its file:line was made on `899c9e15`; each st
   unseen for `Linger` through the new `IItemsOps.Lose`, in id order. Items' existing `Floor` query serves; no new one.
 - Lines: `Moved` and the drift clamp a towed piece at `Reach` (in a `long`); `Lost()` went. A towed piece is never removed,
   its `SeenAt` kept current.
-- Creatures, till A-4: a guard or pack spawns, and a nest wakes, only on a wreck whose middle is on the grid; a sentry dies
-  once its wreck's middle drifts off it, as at the old edge.
+- Creatures, till A-4 (which removed it): a guard or pack spawns, and a nest wakes, only on a wreck whose middle is on the
+  grid; a sentry dies once its wreck's middle drifts off it, as at the old edge.
 - Items: `Drop`, `Stash`, `DropAt`, `Spray`, `LayDown`, `NoteDelivered` and `Gain.At` take a spot; `items.noCell` fires only
   where Grid answers solid (a planet's or vessel's edge) or past the reach; `FloorStack.Cell` is `int?`, null off the grid
   (written only when set), with `Spot` read from its position; stacks with no cell never merge; Floor.cs pushes and reads
@@ -195,18 +197,39 @@ The audit of every grid bound with its file:line was made on `899c9e15`; each st
 - Left for A-4: creatures ride wrecks off the grid; creatures and `Release` still read cells; a net catches only on the grid. The client's `Aim` off the grid
   falls back to the hero's cell (A-5).
 
-### A-4 — Creatures outside (~450 lines; a format step)
+### A-4 — Creatures outside (a format step) — built on `feat/open-space-creatures`
 
-- Hero lookups by spot: Live.cs:101–103, 163–186; `FirstSolid`, `InSpace`, `Solid` by spot (351–415).
-- Clamps go: Clinger.cs:125–133, Flyer.cs:43, Swarm.cs:86–87, Hunt.cs (174–789, every bound and memory), Paths.cs:50–59,
-  189 (the search box lies in the plane), Spawn.cs:157 on the ship, Bounty.cs:54–60, Arcs.cs, Shots.cs. `Release` (dev)
-  stays a cell. Client creature views that decode a cell by hand move to the floor helper here.
-- Memories that held cells (paths, `Sought`, `BlinkTo`, a held target) hold spots. **Format step:** clears them; a
-  creature from an older save plans again.
-- `CreaturesInvariantTests`: every creature within `Reach` on the ship, on the grid elsewhere.
-- Tests: a catcher hunts a hero 500 cells out, pathing round the hull, and shoots; a sentry riding a derelict outside keeps
-  riding; with the only hero far out, the ship's creatures are kept; two heroes 5 000 cells apart each keep their own
-  pieces, floating loot and creatures. The format step's migration.
+- `CreaturesModule.Plane`: the cells a body may cover, within `Reach` of the grid every way where the grid answers open
+  outside (the ship), else the grid (planets and vessels exactly as before). `Solid(x, y)` stops past `Reach`, so walking,
+  flying, paths and lairs stay in it; what nothing stops (a leaving catcher, a clinger off its wreck, a swarm's way, a flyer
+  freed from a wall) is held in it by `Held`. `Stops(Spot)` unchanged.
+- Hero lookups by spot: `HeroAt` and `FindHeroes` take every hero, on the grid or off it, so a hero far out keeps the
+  creatures round it (keep boxes as before) and is hunted there; `InOpen`, `InSpace`, `InRoom` by spot.
+- Clamps went: Clinger (rides past the grid; `Hold` and free flight `Held`), Flyer (`Unstick`, `Through`), Swarm (its way in
+  the plane; "no home yet" is `WayTill` 0), Hunt (no clamp on goals, blinks, leads, `Footing` and `NearSpot` bounded by the
+  plane), Paths (the window clamps to the plane), Bounty (`Lair` and `Gone` by the plane), Spawn's `LaidOut` and `Stands` by
+  spot, Arcs, Shots (long run and rise). `Release` (dev) stays a cell, placed by `SpotOf`; a salvo's marks stay cells (thrown
+  on the ground only), `Mark.At` a spot for the client.
+- The A-3 stopgap went: guards and packs spawn, nests wake, sentries ride on wrecks off the grid.
+- Memories that held cells hold spots: `Path` is `List<PathStep>(X, Y, Kind)`; `Sought`, `BlinkTo`, `Held`, `Spot`, the
+  arc's `Aim` are two notes, X and Y biased by `Creature.SpotBias`; `Fight.Held`/`Ghost` are `Spot?`. **Format 81** drops
+  every creature's `path` and the notes `aim`, `blinkAt`, `blinkTo`, `driftX`, `driftY`, `held`, `sampleX`, `sampleY`,
+  `sought`, `spot`: a creature from an older save plans and aims again.
+- Cost: `Clear` and `FirstSolid` walk only the part of a way that may touch the grid where the plane is open, so a catcher a
+  million cells from its quarry costs no more than one beside it. The line stays exact: `Rays.Walk` with a box skips its own
+  counters to where the ray may first be in the box and ends past it; `Clear` walks only the steps whose body may touch it.
+- Client: `HunterView` reads `Fight.Held`/`Ghost` and `Mark.At` as spots.
+- Tests: `OpenSpaceCreaturesTests` (a catcher hunts a hero 500 cells out round a full-height hull, past the grid's top or
+  bottom, and hurts it; with the only hero far out, the creatures round it are kept, past `Linger`; two heroes 5 000 cells
+  apart each keep pieces, floating loot and creatures; a line of sight and a body's way walked over the grid only answer as
+  the whole walk does, bit by the first shortcut, which saw through a wall's corner; the format-80 migration); `SentryTests` (a sentry rides its wreck past the
+  grid; a wreck off the grid takes guards as one on it does; on a wreck at the grid's top it sits past it and comes home);
+  `CreaturesInvariantTests` gains the ship property (within `Reach`, out of the hull but a sentry or a leaving catcher;
+  bit by dropping `Solid`'s reach). Planet tests set the grid's surface too (`CreaturesTesting.Planet`), so past its edge
+  is solid there as in a real planet. The creatures fuzz fires from wrecks off the grid.
+- Accepted limitation: a net catches only on the grid. It belongs to Debris and stands on the grid, so what it catches is
+  on the grid too.
+- Left for A-5: the hero still walls at the grid; the client's `Aim` off the grid.
 
 ### A-5 — The client opens (try, then ship; ~200 lines)
 

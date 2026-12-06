@@ -36,14 +36,15 @@ public sealed partial class CreaturesModule
         }
         var species = Content.Creatures.All[(int)rng.Below((uint)Content.Creatures.All.Count)];
         // A clinger half the time onto a wreck out, so a live sentry plays in the suites; else anywhere, refused mostly.
-        if (species.Body is Content.Creatures.Clinger && rng.Below(2) == 0 && WreckCell(rng) is int onto) return new Release(species.Id, onto) { From = from };
+        if (species.Body is Content.Creatures.Clinger && rng.Below(2) == 0 && WreckPoint(rng) is var (px, py) && _grid.CellOf(Spot.Under(px, py)) is int onto)
+            return new Release(species.Id, onto) { From = from };
         int cells = _grid.Width * _grid.Height;
         return new Release(species.Id, (int)rng.Below((uint)cells + 2) - 1) { From = from };
     }
 
     /// <summary>
     /// A <see cref="Fire"/>: one of the guns three times in four, else the axe (no gun); from within four cells of the hero, or anywhere
-    /// with none, a cell past the grid at most, or a quarter of the time from beside a wreck at it, so hits land and pierce. A sender
+    /// with none, a cell past the grid at most, or a quarter of the time from beside a wreck at it, past the grid too, so hits land and pierce. A sender
     /// without the gun drawn in hand half the time wields it off its hotbar, else switches creative mode on or spawns one; one with no ammo spawns some. A gun's draw on the
     /// belt is met here only as creative pays it or as refused; RailgunTests arms heroes for a paid one.
     /// </summary>
@@ -61,8 +62,8 @@ public sealed partial class CreaturesModule
             return new Items.Spawn(gun.Ammo[0], 20) { From = from };
         string tool = rng.Below(4) == 0 ? Content.Weapons.Axe.Item : gun.Item;
         int x, y, heading = (int)rng.Below(Content.Headings.Turn);
-        if (rng.Below(4) == 0 && WreckCell(rng) is int at)
-            (x, y, heading) = (at % _grid.Width * Unit - 4 * Unit, at / _grid.Width * Unit + Unit / 2, 0);
+        if (rng.Below(4) == 0 && WreckPoint(rng) is var (wx, wy))
+            (x, y, heading) = (wx - 4 * Unit, wy, 0);
         // From the hero's spot, off the grid too, so flights and bursts far past it are drawn (space-layers).
         else if (_crew.HeroOf(from) is { } hero)
             (x, y) = (hero.At.X * Unit - 4 * Unit + (int)rng.Below(8 * Unit), hero.At.Y * Unit - 4 * Unit + (int)rng.Below(8 * Unit));
@@ -70,14 +71,12 @@ public sealed partial class CreaturesModule
         return new Fire(tool, x, y, heading) { From = from };
     }
 
-    /// <summary>A cell under a point of the turned box of a wreck out, drawn: the wreck, then the point; null with none out.</summary>
-    private int? WreckCell(Rng rng)
+    /// <summary>A point of the turned box of a wreck out, on the grid or past it, in thousandths, drawn: the wreck, then the point; null with none out.</summary>
+    private (int X, int Y)? WreckPoint(Rng rng)
     {
         var wrecks = _debris.Pieces.Where(p => Content.Wreckage.SizeOf(p.Item) != null).ToList();
         if (wrecks.Count == 0) return null;
         var shape = _debris.Shape(wrecks[(int)rng.Below((uint)wrecks.Count)])!.Value;
-        var (px, py) = shape.At((int)rng.Below((uint)(2 * shape.HalfW)) - shape.HalfW, (int)rng.Below((uint)(2 * shape.HalfH)) - shape.HalfH);
-        int x = px / Unit, y = py / Unit;
-        return px < 0 || py < 0 || x >= _grid.Width || y >= _grid.Height ? null : y * _grid.Width + x;
+        return shape.At((int)rng.Below((uint)(2 * shape.HalfW)) - shape.HalfW, (int)rng.Below((uint)(2 * shape.HalfH)) - shape.HalfH);
     }
 }

@@ -21,7 +21,7 @@ public sealed partial class CreaturesModule
     private static readonly Spec.Species Bounties = Spec.All.Single(s => s.Lifetime == Spec.Lifetime.Hunter);
 
     /// <summary>
-    /// Per hero in id order, hunted, awake, on the grid, with no catcher here, under the cap: two draws, the side and how many
+    /// Per hero in id order, hunted, awake, on the grid or past it, with no catcher here, under the cap: two draws, the side and how many
     /// columns out (<c>Creatures.RingFrom</c> to <c>RingTo</c>), then the place nearest the hero's row in that column where a catcher
     /// fits unseen, where things float wholly in open space (catchers-space); none there, the other side's; none either side, it waits for a
     /// later beat.
@@ -45,17 +45,19 @@ public sealed partial class CreaturesModule
     /// <summary>
     /// Where a catcher comes for a hero at <paramref name="at"/>, <paramref name="out_"/> columns to its <paramref name="right"/> or
     /// left: the row nearest the hero's, above first at a tie, where its body is in nothing solid and in no hero's view, as its bottom
-    /// middle; null for none, or off the grid.
+    /// middle, within the grid's height of the hero's row; null for none, or out of the <see cref="Plane"/>: past the ship's grid it
+    /// comes in open space as on it (space-layers).
     /// </summary>
     private (int X, int Y)? Lair(Spec.Species spec, (int X, int Y) at, bool right, int out_)
     {
         int width = spec.Body.Width, height = spec.Body.Height;
         int left = right ? at.X + out_ : at.X - out_ - width + 1;
-        if (left < 0 || left + width > _grid.Width) return null;
+        var plane = Plane;
+        if (left < plane.Left || left + width - 1 > plane.Right) return null;
         for (int d = 0; d < _grid.Height; d++)
             foreach (int row in (int[])[at.Y - d, at.Y + d])
             {
-                if (row < height - 1 || row >= _grid.Height || d == 0 && row != at.Y) continue;
+                if (row - height + 1 < plane.Top || row > plane.Bottom || d == 0 && row != at.Y) continue;
                 var (x, y) = Standing(spec, left, row);
                 if (!Overlaps(spec.Body, x, y) && !Seen(left, row - height + 1, spec) && (!Rules.Floats || InSpace(spec.Body, x, y))) return (x, y);
             }
@@ -63,14 +65,14 @@ public sealed partial class CreaturesModule
     }
 
     /// <summary>
-    /// Whether a catcher goes now: once it has left the hunt, out of every hero's view, or at the top of the grid. With no hero on the
-    /// surface it is seen by none.
+    /// Whether a catcher goes now: once it has left the hunt, out of every hero's view, or at the top of the <see cref="Plane"/>. With
+    /// no hero on the surface it is seen by none.
     /// </summary>
     private bool Gone(Creature c, Spec.Species spec)
     {
         if (!HuntDrive.Leaving(c)) return false;
         int left = Spot.Down(c.X, Unit) - spec.Body.Width / 2, top = Spot.Down(c.Y - spec.Body.Height * Unit, Unit);
-        return top <= 0 || !Seen(left, top, spec);
+        return top <= Plane.Top || !Seen(left, top, spec);
     }
 
     // Queries for the client.
@@ -83,27 +85,28 @@ public sealed partial class CreaturesModule
 
     /// <summary>
     /// What a hunter shows of its fight (catcher-combat): whether it aims at its quarry in sight, free of any move; where its gun points,
-    /// a fine heading (<see cref="Rays.FineHeadingTo"/>, -1 before it first aimed), and the cell it holds its gun on before a shot (-1 for
-    /// none), the beam struck along it (catcher-motion); the spot it gathers for (-1 for none) and the ticks left of the gather; the clock it last
+    /// a fine heading (<see cref="Rays.FineHeadingTo"/>, -1 before it first aimed), and the spot it holds its gun on before a shot (null for
+    /// none), the beam struck along it (catcher-motion); the spot it gathers for (null for none) and the ticks left of the gather; the clock it last
     /// blinked at (0 for never); the ticks left of the charge held in its hand before it throws, and till its next shot is due
     /// (catcher-motion; 0 for none, or due); the ticks left of its missile's tell (catcher-missile; 0 for none).
     /// </summary>
-    public readonly record struct Fight(bool Aims, int Gun, int Held, int Ghost, int GatherLeft, int Blinked, int ThrowLeft, int ShotLeft, int LaunchLeft);
+    public readonly record struct Fight(bool Aims, int Gun, Spot? Held, Spot? Ghost, int GatherLeft, int Blinked, int ThrowLeft, int ShotLeft, int LaunchLeft);
 
     /// <summary><paramref name="c"/>'s fight as it stands (<see cref="Fight"/>); nothing for one leaving or not a hunter.</summary>
     public Fight FightOf(Creature c)
     {
-        if (HuntDrive.QuarryOf(c) == null || HuntDrive.Leaving(c)) return new(false, -1, -1, -1, 0, 0, 0, 0, 0);
-        int ghost = c.Recall(HuntDrive.BlinkTo) - 1;
-        return new(c.Act == null && c.Recall(HuntDrive.Aiming) == 1, HuntDrive.GunOf(c) ?? -1, c.Recall(HuntDrive.Held) - 1, ghost,
-            ghost >= 0 ? Math.Max(0, c.Recall(HuntDrive.BlinkAt) - State.Clock) : 0, c.Recall(HuntDrive.BlinkedAt),
+        if (HuntDrive.QuarryOf(c) == null || HuntDrive.Leaving(c)) return new(false, -1, null, null, 0, 0, 0, 0, 0);
+        var ghost = HuntDrive.BlinkSpot(c) is var (gx, gy) ? new Spot(gx, gy) : (Spot?)null;
+        var held = HuntDrive.HeldSpot(c) is var (hx, hy) ? new Spot(hx, hy) : (Spot?)null;
+        return new(c.Act == null && c.Recall(HuntDrive.Aiming) == 1, HuntDrive.GunOf(c) ?? -1, held, ghost,
+            ghost != null ? Math.Max(0, c.Recall(HuntDrive.BlinkAt) - State.Clock) : 0, c.Recall(HuntDrive.BlinkedAt),
             c.Recall(HuntDrive.ThrowAt) is > 0 and var throwAt ? Math.Max(0, throwAt - State.Clock) : 0,
             Math.Max(0, c.Recall(HuntDrive.FireAt) - State.Clock),
             c.Recall(HuntDrive.LaunchAt) is > 0 and var launchAt ? Math.Max(0, launchAt - State.Clock) : 0);
     }
 
-    /// <summary>A shell's mark: the cell it lands on, the ticks left till it does, and its whole flight.</summary>
-    public readonly record struct Mark(int Cell, int Left, int Flight);
+    /// <summary>A shell's mark: the spot it lands on, the ticks left till it does, and its whole flight.</summary>
+    public readonly record struct Mark(Spot At, int Left, int Flight);
 
     /// <summary>The marks of <paramref name="c"/>'s shells still flying, in throw order: what its marks are drawn by.</summary>
     public IEnumerable<Mark> MarksOf(Creature c)
@@ -114,7 +117,8 @@ public sealed partial class CreaturesModule
         for (int i = 0; i < HuntDrive.Marks.Length; i++)
         {
             int cell = c.Recall(HuntDrive.Marks[i]) - 1, flight = salvo.Flight + i * salvo.Stagger, left = thrown + flight - State.Clock;
-            if (cell >= 0 && left >= 0) yield return new(cell, left, flight);
+            // A salvo is thrown only on the ground, so its marks are cells on the grid.
+            if (cell >= 0 && left >= 0) yield return new(_grid.SpotOf(cell), left, flight);
         }
     }
 
@@ -126,7 +130,7 @@ public sealed partial class CreaturesModule
     {
         var s = Spec.Get(c.Species).Body;
         if (s is not Spec.Flyer || HuntDrive.Leaving(c)) return false;
-        if (c.Act == null && c.Path is [var step, ..] && step % 4 == (int)StepKind.Run) return true;
+        if (c.Act == null && c.Path is [{ Kind: StepKind.Run }, ..]) return true;
         if (c.VY < 0 || c.Y % Unit != 0) return false;
         int half = s.Width * Unit / 2, row = c.Y / Unit;
         for (int column = Spot.Down(c.X - half, Unit); column <= Spot.Down(c.X + half - 1, Unit); column++)

@@ -16,13 +16,16 @@ internal enum StepKind
     Fly = 3,
 }
 
+/// <summary>A step of a path (catcher-paths): the spot its body's bottom middle stands on, on the grid or past it, and how it gets there.</summary>
+internal readonly record struct PathStep(int X, int Y, StepKind Kind);
+
 /// <summary>
-/// The path search (catcher-paths): weighted A* over the cells a body stands on, its bottom middle, each run step costing the
+/// The path search (catcher-paths): weighted A* over the spots a body stands on, its bottom middle, each run step costing the
 /// hundredths of a tick it takes. Its heuristic, the run's cost times the Chebyshev distance, times 3/2 rounded down, weighs fewer
 /// places for a path at most half as long again as the best. It looks in a window round start and goal, at most <see cref="Size"/>
-/// square round its start, and stops at <see cref="Spec.Paths.Nodes"/> places; short of the goal, it ends at the place weighed nearest
-/// it (least estimate, then least cost, then least cell). Its memory is reused, kept apart from search to search by a stamp, and never
-/// saved.
+/// square round its start, in the plane its body may be in (<see cref="CreaturesModule.Plane"/>), and stops at
+/// <see cref="Spec.Paths.Nodes"/> places; short of the goal, it ends at the place weighed nearest it (least estimate, then least cost,
+/// then the first by row and column). Its memory is reused, kept apart from search to search by a stamp, and never saved.
 /// </summary>
 internal sealed class PathFinder
 {
@@ -40,23 +43,23 @@ internal sealed class PathFinder
 
     /// <summary>
     /// Fills <paramref name="path"/> with the run steps from (<paramref name="sx"/>, <paramref name="sy"/>) toward (<paramref name="gx"/>,
-    /// <paramref name="gy"/>) for a body of <paramref name="f"/>, each a cell times four plus its <see cref="StepKind"/>; empty where it
+    /// <paramref name="gy"/>) for a body of <paramref name="f"/>, each the spot it stands on and its <see cref="StepKind"/>; empty where it
     /// stands best already, or for a body that never runs. One that <paramref name="flies"/> (catcher-motion) takes flown steps, a cell
     /// across, up, down or diagonally, a room's cells as walls. Whether it reached the goal.
     /// </summary>
-    internal bool Find(CreaturesModule m, Spec.Flyer f, int sx, int sy, int gx, int gy, List<int> path, bool flies = false)
+    internal bool Find(CreaturesModule m, Spec.Flyer f, int sx, int sy, int gx, int gy, List<PathStep> path, bool flies = false)
     {
         (_m, _flies) = (m, flies);
-        int width = m.GridWidth;
         _lo = Spot.Down(Unit / 2 - f.Width * Unit / 2, Unit);
         _hi = Spot.Down(Unit / 2 + f.Width * Unit / 2 - 1, Unit);
         _height = f.Height;
         _run = f.Run > 0 ? Up(100_000, f.Run) : 0;
         int margin = flies ? Spec.Paths.FlownMargin : Spec.Paths.Margin;
-        _x0 = Math.Max(Math.Max(0, Math.Min(sx, gx) - margin), sx - Size / 2);
-        _x1 = Math.Min(Math.Min(width - 1, Math.Max(sx, gx) + margin), _x0 + Size - 1);
-        _y0 = Math.Max(Math.Max(0, Math.Min(sy, gy) - margin), sy - Size / 2);
-        _y1 = Math.Min(Math.Min(m.GridHeight - 1, Math.Max(sy, gy) + margin), _y0 + Size - 1);
+        var plane = m.Plane;
+        _x0 = Math.Max(Math.Max(plane.Left, Math.Min(sx, gx) - margin), sx - Size / 2);
+        _x1 = Math.Min(Math.Min(plane.Right, Math.Max(sx, gx) + margin), _x0 + Size - 1);
+        _y0 = Math.Max(Math.Max(plane.Top, Math.Min(sy, gy) - margin), sy - Size / 2);
+        _y1 = Math.Min(Math.Min(plane.Bottom, Math.Max(sy, gy) + margin), _y0 + Size - 1);
         path.Clear();
         if (_run == 0 || sx < _x0 || sx > _x1 || sy < _y0 || sy > _y1) return false;
         _stamp += 1;
@@ -72,7 +75,8 @@ internal sealed class PathFinder
             if (_shut[at] == _stamp) continue;
             _shut[at] = _stamp;
             int g = _g[at], x = _x0 + at % Size, y = _y0 + at / Size;
-            if (h < bestH || h == bestH && (g < bestG || g == bestG && Global(at, width) < Global(best, width))) (best, bestH, bestG) = (at, h, g);
+            // In the window, by row then column: the order of a place's index (Local).
+            if (h < bestH || h == bestH && (g < bestG || g == bestG && at < best)) (best, bestH, bestG) = (at, h, g);
             if (x == gx && y == gy)
             {
                 (best, reached) = (at, true);
@@ -81,7 +85,7 @@ internal sealed class PathFinder
             if (++weighed >= Spec.Paths.Nodes) break;
             Expand(x, y, g, gx, gy);
         }
-        for (int at = best; _from[at] >= 0; at = _from[at]) path.Add(Global(at, width) * 4 + (int)(_flies ? StepKind.Fly : StepKind.Run));
+        for (int at = best; _from[at] >= 0; at = _from[at]) path.Add(new PathStep(_x0 + at % Size, _y0 + at / Size, _flies ? StepKind.Fly : StepKind.Run));
         path.Reverse();
         return reached;
     }
@@ -186,14 +190,12 @@ internal sealed class PathFinder
 
     /// <summary>What stops the body: anything solid; flying, a room's cell too, where it never goes (catchers-space).</summary>
     private bool Blocks(int column, int row) =>
-        _m.Solid(column, row) || _flies && column >= 0 && row >= 0 && column < _m.GridWidth && row < _m.GridHeight && _m.InRoom(row * _m.GridWidth + column);
+        _m.Solid(column, row) || _flies && _m.InRoom((column, row));
 
     private int Estimate(int x, int y, int gx, int gy) =>
-        (int)Math.Min(int.MaxValue / 4, (long)_run * Math.Max(Math.Abs(x - gx), Math.Abs(y - gy)) * 3 / 2);
+        (int)Math.Min(int.MaxValue / 4, (long)_run * Math.Max(Math.Abs((long)x - gx), Math.Abs((long)y - gy)) * 3 / 2);
 
     private int Local(int x, int y) => (x - _x0) + (y - _y0) * Size;
-
-    private int Global(int at, int width) => (_y0 + at / Size) * width + _x0 + at % Size;
 
     private static int Up(int a, int b) => (a + b - 1) / b;
 
