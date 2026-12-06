@@ -141,8 +141,9 @@ place. Today one pool, none for rock, soil, ice and contraband crates; the space
 world's Rng. The chip goes into storage with `NextChip`.
 
 **Merge (stage 2):** each of the four is a quarter of the chance for its branch; the base tier is their average, a half
-rounding down: `(sum + 1) / 4`, integer division (2,2,3,3 → 2; 2,3,3,3 → 3); then 50/50 one tier up; the family random
-from that branch's pool [mine].
+rounding down: `(sum + 1) / 4`, integer division (2,2,3,3 → 2; 2,3,3,3 → 3); then 50/50 one tier up, never past the last; the family random
+from that branch's slot pool [mine]. Living chips merge only with living chips (user, 2026-12-06), into a random
+living family; a mix is refused `chips.cannotMerge`. The window shows no odds first: the result is a surprise (user).
 
 **Keystone socket (stage 3):** one socket in the processor holds one keystone; its family lists rule switches, and the
 module a rule bends reads it. It ships with its first keystone and that keystone's source (chips.md: high layers and the
@@ -192,7 +193,7 @@ the last breath too. Text in `logic/Chips.En.cs` and `.Ru.cs`.
 
 ## Open questions (the user's)
 - How a seal is broken.
-- How many tiers; the living chips' price; whether living chips merge only with living chips.
+- How many tiers; the living chips' price.
 - Who gets a chip in co-op.
 - Where keystones drop; whether the starting layer drops biohack chips.
 - Whether gadgets are gated by a chip.
@@ -209,9 +210,9 @@ Shipped 2026-12-06: what holds is in [chip-board](../decisions/2026-12-06-chip-b
 
 ### Stage 2: merge four into one (`feat/chips-merge`)
 
-`Merge(a, b, c, d)` with `chips.gone` and `chips.cannotMerge`; the roll as in Rules; a merge place in the tray. Open for
-the user before it starts: whether the window shows the odds first (chips.md §5), whether living chips merge only with
-living chips. Tests: tier rounding (2,2,3,3 → 2 or 3; 1,1,1,2 → 1 or 2), the branch odds over many seeds, four in, one
+`Merge(a, b, c, d)` with `chips.gone` and `chips.cannotMerge`; the roll as in Rules; a merge place in the tray, no odds shown
+(user, 2026-12-06: a surprise); living chips only with living chips (user). Keystones do not exist yet, so
+`chips.cannotMerge` refuses only a mix. Tests: tier rounding (2,2,3,3 → 2 or 3; 1,1,1,2 → 1 or 2), the branch odds over many seeds, four in, one
 out. Try, then ship with a README line.
 
 ### Stage 3: the processor's socket
