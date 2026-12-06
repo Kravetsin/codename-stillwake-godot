@@ -139,10 +139,12 @@ public sealed partial class DebrisModule
             var piece = pieces[i];
             long x = (long)piece.X + piece.Vx, y = (long)piece.Y + piece.Vy;
             piece.Angle = (piece.Angle + piece.Spin) & 0xFFFF;
-            bool gone = !InReach(x, y);
+            // Past the reach an unlined piece is gone; a towed one is held at it, as a feed is (space-layers).
+            var (rx, ry) = Reached(x, y);
+            bool gone = (rx, ry) != (x, y) && LineOn(piece.Id) == null;
             if (!gone)
             {
-                (piece.X, piece.Y) = ((int)x, (int)y);
+                (piece.X, piece.Y) = (rx, ry);
                 gone = Gone(piece);
             }
             if (gone)
@@ -201,13 +203,13 @@ public sealed partial class DebrisModule
     private static bool Within(int x, int y, (int X, int Y) at, HalfBox box) => Math.Abs(x - at.X) <= box.X && Math.Abs(y - at.Y) <= box.Y;
 
     /// <summary>
-    /// Whether the point (<paramref name="x"/>, <paramref name="y"/>), in thousandths of a cell, lies within <c>Space.Reach</c> of the
-    /// grid: past it a piece is gone (space-layers), so every position stays an <c>int</c>.
+    /// The point (<paramref name="x"/>, <paramref name="y"/>), in thousandths of a cell, clamped to within <c>Space.Reach</c> of the
+    /// grid (space-layers), so every position stays an <c>int</c>.
     /// </summary>
-    private bool InReach(long x, long y)
+    private (int X, int Y) Reached(long x, long y)
     {
         const long reach = (long)Content.Space.Reach * Unit;
-        return x >= -reach && y >= -reach && x < (long)_grid.Width * Unit + reach && y < (long)_grid.Height * Unit + reach;
+        return ((int)Math.Clamp(x, -reach, (long)_grid.Width * Unit + reach - 1), (int)Math.Clamp(y, -reach, (long)_grid.Height * Unit + reach - 1));
     }
 
     /// <summary>

@@ -66,15 +66,13 @@ public sealed partial class DebrisModule
     private void Apply(Moved c)
     {
         long ticks = Math.Max(0, State.Clock - c.ForTick);
-        const long reach = (long)Content.Space.Reach * Unit;
-        long right = (long)_grid.Width * Unit + reach - 1, bottom = (long)_grid.Height * Unit + reach - 1;
         foreach (var body in c.Bodies.OrderBy(b => b.Id))
         {
             int at = IndexOf(body.Id);
             if (at < 0) continue;
             var piece = State.Pieces[at];
-            long x = Math.Clamp(body.X + body.Vx * ticks, -reach, right), y = Math.Clamp(body.Y + body.Vy * ticks, -reach, bottom);
-            (piece.X, piece.Y, piece.Vx, piece.Vy) = ((int)x, (int)y, body.Vx, body.Vy);
+            (piece.X, piece.Y) = Reached(body.X + body.Vx * ticks, body.Y + body.Vy * ticks);
+            (piece.Vx, piece.Vy) = (body.Vx, body.Vy);
             (piece.Angle, piece.Spin) = ((int)((body.Angle + body.Spin * ticks) & 0xFFFF), body.Spin);
         }
         foreach (var fed in c.Lines)

@@ -257,7 +257,7 @@ public class LinesTests
     }
 
     [Fact]
-    public void AHeldPieceFloatsOffTheGridOnItsLineAndOneDriftingPastTheReachIsGoneItsLineWithIt()
+    public void AHeldPieceFloatsOffTheGridOnItsLineHeldAtTheReachAndALoosePieceIsGonePastIt()
     {
         // Space has no edge (space-layers): towed off the grid on any side, a piece stays on its line, however long.
         var w = Out();
@@ -266,11 +266,14 @@ public class LinesTests
         w.Run(DebrisSpec.Far.Every);
         Assert.Equal(-600 * (DebrisSpec.Far.Every + 1) + 500, held.X);
         Assert.Equal(held.Id, Assert.Single(w.M.Debris.Lines).Piece);
-        // Only the reach ends a piece's way.
+        // The reach is no wall a towed piece meets: held at it, kept with its line. A loose one past it is gone.
         held.X = -Content.Space.Reach * Unit + 100;
+        var loose = Put(w, 0, 25, vx: -600);
+        loose.X = held.X;
         w.Run();
-        Assert.Null(w.M.Debris.PieceById(held.Id));
-        Assert.Empty(w.M.Debris.Lines);
+        Assert.Equal((-Content.Space.Reach * Unit, 20_500), (held.X, held.Y));
+        Assert.Equal(held.Id, Assert.Single(w.M.Debris.Lines).Piece);
+        Assert.Null(w.M.Debris.PieceById(loose.Id));
     }
 
     [Fact]
@@ -284,13 +287,10 @@ public class LinesTests
         Assert.Empty(w.Refusals);
         Assert.Equal((-1_000 * Unit, 20_500), (piece.X, piece.Y));
         Assert.Equal(piece.Id, Assert.Single(w.M.Debris.Lines).Piece);
-        // A feed past the reach is clamped to its last thousandth, the piece kept; the next tick's drift outward takes it.
-        w.Do(new Moved(w.M.Debris.Clock, [new Body(piece.Id, int.MinValue, int.MaxValue, -1, 0, 0, 0)], [])).Run();
-        Assert.Null(w.M.Debris.PieceById(piece.Id));
-        var kept = Put(w, 20, 20);
-        Hooked(w, kept);
-        w.Do(new Moved(w.M.Debris.Clock, [new Body(kept.Id, int.MinValue, int.MaxValue, 0, 0, 0, 0)], [])).Run();
-        Assert.Equal((-Content.Space.Reach * Unit, (Height + Content.Space.Reach) * Unit - 1), (kept.X, kept.Y));
+        // A feed past the reach is clamped to its last thousandth, and its drift outward held there: the piece kept, on its line.
+        w.Do(new Moved(w.M.Debris.Clock, [new Body(piece.Id, int.MinValue, int.MaxValue, -1, 1, 0, 0)], [])).Run(3);
+        Assert.Equal((-Content.Space.Reach * Unit, (Height + Content.Space.Reach) * Unit - 1), (piece.X, piece.Y));
+        Assert.Equal(piece.Id, Assert.Single(w.M.Debris.Lines).Piece);
     }
 
     // The far field.
