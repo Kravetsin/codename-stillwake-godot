@@ -12,7 +12,8 @@ board holds and does is the sim's ([`sim/Chips`](../../../sim/Chips/README.md));
 | --- | --- |
 | `ChipsWindow.cs` | the window: the processor, the branches' cores, seated chips and their traces, living chips and their roots, the tray, the drop toast, the refusals' words |
 | `logic/ChipBoard.cs` | what the window decides itself: where a dropped chip's trace leaves from, which stored chips are news for the toast, a new hero's air |
-| `logic/Chips.En.cs`, `logic/Chips.Ru.cs` | its words, the sim's `chips.*` refusals, `crew.noLungs`, `crew.noStomach` |
+| `logic/Chips.En.cs` | its words, the sim's `chips.*` refusals, `crew.noLungs`, `crew.noStomach` |
+| `logic/Chips.Ru.cs` | the same in Russian |
 
 ## Rules
 

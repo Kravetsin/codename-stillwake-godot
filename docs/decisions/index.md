@@ -224,8 +224,8 @@ stale. Read an ADR only when a README, plan or this list points you to it. A new
 | [pixels-unsupported](2026-11-03-pixels-unsupported.md) | The pixel art is unsupported | accepted |  |
 | [power-driver](2026-11-03-power-driver.md) | The power driver works a square | accepted |  |
 | [salvage-drones](2026-11-03-salvage-drones.md) | Salvage drones | accepted | salvage-trips (in part) |
-| [the-heavy-helmet](2026-11-03-the-heavy-helmet.md) | The heavy helmet and richer canisters | accepted | food-and-the-body, helmets-traced, chip-board (in part) |
-| [the-regen-suit](2026-11-03-the-regen-suit.md) | The regen suit and the suit's mode | accepted | chip-board (in part) |
+| [the-heavy-helmet](2026-11-03-the-heavy-helmet.md) | The heavy helmet and richer canisters | superseded | food-and-the-body, helmets-traced, chip-board |
+| [the-regen-suit](2026-11-03-the-regen-suit.md) | The regen suit and the suit's mode | superseded | chip-board |
 | [credit-counter](2026-11-04-credit-counter.md) | The credit chip stands upright and larger, and changing numbers count with a flare | accepted |  |
 | [door-swing](2026-11-04-door-swing.md) | A door takes no other toggle while it moves | accepted |  |
 | [driver-icons](2026-11-04-driver-icons.md) | Tool icons from large pictures; no square over a whole thing | accepted |  |
