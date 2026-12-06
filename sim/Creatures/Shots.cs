@@ -174,7 +174,7 @@ public sealed partial class CreaturesModule
         foreach (var hero in _crew.Heroes)
         {
             if (HeroAt(hero.Id, awake: true) is not { } at) continue;
-            long dx = Middle(at.X) - s.X, dy = Middle(at.Y) - s.Y;
+            long dx = (long)Middle(at.X) - s.X, dy = (long)Middle(at.Y) - s.Y;
             if (dx * dx + dy * dy < best) (best, target) = (dx * dx + dy * dy, at);
         }
         if (target is not { } t) return false;
@@ -440,13 +440,13 @@ public sealed partial class CreaturesModule
 
     /// <summary>
     /// <paramref name="c"/>'s <paramref name="shoot"/> flown (the escort's gauss, derelict-guards) from its muzzle (<see cref="MuzzleY"/>) at the middle of the
-    /// hero whose reported cell, its body's middle's, is <paramref name="cell"/>: its speed on the longer axis, the other its share, rounded toward none, for as many
+    /// hero whose reported spot, its body's middle's, is <paramref name="at"/>: its speed on the longer axis, the other its share, rounded toward none, for as many
     /// ticks as its reach takes, rounded up; its shooter flown through. False, and none, with its aim on its own middle.
     /// </summary>
-    internal bool Rail(Creature c, Spec.Species spec, Spec.Shoot shoot, int cell)
+    internal bool Rail(Creature c, Spec.Species spec, Spec.Shoot shoot, (int X, int Y) at)
     {
         int x = c.X, y = MuzzleY(c, spec, shoot);
-        long run = Middle(cell % _grid.Width) - x, rise = Middle(cell / _grid.Width) - y, far = Math.Max(Math.Abs(run), Math.Abs(rise));
+        long run = (long)Middle(at.X) - x, rise = (long)Middle(at.Y) - y, far = Math.Max(Math.Abs(run), Math.Abs(rise));
         if (far == 0) return false;
         State.Fired += 1;
         var shot = new Shot

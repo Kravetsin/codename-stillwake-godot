@@ -211,7 +211,7 @@ public class DesyncTests(ITestOutputHelper output)
                 int width = m.Grid.Width;
                 if (sentries.Count == 0)
                 {
-                    // The first wreck whose middle is on the grid: past it a sentry is let out on none till A-4.
+                    // The first wreck whose middle is on the grid: a release (dev) names a cell.
                     foreach (var wreck in m.Debris.Pieces.Where(p => Content.Wreckage.SizeOf(p.Item) != null))
                         if (m.Grid.CellOf(Sim.Spot.Under(wreck.X, wreck.Y)) is int cell)
                         {

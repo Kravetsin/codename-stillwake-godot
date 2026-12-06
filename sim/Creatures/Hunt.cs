@@ -11,23 +11,35 @@ namespace Stillwake.Sim.Creatures;
 /// and then it rises and lobs a salvo of shells round its quarry, then falls; shut out with no spot in sight, it lobs a charge at what
 /// stands between them. Out of time it calls the hunt off and leaves straight up through anything. Its quarry out, gone or off the
 /// surface, crew has reset the meter: it leaves. A blow from another hero it answers with its second move, at most every
-/// <c>AnswerEvery</c> ticks, then turns back. What it keeps, in its <c>Mem</c>, a clock or a cell plus one of none kept as 0: its quarry
-/// (its peer plus one), when its hunt ends and its next answer; when its path is due again, the goal it last sought and whether that
-/// search fell short; its quarry's cell when last sampled, how far it went in the sample before, the closest it came and since when;
-/// whether it aims, where its gun points, the cell it holds it on and its next shot; its spot in range afloat; its blink's spot, when it is there, when it last was, when its spent ends
+/// <c>AnswerEvery</c> ticks, then turns back. Past the ship's grid it hunts as on it, in the plane (space-layers). What it keeps, in its
+/// <c>Mem</c>, a clock or a cell plus one of none kept as 0, a spot as two (<see cref="Creature.KeepSpot"/>): its quarry (its peer
+/// plus one), when its hunt ends and its next answer; when its path is due again, the goal it last sought and whether that search
+/// fell short; its quarry's spot when last sampled, how far it went in the sample before, the closest it came and since when;
+/// whether it aims, where its gun points, the spot it holds it on and its next shot; its spot in range afloat; its blink's spot, when it is there, when it last was, when its spent ends
 /// and the next blink may start; its salvo's phase, top and next clock, its shells' marks and when they land; its next lob.
 /// </summary>
 internal sealed class HuntDrive : DriveRule
 {
     internal const string Quarry = "quarry", HuntTill = "huntTill", AnswerAt = "answerAt",
-        PlanAt = "planAt", Sought = "sought", Short = "short", Closest = "closest", LagClock = "lagClock",
+        PlanAt = "planAt", Sought = "sought", SoughtY = "soughtY", Short = "short", Closest = "closest", LagClock = "lagClock",
         SampleX = "sampleX", SampleY = "sampleY", DriftX = "driftX", DriftY = "driftY",
-        Aiming = "aiming", Held = "held", FireAt = "fireAt", Gun = "gun", Spot = "spot", BarrageAt = "barrageAt", Volley = "volley",
-        BlinkTo = "blinkTo", BlinkAt = "blinkAt", BlinkedAt = "blinkedAt", SpentTill = "spentTill", BlinkNext = "blinkNext",
+        Aiming = "aiming", Held = "held", HeldY = "heldY", FireAt = "fireAt", Gun = "gun", Spot = "spot", SpotY = "spotY",
+        BarrageAt = "barrageAt", Volley = "volley",
+        BlinkTo = "blinkTo", BlinkToY = "blinkToY", BlinkAt = "blinkAt", BlinkedAt = "blinkedAt", SpentTill = "spentTill", BlinkNext = "blinkNext",
         Salvo = "salvo", SalvoTop = "salvoTop", SalvoAt = "salvoAt", Thrown = "thrown", LobAt = "lobAt", ThrowAt = "throwAt",
         MissileAt = "missileAt", LaunchAt = "launchAt";
 
-    /// <summary>Its shells' marks, by shell: a cell plus one.</summary>
+    /// <summary>The spot <paramref name="c"/> gathers to blink to; null for none.</summary>
+    internal static (int X, int Y)? BlinkSpot(Creature c) => c.RecallSpot(BlinkTo, BlinkToY);
+
+    /// <summary>The spot <paramref name="c"/> holds its gun on before a shot; null for none.</summary>
+    internal static (int X, int Y)? HeldSpot(Creature c) => c.RecallSpot(Held, HeldY);
+
+    private static void KeepBlink(Creature c, (int X, int Y)? at) => c.KeepSpot(BlinkTo, BlinkToY, at);
+
+    private static void KeepHeld(Creature c, (int X, int Y)? at) => c.KeepSpot(Held, HeldY, at);
+
+    /// <summary>Its shells' marks, by shell: a cell plus one, a salvo being thrown only on the ground, on the grid.</summary>
     internal static readonly string[] Marks = [.. Enumerable.Range(0, 16).Select(i => "mark" + i)];
 
     /// <summary>A salvo's phases: rising to its top, then falling to the ground.</summary>
@@ -164,27 +176,26 @@ internal sealed class HuntDrive : DriveRule
     /// </summary>
     private static void Afloat(CreaturesModule m, Creature c, Spec.Species spec, Spec.Hunt hunt, Spec.Flyer f, (int X, int Y) at, int far)
     {
-        bool shut = m.InRoom(m.CellOf(at));
+        bool shut = m.InRoom(at);
         c.Keep(Short, shut ? 1 : 0);
         if (shut && StandOff(m, c, spec, hunt, at)) return;
         if (!shut && BarrageDue(m, c, spec, hunt, at, far) && StartBarrage(m, c, spec, hunt, f, at)) return;
         if (!shut) MissileDue(m, c, spec, hunt, at, far);
-        if (!shut && RangeSpot(m, c, spec, hunt, f, at) is int spot)
+        if (!shut && RangeSpot(m, c, spec, hunt, f, at) is var (sx, sy))
         {
-            int sx = spot % m.GridWidth, sy = spot / m.GridWidth;
             bool held = far >= hunt.Range.Near && far <= hunt.Range.Far && m.Sees(c.X, c.Y - f.Height * Unit / 2, at);
             // Played: it hung by the hull 10 s, never blinking. Not closing on its spot for a while, it blinks onto it.
             if (held) c.Keep(LagClock, 0);
             else if (Lags(m, c, hunt, Math.Max(Math.Abs(Sim.Spot.Down(c.X, Unit) - sx), Math.Abs(Sim.Spot.Down(c.Y - 1, Unit) - sy))) && m.Clock >= c.Recall(BlinkNext))
             {
-                Gather(m, c, hunt, spot);
+                Gather(m, c, hunt, (sx, sy));
                 return;
             }
             FlyTo(m, c, spec, hunt, f, sx, sy, held ? hunt.Speed / 2 : hunt.Speed);
             return;
         }
         if (!shut && Lags(m, c, hunt, far) && m.Clock >= c.Recall(BlinkNext) && StartBlink(m, c, hunt, f, at)) return;
-        FlyTo(m, c, spec, hunt, f, at.X, Math.Min(m.GridHeight - 1, at.Y + f.Height / 2), hunt.Speed);
+        FlyTo(m, c, spec, hunt, f, at.X, at.Y + f.Height / 2, hunt.Speed);
     }
 
     /// <summary>A third of a turn, in fine headings: how far round its quarry each blink of a barrage goes on from where it was.</summary>
@@ -230,22 +241,22 @@ internal sealed class HuntDrive : DriveRule
     /// </summary>
     private static bool StartBarrage(CreaturesModule m, Creature c, Spec.Species spec, Spec.Hunt hunt, Spec.Flyer f, (int X, int Y) at)
     {
-        if (VolleySpot(m, c, spec, hunt, f, at, hunt.Barrage.From) is not int spot)
+        if (VolleySpot(m, c, spec, hunt, f, at, hunt.Barrage.From) is not { } spot)
         {
             c.Keep(BarrageAt, m.Clock + hunt.Sample);
             return false;
         }
         Stop(c);
         StandStill(m, c, hunt);
-        c.Keep(Held, 0);
+        KeepHeld(c, null);
         c.Keep(Volley, hunt.Barrage.Blinks);
-        c.Keep(BlinkTo, spot + 1);
+        KeepBlink(c, spot);
         c.Keep(BlinkAt, m.Clock + hunt.Blink.Gather);
         return true;
     }
 
     /// <summary>Its next spot in a barrage: on the ring <paramref name="radius"/> round its quarry, a third of a turn on from its bearing, its way first.</summary>
-    private static int? VolleySpot(CreaturesModule m, Creature c, Spec.Species spec, Spec.Hunt hunt, Spec.Flyer f, (int X, int Y) at, int radius)
+    private static (int X, int Y)? VolleySpot(CreaturesModule m, Creature c, Spec.Species spec, Spec.Hunt hunt, Spec.Flyer f, (int X, int Y) at, int radius)
     {
         int way = c.Id % 2 == 0 ? 1 : -1;
         return RingSpot(m, f, at, radius, BearingOf(m, c, spec, at) + way * Third, way);
@@ -272,29 +283,29 @@ internal sealed class HuntDrive : DriveRule
             }
             int middle = c.Y - spec.Body.Height * Unit / 2;
             c.Keep(Gun, Rays.FineHeadingTo(m.Middle(at.X) - c.X, m.Middle(at.Y) - middle) + 1);
-            c.Keep(Held, m.CellOf(at) + 1);
+            KeepHeld(c, at);
             c.Keep(FireAt, m.Clock + hunt.Gunfire.Tell);
             c.Keep(BlinkNext, m.Clock + b.Step);
             return;
         }
-        if (c.Recall(Held) is > 0 and var held)
+        if (HeldSpot(c) is { } held)
         {
-            TurnGun(m, c, spec, hunt, ((held - 1) % m.GridWidth, (held - 1) / m.GridWidth));
+            TurnGun(m, c, spec, hunt, held);
             if (m.Clock >= c.Recall(FireAt))
             {
                 m.StrikeAlong(c, spec, (Spec.Shoot)spec.Moves[1], GunOf(c) ?? 0);
-                c.Keep(Held, 0);
+                KeepHeld(c, null);
             }
         }
         if (m.Clock < c.Recall(BlinkNext)) return;
         int left = c.Recall(Volley) - 1;
-        if (left == 0 || VolleySpot(m, c, spec, hunt, (Spec.Flyer)spec.Body, at, left % 2 == 0 ? b.From : b.To) is not int spot)
+        if (left == 0 || VolleySpot(m, c, spec, hunt, (Spec.Flyer)spec.Body, at, left % 2 == 0 ? b.From : b.To) is not { } spot)
         {
             EndBarrage(m, c, hunt);
             return;
         }
         c.Keep(Volley, left);
-        c.Keep(BlinkTo, spot + 1);
+        KeepBlink(c, spot);
         c.Keep(BlinkAt, m.Clock);
         Barraging(m, c, spec, hunt, at);
     }
@@ -303,7 +314,7 @@ internal sealed class HuntDrive : DriveRule
     private static void EndBarrage(CreaturesModule m, Creature c, Spec.Hunt hunt)
     {
         c.Keep(Volley, 0);
-        c.Keep(Held, 0);
+        KeepHeld(c, null);
         c.Keep(BarrageAt, m.Clock + hunt.Barrage.Every);
         c.Keep(MissileAt, m.Clock + hunt.Missile.Every);
         c.Keep(FireAt, m.Clock + hunt.Gunfire.Every);
@@ -315,15 +326,15 @@ internal sealed class HuntDrive : DriveRule
     /// on the ring <c>(Near + Far) / 2</c> cells round its quarry, its bearing from its quarry turned <c>Orbit</c> its way round,
     /// clockwise for an even id (<see cref="RingSpot"/>); none where no spot on the ring sees its quarry.
     /// </summary>
-    private static int? RangeSpot(CreaturesModule m, Creature c, Spec.Species spec, Spec.Hunt hunt, Spec.Flyer f, (int X, int Y) at)
+    private static (int X, int Y)? RangeSpot(CreaturesModule m, Creature c, Spec.Species spec, Spec.Hunt hunt, Spec.Flyer f, (int X, int Y) at)
     {
         if ((m.Clock + c.Id) % Spec.Paths.Replan == 0)
         {
             var r = hunt.Range;
             int way = c.Id % 2 == 0 ? 1 : -1, bearing = BearingOf(m, c, spec, at) + way * r.Orbit;
-            c.Keep(Spot, (RingSpot(m, f, at, (r.Near + r.Far) / 2, bearing, way) ?? -1) + 1);
+            c.KeepSpot(Spot, SpotY, RingSpot(m, f, at, (r.Near + r.Far) / 2, bearing, way));
         }
-        return c.Recall(Spot) is > 0 and var s ? s - 1 : null;
+        return c.RecallSpot(Spot, SpotY);
     }
 
     /// <summary>The fine heading from its quarry's cell to <paramref name="c"/>'s middle.</summary>
@@ -338,14 +349,14 @@ internal sealed class HuntDrive : DriveRule
     /// open space, its middle on the ring and seeing <paramref name="at"/>, as the cell under its feet: at <paramref name="bearing"/>,
     /// else <c>k</c> 32nds of a turn either side for k = 1 to 16, <paramref name="way"/>'s side first; none on none of them.
     /// </summary>
-    private static int? RingSpot(CreaturesModule m, Spec.Flyer f, (int X, int Y) at, int radius, int bearing, int way)
+    private static (int X, int Y)? RingSpot(CreaturesModule m, Spec.Flyer f, (int X, int Y) at, int radius, int bearing, int way)
     {
         for (int k = 0; k <= Rays.FineTurn / RingStep / 2; k++)
             for (int side = 0; side < (k == 0 || k * RingStep * 2 == Rays.FineTurn ? 1 : 2); side++)
             {
                 var (dx, dy) = Rays.FineDirection(bearing + (side == 0 ? way : -way) * k * RingStep);
                 int x = at.X + dx * radius / 1000, y = at.Y + dy * radius / 1000 + f.Height / 2;
-                if (Open(m, f, x, y) is int spot && m.Sees(m.Middle(x), (y + 1) * Unit - f.Height * Unit / 2, at)) return spot;
+                if (Open(m, f, x, y) is { } spot && m.Sees(m.Middle(x), (y + 1) * Unit - f.Height * Unit / 2, at)) return spot;
             }
         return null;
     }
@@ -357,7 +368,8 @@ internal sealed class HuntDrive : DriveRule
     /// </summary>
     private static void FlyTo(CreaturesModule m, Creature c, Spec.Species spec, Spec.Hunt hunt, Spec.Flyer f, int gx, int gy, int speed)
     {
-        int tx = m.Middle(gx), ty = (gy + 1) * Unit, sought = c.Recall(Sought) - 1;
+        int tx = m.Middle(gx), ty = (gy + 1) * Unit;
+        var sought = c.RecallSpot(Sought, SoughtY);
         if (m.Clear(spec.Body, c.X, c.Y, tx, ty))
         {
             c.Path = null;
@@ -373,10 +385,10 @@ internal sealed class HuntDrive : DriveRule
         {
             m.Paths.Find(m, f, Sim.Spot.Down(c.X, Unit), Sim.Spot.Down(c.Y - 1, Unit), gx, gy, c.Path, flies: true);
             c.Keep(PlanAt, m.Clock + Spec.Paths.Replan);
-            c.Keep(Sought, gy * m.GridWidth + gx + 1);
+            c.KeepSpot(Sought, SoughtY, (gx, gy));
         }
         // Its path kept till it runs out or its goal moves off: searched afresh, a way round a block either side flipped each time.
-        else if (c.Path.Count > 0 && sought >= 0 && Math.Max(Math.Abs(sought % m.GridWidth - gx), Math.Abs(sought / m.GridWidth - gy)) < Drift)
+        else if (c.Path.Count > 0 && sought is { } was && Math.Max(Math.Abs(was.X - gx), Math.Abs(was.Y - gy)) < Drift)
             c.Keep(PlanAt, Math.Max(c.Recall(PlanAt), m.Clock + 1));
         if (!FlyAlong(m, c, spec, hunt, speed)) Steer(c, hunt, Toward(tx - c.X, ty - c.Y, speed));
     }
@@ -385,9 +397,9 @@ internal sealed class HuntDrive : DriveRule
     private const int Look = 12;
 
     /// <summary>How far <paramref name="c"/> is from the node of <paramref name="step"/>, thousandths of a cell on the longer axis.</summary>
-    private static int Off(CreaturesModule m, Creature c, int step, int width)
+    private static int Off(CreaturesModule m, Creature c, PathStep step)
     {
-        var (x, y, _) = Node(step, width);
+        var (x, y, _) = Node(step);
         return Math.Max(Math.Abs(m.Middle(x) - c.X), Math.Abs((y + 1) * Unit - c.Y));
     }
 
@@ -402,18 +414,17 @@ internal sealed class HuntDrive : DriveRule
     private static bool FlyAlong(CreaturesModule m, Creature c, Spec.Species spec, Spec.Hunt hunt, int speed)
     {
         var path = c.Path!;
-        int width = m.GridWidth;
         // Where along its path it is: the nearest of its next steps, the first at a tie; those before it passed, and that one too within a cell.
         int near = 0, least = int.MaxValue;
         for (int i = 0; i < Math.Min(Look, path.Count); i++)
         {
-            int off = Off(m, c, path[i], width);
+            int off = Off(m, c, path[i]);
             if (off < least) (least, near) = (off, i);
         }
         if (path.Count > 0) path.RemoveRange(0, least < Unit ? near + 1 : near);
         for (int i = Math.Min(Look, path.Count) - 1; i >= 0; i--)
         {
-            var (x, y, _) = Node(path[i], width);
+            var (x, y, _) = Node(path[i]);
             int tx = m.Middle(x), ty = (y + 1) * Unit;
             if (!m.Clear(spec.Body, c.X, c.Y, tx, ty)) continue;
             int dx = tx - c.X, dy = ty - c.Y, longer = Math.Max(Math.Abs(dx), Math.Abs(dy));
@@ -486,13 +497,13 @@ internal sealed class HuntDrive : DriveRule
     private static void Sample(CreaturesModule m, Creature c, Spec.Hunt hunt, (int X, int Y) at)
     {
         if (m.Clock % hunt.Sample != 0) return;
-        if (c.Recall(SampleX) > 0)
+        if (c.Recall(SampleX) != 0)
         {
-            c.Keep(DriftX, at.X - (c.Recall(SampleX) - 1));
-            c.Keep(DriftY, at.Y - (c.Recall(SampleY) - 1));
+            c.Keep(DriftX, at.X - (c.Recall(SampleX) - Creature.SpotBias));
+            c.Keep(DriftY, at.Y - (c.Recall(SampleY) - Creature.SpotBias));
         }
-        c.Keep(SampleX, at.X + 1);
-        c.Keep(SampleY, at.Y + 1);
+        c.Keep(SampleX, at.X + Creature.SpotBias);
+        c.Keep(SampleY, at.Y + Creature.SpotBias);
     }
 
     /// <summary>
@@ -527,27 +538,26 @@ internal sealed class HuntDrive : DriveRule
         bool sees = far > hunt.Strike && far <= arc.Reach && m.InLine(c, spec, at);
         c.Keep(Aiming, sees ? 1 : 0);
         int due = c.Recall(FireAt);
-        if (c.Recall(Held) == 0)
+        if (HeldSpot(c) is not { } held)
         {
             // Afloat its gun leads and its tell keeps its beat (catcher-motion): a hero circling it was never shot.
             bool floats = m.Rules.Floats;
             var aim = floats ? LeadOf(m, c, hunt, at, hunt.Gunfire.Tell) : at;
             bool on = TurnGun(m, c, spec, hunt, aim);
             if (m.Clock < due - hunt.Gunfire.Tell || !sees || !(on || floats)) return;
-            c.Keep(Held, m.CellOf(aim) + 1);
+            KeepHeld(c, aim);
             c.Keep(FireAt, Math.Max(due, m.Clock + hunt.Gunfire.Tell));
             return;
         }
-        int held = c.Recall(Held) - 1;
-        TurnGun(m, c, spec, hunt, (held % m.GridWidth, held / m.GridWidth));
+        TurnGun(m, c, spec, hunt, held);
         if (far <= hunt.Strike)
         {
-            c.Keep(Held, 0);
+            KeepHeld(c, null);
             return;
         }
         if (m.Clock < due) return;
         m.StrikeAlong(c, spec, arc, GunOf(c) ?? 0);
-        c.Keep(Held, 0);
+        KeepHeld(c, null);
         c.Keep(FireAt, m.Clock + hunt.Gunfire.Every);
     }
 
@@ -575,7 +585,7 @@ internal sealed class HuntDrive : DriveRule
     {
         var (dx, dy) = DriftOver(c, hunt, ticks);
         int most = hunt.Blink.LeadMost;
-        return (Math.Clamp(at.X + Math.Clamp(dx, -most, most), 0, m.GridWidth - 1), Math.Clamp(at.Y + Math.Clamp(dy, -most, most), 0, m.GridHeight - 1));
+        return (at.X + Math.Clamp(dx, -most, most), at.Y + Math.Clamp(dy, -most, most));
     }
 
     /// <summary>
@@ -585,7 +595,7 @@ internal sealed class HuntDrive : DriveRule
     private static bool StartBlink(CreaturesModule m, Creature c, Spec.Hunt hunt, Spec.Flyer f, (int X, int Y) at)
     {
         var b = hunt.Blink;
-        if (((c.Recall(Short) == 1 ? null : LeadSpot(m, c, hunt, f, at)) ?? NearSpot(m, f, b, at)) is not int spot)
+        if (((c.Recall(Short) == 1 ? null : LeadSpot(m, c, hunt, f, at)) ?? NearSpot(m, f, b, at)) is not { } spot)
         {
             c.Keep(BlinkNext, m.Clock + hunt.Sample);
             return false;
@@ -595,11 +605,11 @@ internal sealed class HuntDrive : DriveRule
     }
 
     /// <summary>Gathering for a blink to <paramref name="spot"/>, held still; the next blink a whole wait away.</summary>
-    private static void Gather(CreaturesModule m, Creature c, Spec.Hunt hunt, int spot)
+    private static void Gather(CreaturesModule m, Creature c, Spec.Hunt hunt, (int X, int Y) spot)
     {
         Stop(c);
         StandStill(m, c, hunt);
-        c.Keep(BlinkTo, spot + 1);
+        KeepBlink(c, spot);
         c.Keep(BlinkAt, m.Clock + hunt.Blink.Gather);
         c.Keep(BlinkNext, m.Clock + hunt.Blink.Every);
     }
@@ -608,7 +618,7 @@ internal sealed class HuntDrive : DriveRule
     /// The spot ahead of its quarry: where it will be as the gather ends by how far it went in the last sample, and <c>Ahead</c> cells
     /// past, the lead capped at <c>LeadMost</c> each way; a quarry standing, half a strike off it on its own side; its footing there.
     /// </summary>
-    private static int? LeadSpot(CreaturesModule m, Creature c, Spec.Hunt hunt, Spec.Flyer f, (int X, int Y) at)
+    private static (int X, int Y)? LeadSpot(CreaturesModule m, Creature c, Spec.Hunt hunt, Spec.Flyer f, (int X, int Y) at)
     {
         var b = hunt.Blink;
         int driftX = c.Recall(DriftX);
@@ -618,49 +628,51 @@ internal sealed class HuntDrive : DriveRule
         return m.Rules.Floats ? Open(m, f, x, y) : Footing(m, f, x, y);
     }
 
-    /// <summary>Where things float, (<paramref name="x"/>, <paramref name="y"/>) as a cell if a body of <paramref name="f"/> standing there lies wholly in open space; else none.</summary>
-    private static int? Open(CreaturesModule m, Spec.Flyer f, int x, int y) =>
-        x >= 0 && x < m.GridWidth && y >= 0 && y < m.GridHeight && m.InSpace(f, m.Middle(x), (y + 1) * Unit) ? y * m.GridWidth + x : null;
+    /// <summary>Where things float, (<paramref name="x"/>, <paramref name="y"/>) if a body of <paramref name="f"/> standing there lies wholly in open space (<see cref="CreaturesModule.InSpace"/>); else none.</summary>
+    private static (int X, int Y)? Open(CreaturesModule m, Spec.Flyer f, int x, int y) =>
+        m.InSpace(f, m.Middle(x), (y + 1) * Unit) ? (x, y) : null;
 
     /// <summary>
-    /// Where a body of <paramref name="f"/> stands nearest (<paramref name="x"/>, <paramref name="y"/>), as a cell: risen out of the
-    /// ground by up to a step (a quarry's middle reported low), dropped to it within <c>Paths.Margin</c> (a quarry in the air); none off
-    /// the grid, deeper in, or with no ground below.
+    /// Where a body of <paramref name="f"/> stands nearest (<paramref name="x"/>, <paramref name="y"/>): risen out of the
+    /// ground by up to a step (a quarry's middle reported low), dropped to it within <c>Paths.Margin</c> (a quarry in the air); none out of
+    /// the <see cref="CreaturesModule.Plane"/>, deeper in, or with no ground below.
     /// </summary>
-    private static int? Footing(CreaturesModule m, Spec.Flyer f, int x, int y)
+    private static (int X, int Y)? Footing(CreaturesModule m, Spec.Flyer f, int x, int y)
     {
-        if (x < 0 || x >= m.GridWidth) return null;
-        for (int rise = 0; y >= 0 && y < m.GridHeight && m.Overlaps(f, m.Middle(x), (y + 1) * Unit); rise++)
+        var p = m.Plane;
+        if (x < p.Left || x > p.Right) return null;
+        for (int rise = 0; y >= p.Top && y <= p.Bottom && m.Overlaps(f, m.Middle(x), (y + 1) * Unit); rise++)
         {
             if (rise >= Spec.StepUp) return null;
             y -= 1;
         }
-        if (y < 0 || y >= m.GridHeight) return null;
+        if (y < p.Top || y > p.Bottom) return null;
         for (int fall = 0; !m.Grounded(f, x, y); fall++)
         {
-            if (fall >= Spec.Paths.Margin || y + 1 >= m.GridHeight) return null;
+            if (fall >= Spec.Paths.Margin || y + 1 > p.Bottom) return null;
             y += 1;
         }
-        return y * m.GridWidth + x;
+        return (x, y);
     }
 
     /// <summary>
     /// The spot nearest its quarry, ring by ring from <see cref="Gap"/> cells to <c>Near</c>, rows from the top, columns from the left:
     /// the body free standing there on ground, its middle in its quarry's sight. None for a quarry shut in where it does not fit.
     /// </summary>
-    private static int? NearSpot(CreaturesModule m, Spec.Flyer f, Spec.Blink b, (int X, int Y) at)
+    private static (int X, int Y)? NearSpot(CreaturesModule m, Spec.Flyer f, Spec.Blink b, (int X, int Y) at)
     {
         int feet = at.Y + f.Height / 2;
+        var p = m.Plane;
         for (int d = Gap; d <= b.Near; d++)
             for (int dy = -d; dy <= d; dy++)
                 for (int dx = -d; dx <= d; dx++)
                 {
                     if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != d) continue;
                     int x = at.X + dx, y = feet + dy, bottom = (y + 1) * Unit;
-                    if (x < 0 || y < 0 || x >= m.GridWidth || y >= m.GridHeight) continue;
+                    if (!p.Contains(x, y)) continue;
                     bool stands = m.Rules.Floats ? m.InSpace(f, m.Middle(x), bottom) : !m.Overlaps(f, m.Middle(x), bottom) && m.Grounded(f, x, y);
                     if (!stands || !m.Sees(m.Middle(x), bottom - f.Height * Unit / 2, at)) continue;
-                    return y * m.GridWidth + x;
+                    return (x, y);
                 }
         return null;
     }
@@ -670,8 +682,9 @@ internal sealed class HuntDrive : DriveRule
     {
         StandStill(m, c, hunt);
         if (m.Clock < c.Recall(BlinkAt)) return;
-        int to = c.Recall(BlinkTo) - 1, x = m.Middle(to % m.GridWidth), y = (to / m.GridWidth + 1) * Unit;
-        c.Keep(BlinkTo, 0);
+        if (BlinkSpot(c) is not { } to) return;
+        int x = m.Middle(to.X), y = (to.Y + 1) * Unit;
+        KeepBlink(c, null);
         c.Keep(BlinkAt, 0);
         Stop(c);
         if (m.Overlaps(spec.Body, x, y)) return;
@@ -779,16 +792,17 @@ internal sealed class HuntDrive : DriveRule
     /// </summary>
     private static void Plan(CreaturesModule m, Creature c, Spec.Species spec, Spec.Flyer f, (int X, int Y) at)
     {
-        int sx = Sim.Spot.Down(c.X, Unit), sy = Sim.Spot.Down(c.Y - 1, Unit), gy0 = Math.Min(m.GridHeight - 1, at.Y + f.Height / 2);
-        int goal = (Footing(m, f, at.X, gy0) ?? gy0 * m.GridWidth + at.X) + 1, gx = (goal - 1) % m.GridWidth, gy = (goal - 1) / m.GridWidth;
+        int sx = Sim.Spot.Down(c.X, Unit), sy = Sim.Spot.Down(c.Y - 1, Unit), gy0 = Math.Min(m.Plane.Bottom, at.Y + f.Height / 2);
+        var goal = Footing(m, f, at.X, gy0) ?? (at.X, gy0);
+        var (gx, gy) = goal;
         c.Path ??= [];
         bool reached = m.Paths.Find(m, f, sx, sy, gx, gy, c.Path);
         // Off its node, it goes on to the first step if the way there is clear, never back to the node (a playtest saw it turn
         // back at each search); else to the node first.
-        if ((c.X != m.Middle(sx) || c.Y != (sy + 1) * Unit) && !(c.Path is [var first, ..] && Clear(m, spec, c, first, m.GridWidth)))
-            c.Path.Insert(0, (sy * m.GridWidth + sx) * 4 + (int)StepKind.Run);
-        c.Keep(PlanAt, m.Clock + (!reached && c.Recall(Sought) == goal ? 2 : 1) * Spec.Paths.Replan);
-        c.Keep(Sought, goal);
+        if ((c.X != m.Middle(sx) || c.Y != (sy + 1) * Unit) && !(c.Path is [var first, ..] && Clear(m, spec, c, first)))
+            c.Path.Insert(0, new PathStep(sx, sy, StepKind.Run));
+        c.Keep(PlanAt, m.Clock + (!reached && c.RecallSpot(Sought, SoughtY) == goal ? 2 : 1) * Spec.Paths.Replan);
+        c.KeepSpot(Sought, SoughtY, goal);
         c.Keep(Short, reached ? 0 : 1);
     }
 
@@ -799,20 +813,19 @@ internal sealed class HuntDrive : DriveRule
     private static void Follow(CreaturesModule m, Creature c, Spec.Species spec, Spec.Flyer f)
     {
         var path = c.Path;
-        int width = m.GridWidth;
-        if (path is { Count: > 0 }) path.RemoveRange(0, Passed(m, c, path, width));
+        if (path is { Count: > 0 }) path.RemoveRange(0, Passed(m, c, path));
         if (path is not { Count: > 0 })
         {
             Due(m, c);
             return;
         }
-        var (x, y, kind) = Node(path[0], width);
+        var (x, y, kind) = Node(path[0]);
         if (kind != StepKind.Run || m.Overlaps(spec.Body, m.Middle(x), (y + 1) * Unit))
         {
             Due(m, c);
             return;
         }
-        (c.VX, c.VY) = RunAlong(m, spec.Body, path, c.X, c.Y, width, f.Run);
+        (c.VX, c.VY) = RunAlong(m, spec.Body, path, c.X, c.Y, f.Run);
     }
 
     /// <summary>
@@ -821,14 +834,14 @@ internal sealed class HuntDrive : DriveRule
     /// as a hero steps, up to <c>StepUp</c> cells a tick; one way across and one way up or down a tick. The body takes the sum rising first, else across first: legs out of that order (a rise after
     /// going across, across after dropping) only where the body is free taking them so, else it stops before them.
     /// </summary>
-    private static (int, int) RunAlong(CreaturesModule m, Spec.Shape body, List<int> path, int x0, int y0, int width, int budget)
+    private static (int, int) RunAlong(CreaturesModule m, Spec.Shape body, List<PathStep> path, int x0, int y0, int budget)
     {
         int x = x0, y = y0, vx = 0, vy = 0, way = 0, rise = 0, lift = Spec.StepUp * Unit;
         bool across = false, early = false;
         (int, int) before = (0, 0);
         for (int i = 0; i < path.Count && budget > 0; i++)
         {
-            var (nx, ny, kind) = Node(path[i], width);
+            var (nx, ny, kind) = Node(path[i]);
             if (kind != StepKind.Run) break;
             int tx = m.Middle(nx), ty = (ny + 1) * Unit;
             bool whole = ty < y ? Leg(0, ty - y) && Leg(tx - x, 0) : Leg(tx - x, 0) && Leg(0, ty - y);
@@ -861,7 +874,7 @@ internal sealed class HuntDrive : DriveRule
     private static void Fall(CreaturesModule m, Creature c, Spec.Shape s, int speed)
     {
         int y = c.Y + speed;
-        while (y > c.Y && m.Overlaps(s, c.X, y)) y = Math.Max(c.Y, (y - 1) / Unit * Unit);
+        while (y > c.Y && m.Overlaps(s, c.X, y)) y = Math.Max(c.Y, Sim.Spot.Down(y - 1, Unit) * Unit);
         (c.VX, c.VY) = (0, y - c.Y);
     }
 
@@ -869,11 +882,11 @@ internal sealed class HuntDrive : DriveRule
     /// How many of the path's first steps <paramref name="c"/> has passed: up to the last of the next <see cref="Ahead"/> nodes it
     /// stands on or has passed on its way on. A tick's run may pass more than one (a playtest saw it turn back to one it ran past).
     /// </summary>
-    private static int Passed(CreaturesModule m, Creature c, List<int> path, int width)
+    private static int Passed(CreaturesModule m, Creature c, List<PathStep> path)
     {
         int passed = 0;
         for (int i = 0; i < Math.Min(Ahead, path.Count); i++)
-            if (PassedAt(m, c, path, i, width)) passed = i + 1;
+            if (PassedAt(m, c, path, i)) passed = i + 1;
         return passed;
     }
 
@@ -883,13 +896,13 @@ internal sealed class HuntDrive : DriveRule
     /// Whether <paramref name="c"/> stands on node <paramref name="i"/> of the path, or has passed it on its way to the next: a run's
     /// legs (up a step rising first, down one going across first), straight on level ground.
     /// </summary>
-    private static bool PassedAt(CreaturesModule m, Creature c, List<int> path, int i, int width)
+    private static bool PassedAt(CreaturesModule m, Creature c, List<PathStep> path, int i)
     {
-        var (x, y, _) = Node(path[i], width);
+        var (x, y, _) = Node(path[i]);
         int ax = m.Middle(x), ay = (y + 1) * Unit;
         if (c.X == ax && c.Y == ay) return true;
         if (path.Count < i + 2) return false;
-        var (nx, ny, _) = Node(path[i + 1], width);
+        var (nx, ny, _) = Node(path[i + 1]);
         int bx = m.Middle(nx), by = (ny + 1) * Unit;
         if (by == ay) return On(c.X, c.Y, ax, ay, bx, by);
         return by < ay ? On(c.X, c.Y, ax, ay, ax, by) || On(c.X, c.Y, ax, by, bx, by) : On(c.X, c.Y, ax, ay, bx, ay) || On(c.X, c.Y, bx, ay, bx, by);
@@ -904,9 +917,9 @@ internal sealed class HuntDrive : DriveRule
     }
 
     /// <summary>Whether the body goes from where <paramref name="c"/> is to the node of <paramref name="step"/> as a run takes it, through nothing solid.</summary>
-    private static bool Clear(CreaturesModule m, Spec.Species spec, Creature c, int step, int width)
+    private static bool Clear(CreaturesModule m, Spec.Species spec, Creature c, PathStep step)
     {
-        var (x, y, _) = Node(step, width);
+        var (x, y, _) = Node(step);
         int tx = m.Middle(x), ty = (y + 1) * Unit;
         if (ty == c.Y) return m.Clear(spec.Body, c.X, c.Y, tx, ty);
         // A run rises first up a step and moves across first down one.
@@ -915,7 +928,7 @@ internal sealed class HuntDrive : DriveRule
             : m.Clear(spec.Body, c.X, c.Y, tx, c.Y) && m.Clear(spec.Body, tx, c.Y, tx, ty);
     }
 
-    private static (int X, int Y, StepKind Kind) Node(int step, int width) => (step / 4 % width, step / 4 / width, (StepKind)(step % 4));
+    private static (int X, int Y, StepKind Kind) Node(PathStep step) => (step.X, step.Y, step.Kind);
 
     /// <summary>Holding still, a search due now.</summary>
     private static void Due(CreaturesModule m, Creature c)
@@ -938,9 +951,9 @@ internal sealed class HuntDrive : DriveRule
     private static void Leave(Creature c)
     {
         Stop(c);
-        c.Keep(BlinkTo, 0);
+        KeepBlink(c, null);
         c.Keep(Volley, 0);
-        c.Keep(Held, 0);
+        KeepHeld(c, null);
         c.Keep(Salvo, 0);
         c.Keep(ThrowAt, 0);
         c.Keep(LaunchAt, 0);

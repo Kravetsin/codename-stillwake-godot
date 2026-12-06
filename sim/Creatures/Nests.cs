@@ -46,7 +46,7 @@ public sealed partial class CreaturesModule
         State.Nests.Add(new Nest { Piece = piece.Id, Size = kind.Least + (int)Random.Below((uint)(kind.Most - kind.Least + 1)) });
     }
 
-    /// <summary>Each nest in piece order: gone with its piece or once it is off the grid (A-4), spent once woken, else asleep or waiting for room.</summary>
+    /// <summary>Each nest in piece order: gone with its piece, spent once woken, else asleep or waiting for room; on the grid or past it.</summary>
     private void WakeNests()
     {
         var nests = State.Nests;
@@ -54,7 +54,7 @@ public sealed partial class CreaturesModule
         for (int i = 0; i < nests.Count; i++)
         {
             var nest = nests[i];
-            if (_debris.PieceById(nest.Piece) is not { } piece || !OnGrid(piece) || NestKind(piece) is not { } kind) continue;
+            if (_debris.PieceById(nest.Piece) is not { } piece || NestKind(piece) is not { } kind) continue;
             if (!Woke(nest, piece, kind)) nests[kept++] = nest;
         }
         nests.RemoveRange(kept, nests.Count - kept);

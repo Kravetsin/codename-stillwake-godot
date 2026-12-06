@@ -58,23 +58,24 @@ public class SentryTests
     }
 
     [Fact]
-    public void ItDiesWithItsWreckOnceTheWreckDriftsOffTheGrid()
+    public void ItKeepsRidingItsWreckPastTheGrid()
     {
-        // Creatures stay on the grid till A-4 (space-layers): the wreck drifts on past the edge, its sentry goes as it leaves.
+        // Past the ship's grid is open space (space-layers): the wreck drifts on past the edge, its sentry clamped on.
         var (w, piece, c) = OnAWreck(speed: 150);
-        int ticks = 0;
-        for (; piece.X >= 0 && ticks < 1000; ticks++)
+        for (int ticks = 0; piece.X >= -20_000 && ticks < 1000; ticks++)
         {
             Assert.False(c.Dead, $"tick {ticks}, the wreck at {piece.X}");
             w.Run();
         }
-        w.Run();
+        Assert.True(piece.X < -20_000, $"the wreck at {piece.X}");
         Assert.NotNull(w.M.Debris.PieceById(piece.Id));
-        Assert.DoesNotContain(w.M.Creatures.Creatures, s => !s.Dead);
+        Assert.False(c.Dead);
+        Assert.True(Mounted(c));
+        Assert.Equal((piece.X + 500, piece.Y - 3000), (c.X, c.Y));
     }
 
     [Fact]
-    public void AWreckComingOffTheGridTakesNoSentryOneOnItDoes()
+    public void AWreckOffTheGridTakesASentryAsOneOnItDoes()
     {
         static int Guards(int x)
         {
@@ -84,8 +85,8 @@ public class SentryTests
                 debris.Pieces.Add(new Piece { Id = debris.NextId++, Zone = Spec.Debris.Far.Id, Item = "engineBlock", X = x, Y = 10_000 + 5_000 * i, Start = x, SeenAt = debris.Clock });
             return w.Run().M.Creatures.Creatures.Count;
         }
-        Assert.Equal(0, Guards(-20_000));
-        Assert.True(Guards(80_000) > 0);
+        Assert.Equal(Guards(80_000), Guards(-20_000));
+        Assert.True(Guards(-20_000) > 0);
     }
 
     [Fact]
@@ -565,7 +566,7 @@ public class SentryTests
     }
 
     [Fact]
-    public void OnAWreckAtTheGridsTopItStaysWhollyOnTheGridAndComesHome()
+    public void OnAWreckAtTheGridsTopItRidesPastTheTopAndComesHome()
     {
         var w = new Scenario(Space, cells: true).Do(new EnterCell(1 * 160 + 4)).Run();
         var debris = (DebrisState)w.M.Debris.Slice;
@@ -573,17 +574,22 @@ public class SentryTests
         Guarded(w);
         w.Do(new Release(Sentry.Id, 1 * 160 + 1)).Run();
         var c = w.M.Creatures.Creatures.Single();
-        Assert.Equal((Sentry.Body.Width * Unit / 2, Sentry.Body.Height * Unit), (c.X, c.Y));
+        // Past the ship's grid is open space (space-layers): it sits on its wreck's top, its head past the grid's.
+        Assert.True(Mounted(c));
+        Assert.True(c.Y - Sentry.Body.Height * Unit < 0, $"at {c.Y}");
+        var home = (c.X, c.Y);
         HeroAt(w, 6, 1).Run();
         w.Do(new Strike(c.Id, Axe)).Run(Pounce.WindUp + 2);
+        Assert.False(Mounted(c));
         HeroAt(w, 90, 60);
         Home(w, c);
+        Assert.Equal(home, (c.X, c.Y));
     }
 }
 
 /// <summary>
 /// What a sentry must always keep (2026-10-26-creatures-are-composed), over drifting wrecks with sentries let out on them,
-/// heroes moving, striking, hewing and harpooning: its body wholly on the grid, damage under its hit points, a drive's and
+/// heroes moving, striking, hewing and harpooning: its body within `Space.Reach` of the grid, damage under its hit points, a drive's and
 /// an act's ticks within their lengths, a pounce hurting each hero at most once.
 /// </summary>
 public class SentryInvariantTests
@@ -607,7 +613,7 @@ public class SentryInvariantTests
         select new Run(seed, ticks);
 
     [Property(MaxTest = 40)]
-    public Property SentriesStayOnTheGridWithinTheirClocksAndHurtOncePerPounceOrArc() =>
+    public Property SentriesStayWithinTheReachAndTheirClocksAndHurtOncePerPounceOrArc() =>
         Prop.ForAll(Runs().ToArbitrary(), run =>
         {
             var rng = new Rng(new RngState { S = (uint)run.Seed });
@@ -664,9 +670,10 @@ public class SentryInvariantTests
                 foreach (var c in w.M.Creatures.Creatures)
                 {
                     if (c.Act is not { Phase: ActPhase.Active }) foreach (var key in hits.Keys.Where(k => k.Creature == c.Id).ToList()) hits.Remove(key);
-                    int half = Sentry.Body.Width * 1000 / 2;
-                    if (c.X - half < 0 || c.X + half > Width * 1000 || c.Y - Sentry.Body.Height * 1000 < 0 || c.Y > Height * 1000)
-                        broken ??= $"sentry {c.Id} off the grid at ({c.X}, {c.Y})";
+                    // On the ship past the grid is open space (space-layers): within the reach of it.
+                    long half = Sentry.Body.Width * 1000 / 2, reach = Content.Space.Reach * 1000L;
+                    if (c.X - half < -reach || c.X + half > Width * 1000 + reach || c.Y - Sentry.Body.Height * 1000 < -reach || c.Y > Height * 1000 + reach)
+                        broken ??= $"sentry {c.Id} past the reach at ({c.X}, {c.Y})";
                     if (c.Damage >= Sentry.Life.Hp) broken ??= $"sentry {c.Id} alive at {c.Damage}";
                     if (c.Act is { } act && act.Left > Longest(act)) broken ??= $"sentry {c.Id} act {act.Phase} {act.Left} left";
                     if (c.Act == null && c.DriveLeft > Sentry.Brain.OfType<Tune.Guard>().Single().AlertTicks) broken ??= $"sentry {c.Id} drive {c.DriveLeft} left";

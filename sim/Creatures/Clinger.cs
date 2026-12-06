@@ -6,7 +6,8 @@ namespace Stillwake.Sim.Creatures;
 
 /// <summary>
 /// The clinger (the sentry, 2026-10-26-creatures-are-composed): clamped to the top of a wreck, <c>along</c> from its middle, on
-/// one of its picture's perches (<c>Wreckage.Perches</c>), or on its box's top when let out on one with none; riding its drift.
+/// one of its picture's perches (<c>Wreckage.Perches</c>), or on its box's top when let out on one with none; riding its drift, past
+/// the grid too (space-layers).
 /// Watching, it crawls along its perch. Off it, it flies straight by its speed, nothing stopping it (0006), and clamps on again
 /// when its drive brings it home. With its wreck gone it dies. What it keeps, in its <c>Mem</c>:
 /// its piece, its perch (one past its number; 0 for the box's top), the point along it, whether it crawls back, whether it is
@@ -36,7 +37,8 @@ internal sealed class ClingerBody : BodyRule
         var piece = WreckAt(m, cell)!;
         var (w, _) = Content.Wreckage.SizeOf(piece.Item)!.Value;
         // Along its own top, as it is turned: the cell's middle in the wreck's frame.
-        int x = m.Debris.Shape(piece)!.Value.Local(m.Middle(cell % m.GridWidth), m.Middle(cell / m.GridWidth)).X;
+        var at = m.SpotOf(cell);
+        int x = m.Debris.Shape(piece)!.Value.Local(m.Middle(at.X), m.Middle(at.Y)).X;
         var perches = Content.Wreckage.PerchesOf(piece.Item, piece.Id);
         for (int i = 0; i < perches.Count; i++)
             if (Fits(perches[i], spec.Body) && x >= perches[i].Left * Pixel - w * Unit / 2 && x < perches[i].Right * Pixel - w * Unit / 2)
@@ -85,8 +87,9 @@ internal sealed class ClingerBody : BodyRule
             var s = Spec.Get(c.Species).Body;
             int perch = c.Recall(Perch), top = perch == 0 ? 0 : Content.Wreckage.PerchesOf(piece.Item, piece.Id)[perch - 1].Top * Pixel;
             var (x, y) = shape.At(c.Recall(Along), top - shape.HalfH);
-            c.Keep(HomeX, ClampX(m, s, x));
-            c.Keep(HomeY, ClampY(m, s, y));
+            var (hx, hy) = m.Held(s, x, y);
+            c.Keep(HomeX, hx);
+            c.Keep(HomeY, hy);
         }
         return (c.Recall(HomeX), c.Recall(HomeY));
     }
@@ -106,12 +109,11 @@ internal sealed class ClingerBody : BodyRule
         c.Keep(Back, back ? 1 : 0);
     }
 
-    /// <summary>Clamped on, it rides its wreck; else it flies its speed, kept on the grid. Its wreck gone or off the grid, it dies.</summary>
+    /// <summary>Clamped on, it rides its wreck; else it flies its speed, held in the plane (<see cref="CreaturesModule.Plane"/>). Its wreck gone, it dies.</summary>
     internal override void Step(CreaturesModule m, Creature c, Spec.Species spec, bool grounded)
     {
-        // Its wreck broken, gone or drifted off the grid (creatures stay on it till A-4), it goes with it (the user's word: never
-        // a sentry left adrift).
-        if (m.Debris.PieceById(c.Recall(Piece)) is not { } wreck || !m.OnGrid(wreck))
+        // Its wreck broken or gone, it goes with it (the user's word: never a sentry left adrift).
+        if (m.Debris.PieceById(c.Recall(Piece)) == null)
         {
             m.Kill(c, spec, 0);
             return;
@@ -123,21 +125,14 @@ internal sealed class ClingerBody : BodyRule
             (c.VX, c.VY) = (0, 0);
             return;
         }
-        c.X = ClampX(m, spec.Body, c.X + c.VX);
-        c.Y = ClampY(m, spec.Body, c.Y + c.VY);
+        (c.X, c.Y) = m.Held(spec.Body, c.X + c.VX, c.Y + c.VY);
     }
-
-    /// <summary>A body's middle kept so the whole of it is on the grid across.</summary>
-    private static int ClampX(CreaturesModule m, Spec.Shape s, int x) => Math.Clamp(x, s.Width * Unit / 2, m.GridWidth * Unit - s.Width * Unit / 2);
-
-    /// <summary>A body's feet kept so the whole of it is on the grid down.</summary>
-    private static int ClampY(CreaturesModule m, Spec.Shape s, int y) => Math.Clamp(y, s.Height * Unit, m.GridHeight * Unit);
 
     /// <summary>The first wreck in spawn order whose turned box (<see cref="IDebrisQueries.Shape"/>) covers part of <paramref name="cell"/>; null for none.</summary>
     private static Piece? WreckAt(CreaturesModule m, int cell)
     {
         foreach (var p in m.Debris.Pieces)
-            if (m.Debris.Shape(p) is { } shape && shape.Covers(new Spot(cell % m.GridWidth, cell / m.GridWidth))) return p;
+            if (m.Debris.Shape(p) is { } shape && shape.Covers(m.SpotOf(cell))) return p;
         return null;
     }
 }

@@ -30,7 +30,9 @@ public partial class HunterView : Node2D
         public readonly Figure Figure = figure;
         public readonly JetPlume Plume = plume;
         public readonly Glitch Group = group;
-        public int Tick = -1, BeforeX, BeforeY, FromX, FromY, ToX, ToY, Damage, Facing = 1, Blinked, Held = -1, Ghost = -1;
+        public int Tick = -1, BeforeX, BeforeY, FromX, FromY, ToX, ToY, Damage, Facing = 1, Blinked;
+        /// <summary>The spots its gun was held on and its ghost stood on last tick (null for none): a tell or gather begun is heard.</summary>
+        public Spot? Held, Ghost;
         /// <summary>Its missile's tell's ticks left last frame; the clock its lock last snapped shut.</summary>
         public int LaunchLeft;
         public double SnapMs = double.MinValue / 2;
@@ -193,8 +195,8 @@ public partial class HunterView : Node2D
         int y = afoot ? one.FromY + (int)Math.Round((one.ToY - one.FromY) * progress) : (int)Math.Round(CatcherMotion.Along(one.BeforeY, one.FromY, one.ToY, progress));
         var target = c.Target is { Kind: RefKind.Hero, Id: var peer } ? heroOf(peer) : null;
         var move = c.Act is { } act ? spec.Moves[act.Move] : null;
-        // Its gun raised on whom it acts on, on its quarry while it aims on the run, held on the cell its shot will strike in the tell (catcher-combat).
-        Vector2? held = fight.Held >= 0 ? Middle(fight.Held, m.Grid.Width) : null;
+        // Its gun raised on whom it acts on, on its quarry while it aims on the run, held on the spot its shot will strike in the tell (catcher-combat).
+        Vector2? held = fight.Held is { } aimed ? Middle(aimed) : null;
         // Along its laser while it burns and rests: played, a gun turned back on its quarry left the laser running off from it.
         Vector2? fired = !one.Loose && _clockMs - one.ShotMs < CatcherFx.BeamMs + CatcherFx.RestMs ? one.ShotTo : null;
         Vector2? quarryAt = fight.Aims && target is { } sighted ? Chest(sighted) : null;
@@ -221,12 +223,12 @@ public partial class HunterView : Node2D
         figure.Wear(quarry is int q ? Suits.Of(m.Players, q) : Unclaimed, one.Gear.Helmet, one.Gear.Body);
         figure.GearLights = (quarry != null ? TrackerBlink.LevelOf(TrackerBlink.Hunted, _clockMs) : 0, quarry != null ? 1 : 0, one.Gear.Eyes);
         // Its tell begun and its gather, heard.
-        if (fight.Held >= 0 && one.Held < 0)
+        if (fight.Held != null && one.Held == null)
         {
             one.TellMs = _clockMs;
             _fight.Play(S.CatcherAim, Chest(one.Drawn));
         }
-        if (fight.Ghost >= 0 && one.Ghost < 0) _fight.Play(S.CatcherGather, Chest(one.Drawn));
+        if (fight.Ghost != null && one.Ghost == null) _fight.Play(S.CatcherGather, Chest(one.Drawn));
         (one.Held, one.Ghost) = (fight.Held, fight.Ghost);
         Lock(one, fight, target, progress);
         figure.Aim = raised && one.AimAngle is double pointing
@@ -249,7 +251,7 @@ public partial class HunterView : Node2D
         Laser(one);
         Blink(m, one, fight, progress, target, elapsedMs);
         foreach (var mark in m.Creatures.MarksOf(c))
-            _fx.Pillar(new Vector2((float)((mark.Cell % m.Grid.Width + 0.5) * Rig.Cell), (float)((mark.Cell / m.Grid.Width + 1) * Rig.Cell)),
+            _fx.Pillar(new Vector2((float)((mark.At.X + 0.5) * Rig.Cell), (float)((mark.At.Y + 1) * Rig.Cell)),
                 Math.Clamp((mark.Flight - mark.Left + progress) / mark.Flight, 0, 1));
     }
 
@@ -340,7 +342,7 @@ public partial class HunterView : Node2D
         int frame = CatcherFx.FrameOf(_clockMs);
         double spentMs = _clockMs - one.BlinkMs;
         double? spent = spentMs < CatcherFx.TwitchMs ? spentMs : null;
-        bool gathers = fight.Ghost >= 0;
+        bool gathers = fight.Ghost != null;
         double gather = gathers && one.Hunt is { } hunt ? Math.Clamp((hunt.Blink.Gather - fight.GatherLeft + progress) / hunt.Blink.Gather, 0, 1) : 0;
         var feet = one.Figure.Position;
         var group = one.Group;
@@ -358,7 +360,7 @@ public partial class HunterView : Node2D
         {
             _fx.Specks(feet, frame, CatcherFx.SpecksGathering(gather), 0.9);
             CatcherFxView.Glow(feet + new Vector2(0, -1), 13, CatcherFx.Red, 0.18 * gather);
-            Ghost(m, one, fight.Ghost, frame, gather, quarry, elapsedMs);
+            Ghost(one, fight.Ghost!.Value, frame, gather, quarry, elapsedMs);
         }
         else if (one.Ghosted is (_, var ghostGroup)) ghostGroup.Visible = false;
         if (spentMs >= (one.Hunt?.Blink.Spent ?? 0) * TickMs) return;
@@ -370,8 +372,8 @@ public partial class HunterView : Node2D
         if (CatcherFx.Hash((int)Math.Floor(_clockMs / 70)) > 0.55) _fx.Specks(feet, frame, 3, 0.6 * (1 - spentMs / spentFor));
     }
 
-    /// <summary>Its ghost standing on <paramref name="cell"/>'s floor facing its quarry, red, in bands, some gone; specks round it.</summary>
-    private void Ghost(Registry m, Shown one, int cell, int frame, double gather, Hero? quarry, double elapsedMs)
+    /// <summary>Its ghost standing on <paramref name="at"/>'s floor facing its quarry, red, in bands, some gone; specks round it.</summary>
+    private void Ghost(Shown one, Spot at, int frame, double gather, Hero? quarry, double elapsedMs)
     {
         if (one.Ghosted is not (var figure, var group))
         {
@@ -382,7 +384,7 @@ public partial class HunterView : Node2D
             AddChild(group);
             one.Ghosted = (figure, group);
         }
-        int width = m.Grid.Width, x = cell % width * Unit + Unit / 2, y = (cell / width + 1) * Unit;
+        int x = at.X * Unit + Unit / 2, y = (at.Y + 1) * Unit;
         int facing = quarry is { } q ? (q.X >= x ? 1 : -1) : one.Facing;
         group.Visible = true;
         figure.Show(new Hero(x, y, 0, 0, false, facing), Pose.Stand, 0, false, elapsedMs);
@@ -503,8 +505,8 @@ public partial class HunterView : Node2D
 
     private static Vector2 Chest(Hero hero) => At(hero.X, hero.Y - Hero.MiddleUp);
 
-    /// <summary>The middle of <paramref name="cell"/> of a grid <paramref name="width"/> wide, in pixels of the world.</summary>
-    private static Vector2 Middle(int cell, int width) => new((float)((cell % width + 0.5) * Rig.Cell), (float)((cell / width + 0.5) * Rig.Cell));
+    /// <summary>The middle of the cell at <paramref name="at"/>, on the grid or past it, in pixels of the world.</summary>
+    private static Vector2 Middle(Spot at) => new((float)((at.X + 0.5) * Rig.Cell), (float)((at.Y + 0.5) * Rig.Cell));
 
     /// <summary>A place in thousandths of a cell, in the world's pixels.</summary>
     private static Vector2 At(int x, int y) => new((float)((double)x / Hero.Unit * Rig.Cell), (float)((double)y / Hero.Unit * Rig.Cell));

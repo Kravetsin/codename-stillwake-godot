@@ -12,7 +12,7 @@ namespace Stillwake.Sim.Creatures;
 /// </summary>
 public sealed partial class CreaturesModule
 {
-    /// <summary>Where each hero on the grid is this tick, by its reported cell, in id order; refilled every tick.</summary>
+    /// <summary>Where each hero is this tick, by its reported spot, on the grid or past it, in id order; refilled every tick.</summary>
     private readonly List<(int X, int Y)> _heroes = [];
 
     /// <summary>Whether each hero of <see cref="_heroes"/> is awake, not passed out.</summary>
@@ -29,10 +29,24 @@ public sealed partial class CreaturesModule
 
     internal int GridWidth => _grid.Width;
 
-    internal int GridHeight => _grid.Height;
+    /// <summary>
+    /// The cells a body may cover (space-layers): within <c>Space.Reach</c> of the grid every way where the plane past it is open, the
+    /// grid's answer for outside (the ship's), else the grid. Paths are searched in it, and what nothing stops is held in it.
+    /// </summary>
+    internal Box Plane => _grid.Solid(new Spot(-1, -1))
+        ? new Box(0, 0, _grid.Width - 1, _grid.Height - 1)
+        : new Box(-Content.Space.Reach, -Content.Space.Reach, _grid.Width - 1 + Content.Space.Reach, _grid.Height - 1 + Content.Space.Reach);
 
-    /// <summary>Whether <paramref name="piece"/>'s middle is on the grid: creatures ride and guard only such wrecks till they go out (space-layers, A-4).</summary>
-    internal bool OnGrid(Piece piece) => _grid.CellOf(Spot.Under(piece.X, piece.Y)) != null;
+    /// <summary>A body of <paramref name="s"/>'s bottom middle at <paramref name="x"/>, <paramref name="y"/> held so the whole of it is in the <see cref="Plane"/>.</summary>
+    internal (int X, int Y) Held(Spec.Shape s, int x, int y)
+    {
+        var plane = Plane;
+        return (Math.Clamp(x, plane.Left * Unit + s.Width * Unit / 2, (plane.Right + 1) * Unit - s.Width * Unit / 2),
+            Math.Clamp(y, plane.Top * Unit + s.Height * Unit, (plane.Bottom + 1) * Unit));
+    }
+
+    /// <summary>Where <paramref name="cell"/>, on the grid, is in the plane: what a release (dev) is placed by.</summary>
+    internal Spot SpotOf(int cell) => _grid.SpotOf(cell);
 
     /// <summary>Ticks this module has run: what a rule stamps what it did with.</summary>
     internal int Clock => State.Clock;
@@ -94,16 +108,62 @@ public sealed partial class CreaturesModule
     /// <summary>Whether a body of <paramref name="s"/> moved straight from (<paramref name="x0"/>, <paramref name="y0"/>) to (<paramref name="x1"/>, <paramref name="y1"/>), in steps of half a cell, meets nothing solid.</summary>
     internal bool Clear(Spec.Shape s, int x0, int y0, int x1, int y1)
     {
-        int steps = Math.Max(1, (Math.Max(Math.Abs(x1 - x0), Math.Abs(y1 - y0)) + Unit / 2 - 1) / (Unit / 2));
-        for (int i = 1; i <= steps; i++)
-            if (Overlaps(s, x0 + (int)((long)(x1 - x0) * i / steps), y0 + (int)((long)(y1 - y0) * i / steps))) return false;
+        long dx = (long)x1 - x0, dy = (long)y1 - y0;
+        int steps = (int)Math.Max(1, (Math.Max(Math.Abs(dx), Math.Abs(dy)) + Unit / 2 - 1) / (Unit / 2));
+        int from = 1, to = steps;
+        // Where the plane past the grid is open (space-layers), only the grid and the reach stop a body: both ends' bodies in the
+        // plane, so is every one between, and only the steps whose body may touch the grid are walked, however far the way.
+        if (Plane.Left < 0 && InPlane(s, x0, y0))
+        {
+            if (!InPlane(s, x1, y1)) return false;
+            long half = s.Width * Unit / 2, height = s.Height * Unit;
+            if (Crossing(x0, y0, dx, dy, -half - Unit, -Unit, (long)_grid.Width * Unit + half + Unit, (long)_grid.Height * Unit + height + Unit)
+                is not var (lo, hi)) return true;
+            (from, to) = ((int)Math.Max(1, lo * steps / Along - 1), (int)Math.Min(steps, hi * steps / Along + 1));
+        }
+        for (int i = from; i <= to; i++)
+            if (Overlaps(s, x0 + (int)(dx * i / steps), y0 + (int)(dy * i / steps))) return false;
         return true;
     }
 
-    /// <summary>Peer <paramref name="peer"/>'s hero's reported spot as a column and row; null for none on the grid.</summary>
+    /// <summary>Whether a body of <paramref name="s"/> with its bottom middle at (<paramref name="x"/>, <paramref name="y"/>) lies wholly in the <see cref="Plane"/>.</summary>
+    private bool InPlane(Spec.Shape s, int x, int y)
+    {
+        int half = s.Width * Unit / 2;
+        var plane = Plane;
+        return plane.Contains(Spot.Down(x - half, Unit), Spot.Down(y - s.Height * Unit, Unit)) && plane.Contains(Spot.Down(x + half - 1, Unit), Spot.Down(y - 1, Unit));
+    }
+
+    /// <summary>The fractions of a way that <see cref="Crossing"/> counts in: a way is <c>Along</c> long.</summary>
+    private const long Along = 1 << 20;
+
+    /// <summary>
+    /// The part of the way from (<paramref name="x"/>, <paramref name="y"/>) by (<paramref name="run"/>, <paramref name="rise"/>) that may
+    /// lie within the box, open at its sides, as fractions of <see cref="Along"/>, widened a little either way; null for none.
+    /// </summary>
+    private static (long Lo, long Hi)? Crossing(long x, long y, long run, long rise, long left, long top, long right, long bottom)
+    {
+        long lo = 0, hi = Along;
+        foreach (var (from, by, min, max) in (ReadOnlySpan<(long, long, long, long)>)[(x, run, left, right), (y, rise, top, bottom)])
+        {
+            if (by == 0)
+            {
+                if (from <= min || from >= max) return null;
+                continue;
+            }
+            long a = Floor((min - from) * Along, by), b = Floor((max - from) * Along, by);
+            lo = Math.Max(lo, Math.Min(a, b) - 1);
+            hi = Math.Min(hi, Math.Max(a, b) + 2);
+        }
+        return lo <= hi ? (Math.Max(0, lo), Math.Min(Along, hi)) : null;
+    }
+
+    /// <summary><paramref name="a"/> over <paramref name="b"/>, rounded down.</summary>
+    private static long Floor(long a, long b) => a / b - (a % b != 0 && (a < 0) != (b < 0) ? 1 : 0);
+
+    /// <summary>Peer <paramref name="peer"/>'s hero's reported spot as a column and row, on the grid or past it; null for none.</summary>
     internal (int X, int Y)? HeroAt(int peer, bool awake = false) =>
-        _crew.HeroOf(peer) is { } hero && (!awake || hero.Out == 0) && _grid.CellOf(hero.At) != null
-            ? (hero.At.X, hero.At.Y) : null;
+        _crew.HeroOf(peer) is { } hero && (!awake || hero.Out == 0) ? (hero.At.X, hero.At.Y) : null;
 
     private void Live()
     {
@@ -162,7 +222,7 @@ public sealed partial class CreaturesModule
         return false;
     }
 
-    /// <summary>Every hero's reported spot, in id order, as a column and row; one off the grid is nowhere yet (space-layers A-4).</summary>
+    /// <summary>Every hero's reported spot, in id order, as a column and row, on the grid or past it (space-layers).</summary>
     private void FindHeroes()
     {
         _heroes.Clear();
@@ -172,7 +232,6 @@ public sealed partial class CreaturesModule
         for (int i = 0; i < heroes.Count; i++)
         {
             var at = heroes[i].At;
-            if (_grid.CellOf(at) == null) continue;
             _heroes.Add((at.X, at.Y));
             _awake.Add(heroes[i].Out == 0);
             _peers.Add(heroes[i].Id);
@@ -180,12 +239,12 @@ public sealed partial class CreaturesModule
     }
 
     /// <summary>
-    /// Peer <paramref name="peer"/>'s hero's reported cell while it is out (companion-fights): awake, in open space. A room with no
-    /// back wall, afloat as it is, is not out.
+    /// Peer <paramref name="peer"/>'s hero's reported spot while it is out (companion-fights): awake, in open space, past the grid
+    /// too. A room with no back wall, afloat as it is, is not out.
     /// </summary>
     internal (int X, int Y)? OutAt(int peer) => HeroAt(peer, awake: true) is { } at && InOpen(at) ? at : null;
 
-    private bool InOpen((int X, int Y) at) => _rooms.RoomAt(at.Y * _grid.Width + at.X) == Stillwake.Sim.Rooms.RoomsModule.Space;
+    private bool InOpen((int X, int Y) at) => _rooms.RoomAt(new Spot(at.X, at.Y)) == Stillwake.Sim.Rooms.RoomsModule.Space;
 
     /// <summary>The hero out (<see cref="OutAt"/>) nearest cell (<paramref name="x"/>, <paramref name="y"/>) by box distance, the first in id order at a tie; null for none.</summary>
     internal (int Peer, (int X, int Y) At, int Distance)? NearestOut(int x, int y)
@@ -355,8 +414,16 @@ public sealed partial class CreaturesModule
     /// </summary>
     internal Spot? FirstSolid(int x0, int y0, int x1, int y1)
     {
+        long run = (long)x1 - x0, rise = (long)y1 - y0;
+        // Where the plane past the grid is open (space-layers), nothing past it stops a line: only its part over the grid is walked.
+        if (Plane.Left < 0)
+        {
+            if (Crossing(x0, y0, run, rise, -2 * Unit, -2 * Unit, (_grid.Width + 2L) * Unit, (_grid.Height + 2L) * Unit) is not var (lo, hi)) return null;
+            long skipX = run * lo / Along, skipY = rise * lo / Along;
+            (x0, y0, run, rise) = (x0 + (int)skipX, y0 + (int)skipY, run * hi / Along - skipX, rise * hi / Along - skipY);
+        }
         Spot? first = null;
-        Rays.Walk(x0, y0, (long)x1 - x0, (long)y1 - y0, at =>
+        Rays.Walk(x0, y0, run, rise, at =>
         {
             if (!Stops(at)) return false;
             first = at;
@@ -381,7 +448,7 @@ public sealed partial class CreaturesModule
         return c.VX >= 0 ? 1 : -1;
     }
 
-    /// <summary>Whether a body of <paramref name="s"/> with its bottom middle at (<paramref name="x"/>, <paramref name="y"/>) is in anything solid or past the grid's edge.</summary>
+    /// <summary>Whether a body of <paramref name="s"/> with its bottom middle at (<paramref name="x"/>, <paramref name="y"/>) is in anything solid (<see cref="Solid(int, int)"/>).</summary>
     internal bool Overlaps(Spec.Shape s, int x, int y)
     {
         int half = s.Width * Unit / 2;
@@ -395,33 +462,36 @@ public sealed partial class CreaturesModule
 
     /// <summary>
     /// Whether a body of <paramref name="s"/> with its bottom middle at (<paramref name="x"/>, <paramref name="y"/>) lies wholly in open
-    /// space, in no room and nothing solid (catchers-space): where a catcher may come, or blink to, where things float.
+    /// space, in no room and nothing solid (catchers-space), and in the <see cref="Plane"/>: where a catcher may come, or blink to, where
+    /// things float. Past the ship's grid, so is all of it (space-layers).
     /// </summary>
     internal bool InSpace(Spec.Shape s, int x, int y)
     {
-        int half = s.Width * Unit / 2, width = _grid.Width;
+        int half = s.Width * Unit / 2;
         int left = Spot.Down(x - half, Unit), right = Spot.Down(x + half - 1, Unit);
         int top = Spot.Down(y - s.Height * Unit, Unit), bottom = Spot.Down(y - 1, Unit);
-        if (left < 0 || top < 0 || right >= width || bottom >= _grid.Height) return false;
+        var plane = Plane;
+        if (!plane.Contains(left, top) || !plane.Contains(right, bottom)) return false;
         for (int row = top; row <= bottom; row++)
             for (int column = left; column <= right; column++)
-                if (_rooms.RoomAt(row * width + column) != Stillwake.Sim.Rooms.RoomsModule.Space) return false;
+                if (_rooms.RoomAt(new Spot(column, row)) != Stillwake.Sim.Rooms.RoomsModule.Space) return false;
         return true;
     }
 
-    /// <summary>Whether <paramref name="cell"/> lies in a room, shut in from open space: a hero aboard, out of a catcher's reach.</summary>
-    internal bool InRoom(int cell) => _rooms.RoomAt(cell) is >= 0;
+    /// <summary>Whether <paramref name="at"/> lies in a room, shut in from open space: a hero aboard, out of a catcher's reach. Never past the grid.</summary>
+    internal bool InRoom((int X, int Y) at) => _rooms.RoomAt(new Spot(at.X, at.Y)) is >= 0;
 
     /// <summary>
-    /// What stops a creature: anything solid (a wall, a floor, a shut doorway), as for a stack, or
-    /// past the grid's edge; on a planet, every column outside the build zone, the fog at its sides
-    /// (fog-edges), so walking, leaping, a knock or a release never carries one in. A machine is not, as for a stack.
+    /// What stops a creature: anything solid (a wall, a floor, a shut doorway), as for a stack; past the grid, the grid's answer
+    /// (open space on the ship, solid past a planet's or a vessel's edge), and past <c>Space.Reach</c> every way; on a planet, every
+    /// column outside the build zone, the fog at its sides (fog-edges), so walking, leaping, a knock or a release never carries one
+    /// in. A machine is not, as for a stack.
     /// </summary>
     internal bool Solid(int cell) => Solid(cell % _grid.Width, cell / _grid.Width);
 
     /// <inheritdoc cref="Solid(int)"/>
     internal bool Solid(int x, int y) =>
-        x < 0 || y < 0 || x >= _grid.Width || y >= _grid.Height
+        x < -Content.Space.Reach || y < -Content.Space.Reach || x >= _grid.Width + Content.Space.Reach || y >= _grid.Height + Content.Space.Reach
         || Rules is PlanetType && (x < _grid.Zone.Left || x > _grid.Zone.Right)
-        || _grid.Solid(y * _grid.Width + x);
+        || _grid.Solid(new Spot(x, y));
 }

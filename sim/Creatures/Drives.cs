@@ -105,7 +105,7 @@ internal sealed class RetaliateDrive : DriveRule
     internal override bool Hurt(CreaturesModule m, Creature c, Spec.Species spec, Spec.Drive d, int at, in Hit hit)
     {
         var r = (Spec.Retaliate)d;
-        if (!m.Near(c, m.HeroCell(hit.Peer), r.Reach) || m.Rand.Below(1000) >= (uint)r.Chance) return false;
+        if (!CreaturesModule.Near(c, m.HeroAt(hit.Peer), r.Reach) || m.Rand.Below(1000) >= (uint)r.Chance) return false;
         m.Claim(c, at, r.FleeLeast + (int)m.Rand.Below((uint)(r.FleeMost - r.FleeLeast + 1)));
         m.Bolt(c, spec, hit.Away);
         return true;

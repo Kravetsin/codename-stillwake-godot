@@ -613,6 +613,25 @@ public static class Migrations
             }
             return root;
         },
+        // 80 → 81 (space-layers A-4): a creature's memories of places are spots in the plane, not grid cells. Its path and every
+        // note that held a cell are dropped, its gather with them: a creature from an older save plans and aims again.
+        root =>
+        {
+            string[] forgotten = ["aim", "blinkAt", "blinkTo", "driftX", "driftY", "held", "sampleX", "sampleY", "sought", "spot"];
+            foreach (var slices in new[] { root["slices"]! }.Concat((root["surfaces"]?.AsArray() ?? []).Select(s => s!["slices"]).OfType<JsonNode>()))
+            {
+                if (slices["creatures"]?["creatures"] is not JsonArray creatures) continue;
+                foreach (var creature in creatures.OfType<JsonObject>())
+                {
+                    creature.Remove("path");
+                    if (creature["mem"] is not JsonArray mem) continue;
+                    for (int i = mem.Count - 1; i >= 0; i--)
+                        if (mem[i]?["key"]?.GetValue<string>() is { } key && forgotten.Contains(key, StringComparer.Ordinal)) mem.RemoveAt(i);
+                    if (mem.Count == 0) creature.Remove("mem");
+                }
+            }
+            return root;
+        },
     ];
 
     /// <summary><paramref name="node"/> with every string value <paramref name="from"/> in it, however deep, made <paramref name="to"/>.</summary>

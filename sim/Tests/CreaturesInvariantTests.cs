@@ -58,7 +58,7 @@ public class CreaturesInvariantTests
             if (c.Damage >= spec.Life.Hp) return $"creature {c.Id} alive at {c.Damage} damage";
             int half = spec.Body.Width * Unit / 2;
             if (c.X - half < 0 || c.X + half > Width * Unit || c.Y - spec.Body.Height * Unit < 0 || c.Y > Height * Unit)
-                return $"creature {c.Id} off the grid at ({c.X}, {c.Y})";
+                return $"creature {c.Id}, a {c.Species} {c.Posture} on {c.Drive}, off the grid at ({c.X}, {c.Y})";
             // A catcher leaving its hunt (tracker-catchers) flies off through anything.
             bool leaving = spec.Lifetime == Tune.Lifetime.Hunter && CreaturesModule.Hunting(c) == null;
             if (!leaving && w.M.Creatures.Overlaps(spec.Body, c.X, c.Y)) return $"creature {c.Id} in a wall at ({c.X}, {c.Y})";
@@ -126,6 +126,82 @@ public class CreaturesInvariantTests
             }
             return (broken == null).Label(broken ?? "");
         });
+
+    /// <summary>Where a hero goes on the ship: on the grid, just past it, far out, or at the plane's edge, as <c>Enter</c> clamps it.</summary>
+    private static (int X, int Y) Anywhere(Rng rng) => rng.Below(4) switch
+    {
+        0 => ((int)rng.Below(Width), (int)rng.Below(Height)),
+        1 => ((int)rng.Below(Width + 400) - 200, (int)rng.Below(Height + 400) - 200),
+        2 => ((int)rng.Below(20_000) - 10_000, (int)rng.Below(20_000) - 10_000),
+        _ => ((rng.Below(2) == 0 ? -1 : 1) * (Content.Space.Reach + 50), (int)rng.Below(400) - 200),
+    };
+
+    /// <summary>
+    /// On the ship (space-layers): heroes hunted, flying anywhere out to the plane's edge, wrecks guarded round them, struck: every
+    /// creature's body within <c>Space.Reach</c> of the grid, out of the hull but for a catcher leaving and a sentry, which rides its
+    /// wreck through it and flies through walls (0006).
+    /// </summary>
+    [Property(MaxTest = 30)]
+    public Property OnTheShipEveryCreatureStaysWithinTheReachOutOfTheHull() =>
+        Prop.ForAll(Gen.Choose(0, int.MaxValue).ToArbitrary(), Gen.Choose(100, 900).ToArbitrary(), (seed, ticks) =>
+        {
+            var w = new Scenario(Ground(seed)).Breathing();
+            var rng = new Rng(new RngState { S = (uint)seed });
+            void Move(int peer)
+            {
+                var (x, y) = Anywhere(rng);
+                w.Do(new Items.SetCreative(true) { From = peer }).Do(new Crew.Enter(x, y) { From = peer });
+                var hero = w.M.Crew.HeroOf(peer);
+                if (hero != null) (hero.Need, hero.Wanted) = (Content.Wanted.NeedLeast, Content.Wanted.NeedLeast);
+            }
+            void Guarded(int peer)
+            {
+                if (w.M.Crew.HeroOf(peer) is not { } hero) return;
+                var debris = (Debris.DebrisState)w.M.Debris.Slice;
+                for (int i = 0; i < 4; i++)
+                    debris.Pieces.Add(new Debris.Piece
+                    {
+                        Id = debris.NextId++,
+                        Zone = Content.Debris.Far.Id,
+                        Item = "engineBlock",
+                        X = (hero.At.X + 20 + 10 * i) * Unit,
+                        Y = hero.At.Y * Unit,
+                        Start = (hero.At.X + 20 + 10 * i) * Unit,
+                        Speed = (int)rng.Below(200),
+                        Vx = -(int)rng.Below(200),
+                        SeenAt = debris.Clock,
+                    });
+            }
+            for (int h = 0; h < 2; h++) Move(h);
+            w.Run();
+            string? broken = null;
+            for (int t = 0; t < ticks && broken == null; t++)
+            {
+                var all = w.M.Creatures.Creatures;
+                if (rng.Below(150) == 0) Move((int)rng.Below(2));
+                if (rng.Below(200) == 0) Guarded((int)rng.Below(2));
+                if (all.Count > 0 && rng.Below(25) == 0)
+                    w.Do(new Strike(all[(int)rng.Below((uint)all.Count)].Id, Content.Weapons.Axe.Item) { From = (int)rng.Below(2) });
+                w.Run();
+                broken = OutOfReach(w);
+            }
+            return (broken == null).Label(broken ?? "");
+        });
+
+    private static string? OutOfReach(Scenario w)
+    {
+        long reach = Content.Space.Reach;
+        foreach (var c in w.M.Creatures.Creatures)
+        {
+            var spec = Tune.Get(c.Species);
+            long half = spec.Body.Width * Unit / 2, left = c.X - half, right = c.X + half, top = c.Y - (long)spec.Body.Height * Unit;
+            if (left < -reach * Unit || right > (Width + reach) * Unit || top < -reach * Unit || c.Y > (Height + reach) * Unit)
+                return $"creature {c.Id}, a {c.Species}, past the reach at ({c.X}, {c.Y})";
+            bool through = spec.Body is Tune.Clinger || spec.Lifetime == Tune.Lifetime.Hunter && CreaturesModule.Hunting(c) == null;
+            if (!through && w.M.Creatures.Overlaps(spec.Body, c.X, c.Y)) return $"creature {c.Id}, a {c.Species}, in the hull at ({c.X}, {c.Y})";
+        }
+        return null;
+    }
 
     private const int HillsWidth = 440, HillsHeight = 48;
 

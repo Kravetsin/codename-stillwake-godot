@@ -50,21 +50,21 @@ pinned (`CreatureContractTests`). The dead go at the blow.
 - **A tick,** in id order: kept or gone; freed; drives' `Reflex`; an act's clock, or a higher drive `Wants` it, or the one in charge `Run`s (false yields), at none left `Next`. Its body moves. On the beat, spawns.
 - **The walker** (0102, 0106): under gravity; solid: walls, floors, shut doors, the edge, fog.
   It steps `StepUp`; at a higher wall or a `Drop` it tries a leap (`Lands`), else its drive may act (`Blocked`), else turns.
-- **The clinger:** clamped to its wreck's top, riding and turning with it; off it, it flies through walls.
+- **The clinger:** clamped to its wreck's top, riding, turning with it, past the grid too; off it, it flies through walls.
 - **Grazers:** `Graze` idles, wanders, toward its kind past `Herd`. `Flee` runs; cornered, may lunge. `Retaliate`, struck in
   `Reach`, draws `Chance`, flees, lunges. `Escape` after.
 - **The lunge** (0103): wind-up, a charge along the ground at the nearest awake hero till past it, a wall, a drop, `Ticks`.
   A `Steady` one no blow cuts.
 - **The sentry:** `Guard`: one within `Notice` alerts it; `AlertTicks` on it pounces within `Strike`, an arc farther; a blow
   it answers so. The pounce crouches `WindUp`, flies `Ticks` at `Speed` at its grudge or the nearest hero's middle; `Return`
-  flies it home. The arc: aimed `Lock` before its wind-up ends, to a wall, `Lingers`. `CutTether` lets a reel go. Its wreck gone or off the grid (A-4), it dies.
+  flies it home. The arc: aimed `Lock` before its wind-up ends, to a wall, `Lingers`. `CutTether` lets a reel go. Its wreck gone, it dies.
 - **Lurkers** (lurker-attacks): walkers on `Guard`, seeing in line. The capback `Vent`s within `Strike` (`Cooldown`); provoked
   (`Provokes`), lobs a harmless puddle `From`..`Reach` (`Leaves`, `Lingers`). The snail's `Shell` opens `Hold` past a hero in
   `Reach`; it bites, a short lunge.
 - **The catcher** (tracker-catchers): a `Hunted` hero gets one `RingFrom..RingTo` columns off, unseen. `Hunt` runs a `Path`,
   beams (`Gunfire`), `Blink`s, a `Salvo`; shut out, a `Lob`. Pounces in `Strike`. Out of `Ticks`, killed or quarryless: `CallOff`.
   Afloat (`Space`): keeps its `Range` at `Accel`, a `Barrage`, a `Missile`; its quarry in a room, thrown `Standoff` off.
-- **Packs** (companion-fights): a far piece may draw a `Nest`, which wakes on the grid struck or neared, all out or waits, gone with it.
+- **Packs** (companion-fights): a far piece may draw a `Nest`, which wakes struck or neared, all out or waits, gone with it.
   `Swarm` rings the nearest hero out, none out roams `Roam` round where it lost them; one `Every` pounces. Afloat, a blow knocks it.
 - **Patches** (`PatchKind`) last `Lasts`; each breath an awake hero in one seen from its middle pays `Damage` (`Shock`, `Stings`).
 - **The warden** (`Posted`, `Ward`): on the beat at a post, its arena's relic standing, a hero in its keep box.
@@ -85,17 +85,17 @@ pinned (`CreatureContractTests`). The dead go at the blow.
   the arc's projectile's, once a hero. **`Release`** (dev): `Place`. **`Threatens(peer)`**: one in `ThreatReach` acts or hunts.
 - **Kept or gone** (0102): out of every keep box, gone `Linger` after; out of a hard box, at once. **Spawning:** on the beat a
   herd of the hero's band's kind, `Spacing` apart, all or none (`PerKeep`, `Max`, `Apart`). **Guards** (`Kind.Guards`): each
-  piece on the grid past `Watermark` with a perch draws once: sentries on half.
+  piece past `Watermark` with a perch draws once: sentries on half.
 
 ## Commands
 
 `Strike`: `creatures.gone`, `items.flat`, `items.notRunning`. `HitBy`: `creatures.gone`, `creatures.notAttacking`. `Release` (a catcher: its sender):
 `creatures.notHere` (posted, aboard; no gravity), `creatures.blocked` (off the grid; in solid), `creatures.full`, `creatures.noPiece`
-(a clinger, no wreck). `Fire`: `creatures.noGun`, `creatures.blocked` (past the reach, a closed edge), `items.notEnough`, `items.flat`. `Bolted`: `creatures.gone`.
+(a clinger). `Fire`: `creatures.noGun`, `creatures.blocked` (past the reach, a closed edge), `items.notEnough`, `items.flat`. `Bolted`: `creatures.gone`.
 
 ## Guarantees
 
-- Every creature on the grid, walker or flyer out of solid, a catcher afloat all in `Space`; damage below hit points; ids only grow; at most `Max`;
+- Every creature within `Space.Reach` on the ship, on the grid elsewhere; walker or flyer out of solid, a catcher afloat all in `Space`; damage below hit points; ids only grow; at most `Max`;
   ticks never past a length; a charge, or an arc a hero, hurts once at most; suits in range; a shut shell never hurt; a patch on the grid within `Lasts` (`CreaturesInvariantTests`). No shot leaves its walls or reach nor passes solid (`ShotsInvariantTests`).
 - Nothing to spawn: nothing drawn; only `Watermark` moves.
 

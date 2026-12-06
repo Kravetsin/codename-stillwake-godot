@@ -70,7 +70,7 @@ public sealed class Note
 
 /// <summary>
 /// One creature (0102): its body <see cref="Content.Creatures.Species"/> cells across and tall, its bottom middle at <see cref="X"/>,
-/// <see cref="Y"/> in thousandths of a cell, always on the grid and out of what is solid. It faces the way it moves, the sign of <see cref="VX"/>;
+/// <see cref="Y"/> in thousandths of a cell, out of what is solid: within <c>Space.Reach</c> of the ship's grid, on the grid elsewhere. It faces the way it moves, the sign of <see cref="VX"/>;
 /// still, the way it last moved, which only the client keeps. Read by others, changed by creatures alone.
 /// </summary>
 public sealed class Creature
@@ -105,10 +105,10 @@ public sealed class Creature
     [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] internal List<Note>? Mem { get; set; }
 
     /// <summary>
-    /// Its way, a hunter's (catcher-paths): the steps left to where it goes, each a cell times four plus its <see cref="StepKind"/>, the cell
-    /// its body's bottom middle stands on. Saved, so a load and a joiner follow the same way; none for every other creature.
+    /// Its way, a hunter's (catcher-paths): the steps left to where it goes, each the spot its body's bottom middle stands on, on the
+    /// grid or past it, and its <see cref="StepKind"/>. Saved, so a load and a joiner follow the same way; none for every other creature.
     /// </summary>
-    [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] internal List<int>? Path { get; set; }
+    [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] internal List<PathStep>? Path { get; set; }
 
     /// <summary>The clock it was last in some hero's keep box: <c>Creatures.Linger</c> past it, out of every one, it is gone.</summary>
     [JsonInclude] public int SeenAt { get; internal set; }
@@ -132,6 +132,22 @@ public sealed class Creature
         Mem ??= [];
         if (at >= 0) Mem[at].Value = value;
         else Mem.Insert(~at, new Note { Key = key, Value = value });
+    }
+
+    /// <summary>
+    /// What a spot's column or row is kept as, plus it: never 0, which keeps nothing, for any spot a body in thousandths of a cell
+    /// can be at (space-layers).
+    /// </summary>
+    internal const int SpotBias = 1 << 24;
+
+    /// <summary>The spot its rules keep under <paramref name="x"/> and <paramref name="y"/> (<see cref="KeepSpot"/>); null for none kept.</summary>
+    internal (int X, int Y)? RecallSpot(string x, string y) => Recall(x) is int kx and not 0 ? (kx - SpotBias, Recall(y) - SpotBias) : null;
+
+    /// <summary>Keeps <paramref name="at"/>, a spot in the plane, its column under <paramref name="x"/> and its row under <paramref name="y"/>; null keeps nothing.</summary>
+    internal void KeepSpot(string x, string y, (int X, int Y)? at)
+    {
+        Keep(x, at is { } s ? s.X + SpotBias : 0);
+        Keep(y, at is { } t ? t.Y + SpotBias : 0);
     }
 
     /// <summary>The binary search of <paramref name="key"/> in <see cref="Mem"/>: its place, or the complement of where it would go.</summary>
@@ -213,7 +229,7 @@ public sealed class CreaturesState
 
 /// <summary>
 /// A shot in flight (shots-are-the-sims): what flies (<see cref="Content.Shots.Projectile"/>), who fired it, its point and speed in
-/// thousandths of a cell, always on the grid, and the ticks of flight it has left.
+/// thousandths of a cell, on the grid or past it, and the ticks of flight it has left.
 /// </summary>
 public sealed class Shot
 {

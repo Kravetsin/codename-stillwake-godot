@@ -106,12 +106,13 @@ public sealed partial class CreaturesModule
     {
         _herd.Clear();
         int width = spec.Body.Width, step = right ? Spec.Spacing : -Spec.Spacing;
+        var plane = Plane;
         // The first body's left column: on the right its left edge is the ring's, on the left its right edge.
         int first = right ? at.X + out_ : at.X - out_ - width + 1;
         for (int i = 0; i < size; i++)
         {
             int left = first + i * step;
-            if (left < 0 || left + width > _grid.Width) return false;
+            if (left < plane.Left || left + width - 1 > plane.Right) return false;
             if (PlaceIn(habitat, spec, left, at.Y) is not int row || Seen(left, row - spec.Body.Height + 1, spec)) return false;
             _herd.Add((left, row));
         }
@@ -162,14 +163,13 @@ public sealed partial class CreaturesModule
 
     private bool Stands(Spec.Habitat habitat, Spec.Species spec, int left, int row)
     {
-        int width = _grid.Width;
         for (int x = left; x < left + spec.Body.Width; x++)
         {
             if (!Solid(x, row + 1)) return false;
             for (int y = row - spec.Body.Height + 1; y <= row; y++)
             {
                 if (Solid(x, y)) return false;
-                bool backed = _grid.BackAt(y * width + x) != null;
+                bool backed = _grid.BackAt(new Spot(x, y)) != null;
                 if (habitat.Place == Spec.Place.Surface ? backed : !backed || Terrain.BandOf((PlanetType)Rules, y) != habitat.Band) return false;
             }
         }
@@ -187,7 +187,7 @@ public sealed partial class CreaturesModule
     }
 
     /// <summary>
-    /// Each debris piece past the watermark on the grid, in id order, of a kind a guard of this surface's comes with (<c>Surfaces.Kind.Guards</c>):
+    /// Each debris piece past the watermark, on the grid or past it, in id order, of a kind a guard of this surface's comes with (<c>Surfaces.Kind.Guards</c>):
     /// one draw, always taken, and the guard clamped to the middle of its top when it comes and the surface is under its cap; then
     /// whether a pack sleeps on it (<see cref="NestOn"/>). The pieces out when a world first runs this all draw on that tick. The
     /// watermark moves past them all.
@@ -199,8 +199,6 @@ public sealed partial class CreaturesModule
         while (from > 0 && pieces[from - 1].Id > State.Watermark) from--;
         for (int i = from; i < pieces.Count; i++)
         {
-            // Creatures stay on the grid till A-4 (space-layers): a piece spawned off it takes no guard or pack, nor their draws.
-            if (!OnGrid(pieces[i])) continue;
             foreach (var guard in Rules.Guards)
                 foreach (var (item, perMille) in guard.Kinds)
                     if (item == pieces[i].Item) Guard(pieces[i], Spec.Get(guard.Species), perMille);
