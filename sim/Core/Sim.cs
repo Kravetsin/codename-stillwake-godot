@@ -15,7 +15,7 @@ public sealed class World
     /// added; a save of another format is refused. A field added with its default needs no bump: an older build refuses
     /// it as unknown (<see cref="Load"/>), this one reads an older save's lack of it as the default.
     /// </summary>
-    public const int SaveFormat = 77;
+    public const int SaveFormat = 78;
 
     /// <summary>How many ticks a second of game time holds: the host releases them at this pace.</summary>
     public const int TicksPerSecond = 20;
@@ -50,6 +50,8 @@ public sealed class World
     private readonly Rng _rngOver;
     // The world's own commands, which no surface's modules handle.
     private readonly Dictionary<Type, (Func<Command, string?> Validate, Action<Command> Apply)> _own = new();
+    // The ship's world-wide modules' commands (IWorldWide), handled there from any surface.
+    private readonly Dictionary<Type, (Func<Command, string?> Validate, Action<Command> Apply)> _worldWide = new();
 
     /// <summary>The next tick to run.</summary>
     public int Tick { get; private set; }
@@ -72,6 +74,9 @@ public sealed class World
         _surfaces.Add(Attach(new Surface(0, kind, 0), modules));
         _own.Add(typeof(OpenSurface), (_ => null, c => Open((OpenSurface)c)));
         _own.Add(typeof(Transfer), (c => TransferProblem((Transfer)c), c => Move(c.From, ((Transfer)c).To, ((Transfer)c).Cell)));
+        foreach (var m in modules)
+            if (m is IWorldWide)
+                foreach (var c in m.Commands) _worldWide.Add(c.Type, (c.Validate, c.Apply));
         // Every surface runs the ship's modules, so the ship's commands are every module command there is.
         CommandTypes = CommandTypesOf(modules);
         Json = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, IncludeFields = false };
@@ -181,6 +186,14 @@ public sealed class World
             // Its senders address only surfaces that stay open: one gone is our bug.
             if (addressed && (at < 0 || at >= _surfaces.Count || _surfaces[at].Surface.Closed))
                 throw new InvalidOperationException($"{c.GetType().Name} is addressed to surface {at}, which is not open.");
+            // A world-wide module's (chip-board): its handler is the ship's, wherever its sender stands, and it reads no cells.
+            if (_worldWide.TryGetValue(c.GetType(), out var wide))
+            {
+                var problem = wide.Validate(c);
+                if (problem != null) refused.Add(new Refused(c, problem));
+                else wide.Apply(c);
+                continue;
+            }
             // Aimed at the cells of a surface its sender has left since: no module here may read them.
             if (!addressed && c.Surface is int sent && sent != at)
             {

@@ -200,8 +200,7 @@ public class SatietyTests
     {
         var w = Eat(In((Foods.CannedMeat, 1), (Foods.Roast, 1), (CrewSpec.Canister, 1)), Foods.CannedMeat);
         Eat(w, Foods.Roast);
-        int tank = Content.Items.Get(Content.Helmet.Basic).Tank;
-        Assert.Equal([(AirPart.Lungs, CrewSpec.Lungs), (Content.Helmet.Basic, tank)], w.M.Crew.PartsOf(0).Select(p => (p.Key, p.Size)));
+        Assert.Equal([(AirPart.Lungs, Scenario.Full)], w.M.Crew.PartsOf(0).Select(p => (p.Key, p.Size)));
         Assert.Equal(Scenario.Full, w.M.Crew.CapacityOf(0));
         HeroOf(w).Air = 1;
         w.Do(new Refill()).Run();

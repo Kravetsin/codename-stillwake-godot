@@ -34,7 +34,6 @@ public class BodyFitTests
     public void TheModesAreThePickedOnes()
     {
         Assert.Equal(HelmetTurn.Bolted, BodyFit.Of(Stillwake.Content.Helmet.Basic).Turn);
-        Assert.Equal(HelmetTurn.Bolted, BodyFit.Of(Stillwake.Content.Helmet.Heavy).Turn);
     }
 
     [Fact]
@@ -47,14 +46,6 @@ public class BodyFitTests
                 Assert.Equal((look, 0d, 0d, 0d), BodyFit.Of(helmet).TurnsBy(look));
                 Assert.Equal(0, BodyFit.Of(helmet).SealBy(look));
             }
-    }
-
-    [Fact]
-    public void TheBellTurnsWholeOnItsGasketAsTheSkinsDoWithNoShoulderPiece()
-    {
-        // Its shoulder piece met no suit well: the bell sits as the helmet skins do, its dome on its own rubber seal.
-        Assert.Same(BodyFit.Of("brassHelmet"), BodyFit.Of(Stillwake.Content.Helmet.Heavy));
-        Assert.Null(BodyFit.FadeOf("heavyHelmet_collar"));
     }
 
     [Theory]
@@ -126,13 +117,13 @@ public class BodyFitTests
         {
             BodyFit.Trial = null;
         }
-        Assert.Equal(HelmetTurn.Bolted, BodyFit.Of(Stillwake.Content.Helmet.Heavy).Turn);
+        Assert.Equal(HelmetTurn.Bolted, BodyFit.Of(Stillwake.Content.Helmet.Heated).Turn);
     }
 
     [Fact]
     public void AnArmsTopFadesInSoNoRoundEndShowsAtTheShoulder()
     {
-        foreach (string picture in (string[])["arm", "arm_lit", "regenSuit_arm", "heatSuit_arm_lit", "outfit_1_arm"])
+        foreach (string picture in (string[])["arm", "arm_lit", "heatSuit_arm", "heatSuit_arm_lit", "outfit_1_arm"])
             Assert.Equal(BodyFit.Shoulder, BodyFit.FadeOf(picture));
         var (whole, none) = BodyFit.Shoulder;
         Assert.Equal(0, BodyFit.Alpha(none, whole, none));

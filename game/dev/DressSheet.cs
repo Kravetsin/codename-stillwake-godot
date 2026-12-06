@@ -49,8 +49,8 @@ public partial class DressSheet(string path) : Node
             new(Suits.All[1], null, null, Lamp: true, InDark: true), new(Suits.All[2], null, null, Lying: true), new(Suits.All[2], helmet, suit, Lying: true),
             new(Suits.All[3], null, null, Jetpack: true), new(Suits.All[3], helmet, suit, Jetpack: true),
         ]);
-        string[] helmets = [helmet, Stillwake.Content.Helmet.Heated, Stillwake.Content.Helmet.HeatProof, Stillwake.Content.Helmet.Heavy];
-        foreach (string body in new[] { suit, "regenSuit", "heatSuit" })
+        string[] helmets = [helmet, Stillwake.Content.Helmet.Heated, Stillwake.Content.Helmet.HeatProof];
+        foreach (string body in new[] { suit, "heatSuit" })
             foreach (string h in helmets)
                 rows.Add(Turns(Suits.All[0], h, body, aimed: true, tracked: true));
         // Every suit skin over the basic helmet, as a body of its own is drawn (hero-skins).
@@ -68,7 +68,7 @@ public partial class DressSheet(string path) : Node
         foreach (var cape in Skins.All.Where(s => s.Kind == Skins.Cape).Select(s => s.Id).Prepend(Stillwake.Content.Cape.Item))
             rows.Add(Turns(Suits.All[0], helmet, suit, aimed: true, tracked: true, cape: cape));
         // Every body standing bare-headed on nothing, one after another: what a suit's card is cut from.
-        rows.Add([.. new[] { suit, "regenSuit", "heatSuit" }.Concat(skins).Select(body => new Case(Suits.All[0], null, body, Look: 0, Tracked: false, Clear: true))]);
+        rows.Add([.. new[] { suit, "heatSuit" }.Concat(skins).Select(body => new Case(Suits.All[0], null, body, Look: 0, Tracked: false, Clear: true))]);
         // Gestures (gestures-for-words): pointing up and down, waving through its sway, suited and bare; then walking, running, afloat, with an axe.
         (Gesture, double, Vector2) Up = (Gesture.Point, 600, new Vector2(40, -60)), Down = (Gesture.Point, 600, new Vector2(40, 0));
         (Gesture, double, Vector2) Wave(double ms) => (Gesture.Wave, ms, Vector2.Zero);

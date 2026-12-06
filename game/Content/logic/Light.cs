@@ -229,13 +229,11 @@ public static class Light
 
     /// <summary>
     /// The hero's own lights (2026-11-03-hero-lights), each lighting only what is right round it: the tracker in the player's colour,
-    /// <see cref="Tracker"/> of it; the regen suit's bands, <see cref="SuitBand"/> times their wave's strength, its arcs and its empty
-    /// belt's pip.
+    /// <see cref="Tracker"/> of it; a body's bands lit by a catcher's gear.
     /// </summary>
     public const float Tracker = 0.9f, TrackerKeep = 0.38f;
     public const int TrackerReach = 3;
-    public static readonly (float R, float G, float B) SuitLight = (0.68f, 0.58f, 0.95f), SuitPip = (0.78f, 0.25f, 0.17f);
-    public const float SuitBand = 0.22f, SuitArcs = 0.3f, SuitPipLight = 0.6f, SuitKeep = 0.4f;
+    public const float SuitKeep = 0.4f;
     public const int SuitReach = 3;
 
     /// <summary>

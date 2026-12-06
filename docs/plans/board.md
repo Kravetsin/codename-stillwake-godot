@@ -203,47 +203,9 @@ the last breath too. Text in `logic/Chips.En.cs` and `.Ru.cs`.
 Three stages, each its own branch and PR, each tried by the user in the plain game before it ships (CLAUDE.md, Workflow).
 Stage 1 needs [`chips.md`](chips.md) on `main` first (branch `docs/chips-list`): it is the content's source.
 
-### Stage 1: the board in the game (`feat/chips`)
+### Stage 1: the board in the game (shipped)
 
-The toy as played, in the sim, for every hero, saved. Seals fixed, no merge, no socket.
-
-1. **Content** `sim/Content/Chips.cs`: the branches; stats `Air`, `Run`, `Hunger` with their minus sign; the toy's five
-   conditions; tiers and the tier roll; the slot families whose stats stage 1 wires (Tank, Alveoli, Nerve node,
-   Adrenaline, Metabolism, from chips.md) and the two living families (Amplifier, Muffler); the organs; the 3 keepers and
-   9 seals with the toy's debuffs that `Air`, `Run` and `Hunger` can carry [mine: the toy's words-only seals, "gadgets
-   weaker" and "charge leaks", wait for their stats]; 16 cores, 7 pins a side, reach 150, low air, the air and run floors,
-   the drop numbers, and `PoolOf(item, place)`, one pool today, none for rock, soil, ice and contraband crates.
-2. **Module** `sim/Chips` (`new-module` skill): state, the five commands and their refusals, `Rebuild` (fed set, grips,
-   base sums), `Totals(peer, situation)`, the starting board for a peer without one, op `Drop`; its `Fuzz` override; its
-   README.
-3. **Wiring:** `Sim.Step` falls back to the ship's handlers for a world-wide module's command; `Registry` makes Chips with
-   `ship?.Chips ?? new` before Items and lists it last on the ship; `SaveFormat` 78 with a `Migrations` step that adds the
-   empty slice.
-4. **Effects:** Crew passes the situation and reads `Totals`: `CapacityOf` (air, floor, dark lungs at 0), the last breath
-   with dark lungs, `EatProblem` `crew.noStomach`, `IntervalOf` by the hunger share, a run query; creative keeps air and
-   satiety full. Items: `Drain`, `CanDrain` pay nothing with a dark battery. Debris `Hit` calls `Drop` for the breaker.
-4a. **Suits keep only temperature** (user, 2026-12-06: "suits give only resistance to temperature; air volume and the
-   like move to chips"). Helmets and bodies keep `Low`, `High` and the bare body's cold; everything else leaves them:
-   - Helmets lose `Tank`: the helmet's air part goes, air is the lungs plus chips. `Crew.Lungs` 20 → 45, the basic
-     helmet's 25 folded in, so a new hero breathes as long as today [mine].
-   - The heavy helmet goes: it differed from the basic only in air [mine]. The regen suit goes; its breath for charge
-     becomes a chip with a fourth stat `Regen` (a breath back up to `Suit.RegenMost`, `Suit.RegenCost` power-ticks a
-     unit, as the suit today), acting while fed [mine: the charge branch; its minus open, chips.md principle 2; its row
-     goes to chips.md]. Their rows leave Items, Debris loot, Market, Research and the client's cards, looks and strings.
-   - `SuitMode`, `Hero.SuitOn`, `SuitModeProblem`, `Bind.Suit` and the mode's HUD go; V goes to the board.
-   - The bump to 78 also: drops `SuitOn` and the saved `Shape`'s helmet part, turns a held heavy helmet into a basic one
-     and a regen suit into a basic body [mine; saves break at release anyway]. `RegenSuitTests` move to Chips.
-5. **Tests** (`tools/test.ps1 Chips`, then `Crew`, `Debris`): every scenario and invariant in Tests above, the invariant
-   proven to bite once; a command from a planet; a save of format 77 loaded.
-6. **Client** `game/features/chips/`: the toy's window ported, reading the board on a timer and its version, every edit a
-   command; `Bind.Chips` on V, which `Bind.Suit` frees (step 4a); `HeroView` multiplies the body's speed by the run query; `Main` opens and
-   closes it with the other windows; strings in `logic/Chips.En.cs`, `.Ru.cs`; the toy's look picks kept whole; frame
-   cost measured with the board open (the toy's 240 fps the bar).
-7. **Try:** build, the touched tests green, commits on the branch; the room launched for the user, plain game, one Godot.
-8. **Ship, after the user's yes:** `dotnet test Stillwake.sln`; format; docs once: Chips README, Crew, Items and Debris
-   README lines, map, glossary, `docs/concept.md`, an ADR `YYYY-MM-DD-chip-board.md` (the board's rules, the feed order,
-   the grip, the dark organs, world-wide placement); PR, merge on green; delete `toy/triangle` and its worktree once no
-   game runs from it.
+Shipped 2026-12-06: what holds is in [chip-board](../decisions/2026-12-06-chip-board.md) and `sim/Chips/README.md`.
 
 ### Stage 2: merge four into one (`feat/chips-merge`)
 

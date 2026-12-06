@@ -17,7 +17,8 @@ public enum Bind
     Sprint,
     Use,
     Breathe,
-    Suit,
+    /// <summary>The chip board, the hero's processor (chip-board).</summary>
+    Chips,
     Inventory,
     /// <summary>Drops the chosen slot's stack with a hand free; picks what is pointed at while building.</summary>
     Drop,
@@ -55,7 +56,7 @@ public sealed partial class Binds
         [Bind.Sprint] = "Shift",
         [Bind.Use] = "E",
         [Bind.Breathe] = "R",
-        [Bind.Suit] = "V",
+        [Bind.Chips] = "V",
         [Bind.Inventory] = "Tab",
         [Bind.Drop] = "G",
         [Bind.Stash] = "Bracketright",

@@ -43,7 +43,6 @@ public static class CardSigns
         CardSign.Heat => new("M12.4 2.2L15.6 6.8L18.4 10.2L19.4 14.4L18.4 18.4L15.4 21.2L12 22L8.6 21.2L5.6 18.4L4.6 14.4L5.8 10.6L8.2 8.2L9 11.6L10.8 7.6Z", "M12 19.4C10.3 19.4 9.3 18.3 9.3 16.8C9.3 15.2 10.6 14 12 12.2C13.4 14 14.7 15.2 14.7 16.8C14.7 18.3 13.7 19.4 12 19.4Z"),
         CardSign.Guard => new("M12 3L19.5 5.8V11.5C19.5 16 16.4 19.4 12 21C7.6 19.4 4.5 16 4.5 11.5V5.8Z", "M8.5 10l3.5 2.8 3.5-2.8"),
         // Arrows round a bolt: air made of charge.
-        CardSign.Regen => new("M19 12a7 7 0 0 1-12.4 4.45M5 12a7 7 0 0 1 12.4-4.45", "M12.9 8.6L10.4 12.3h3.2L11.1 15.9", "M6.57 19.25L6.6 16.45L9.35 16.96M17.43 4.75L17.4 7.55L14.65 7.04"),
         // A nozzle and its flame.
         CardSign.Speed => new("M8.5 3.5h7L14 9.5h-4ZM12 11.5c2.6 2.6 3.2 5.4 0 9.3-3.2-3.9-2.6-6.7 0-9.3Z", "M12 15.5v2.5", "M4.5 12.5v6M19.5 12.5v6"),
         CardSign.Light => new("M12 4a5.5 5.5 0 0 0-3.3 9.9V16.5h6.6v-2.6A5.5 5.5 0 0 0 12 4Z", "M9.8 19h4.4M10.8 21.2h2.4", "M2.8 9.5h2M19.2 9.5h2M5.2 3.6l1.4 1.4M18.8 3.6l-1.4 1.4"),
@@ -70,7 +69,6 @@ public static class CardSigns
         CardSign.Cold => "d2e8ff",
         CardSign.Heat => "ffa860",
         CardSign.Guard => "b9c3d4",
-        CardSign.Regen => "7fe0ae",
         CardSign.Speed => "ff9a5c",
         CardSign.Light => "ffd88a",
         _ => "c3cbd8",

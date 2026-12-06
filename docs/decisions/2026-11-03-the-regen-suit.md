@@ -1,6 +1,6 @@
 # The regen suit and the suit's mode
 
-- Status: accepted
+- Status: superseded by [chip-board](2026-12-06-chip-board.md)
 - Date: 2026-11-03
 
 ## Context

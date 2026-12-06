@@ -32,7 +32,6 @@ public static partial class Ru
         ["crew.withstands"] = "Выдерживает до {n}°",
         ["crew.withstandsHeat"] = "Выдерживает жар до {n}°",
         ["crew.here"] = "Здесь {n}",
-        ["crew.noSuitMode"] = "У твоего костюма нет режима",
         ["markers.home"] = "Спасательная капсула",
         ["markers.friend"] = "Напарник",
         ["markers.ping"] = "Метка",

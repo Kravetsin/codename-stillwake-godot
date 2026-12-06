@@ -113,6 +113,7 @@ public partial class Main : Node2D, ITogether
     private Features.Crew.LookEditor? _lookEditor;
     private ItemsView? _items;
     private FabricatorPanel? _fabricator;
+    private Features.Chips.ChipsWindow? _chips;
     private DebrisView _debris = null!;
     /// <summary>The pieces as rigid bodies on the host player's client, fed to the sim (debris-physics).</summary>
     private DebrisBodies _pieceBodies = null!;
@@ -357,6 +358,9 @@ public partial class Main : Node2D, ITogether
                 ? Report.Cold(_m.Crew.Felt(s.Client.Id, h.Current.BodyCell(_m.Grid.Width))) : 0));
             AddChild(new Haze(() => _session is Session s && _hero is { Placed: true } h && !_m.Items.Creative(s.Client.Id)
                 ? Report.Heat(_m.Crew.Heat(s.Client.Id, h.Current.BodyCell(_m.Grid.Width))) : 0));
+            // The chip board on its key (chip-board): this player's processor, each edit a command; a drop shown by a toast.
+            AddChild(_chips = new Features.Chips.ChipsWindow(() => _session is Session s ? new Features.Chips.ChipsWorld(_m.Chips, _m.Crew, s.Client.Id) : null,
+                command => _session?.Client.Send(command), () => !_hands.Ui.MenuOpen.Get()));
             AddChild(new HurtView(() => _session is Session s && _m.Crew.HeroOf(s.Client.Id) is { } hurt ? (hurt.Hurts, hurt.Hurt) : null, gauge));
             // The last breath out of air or past a death of the body (body-temperature), whichever ends first.
             AddChild(new TunnelView(() => _session is Session s && _m.Crew.HeroOf(s.Client.Id) is { } me
@@ -463,13 +467,14 @@ public partial class Main : Node2D, ITogether
         var keyCard = _keyCard = new KeyCard(_hands.Ui, () => Together);
         AddChild(keyCard);
         var menu = new GameMenu(_hands.Ui,
-            busy: () => (_items?.Panel.Shown ?? false) || handbook.Shown || computer.Shown || tech.Shown || lookEditor.Shown || keyCard.Shown || _hands.Plan.PlanOut.Get() || dev.Searching,
+            busy: () => (_items?.Panel.Shown ?? false) || (_chips?.Shown ?? false) || handbook.Shown || computer.Shown || tech.Shown || lookEditor.Shown || keyCard.Shown || _hands.Plan.PlanOut.Get() || dev.Searching,
             putAway: () =>
             {
                 // A search in the build menu, on the research board or the dev panel goes first, then a card in hand (right-lets-go),
                 // what else is open staying so.
                 if (dev.DropSearch() || _hands.Menu.DropSearch() || tech.DropSearch() || computer.LetGo() || _hands.Plan.LetGo()) return;
                 _items?.Panel.Close();
+                _chips?.Close();
                 handbook.Close();
                 computer.Close();
                 tech.Close();
@@ -686,6 +691,8 @@ public partial class Main : Node2D, ITogether
             {
                 // A course set with the crew away is the call to everyone (solar-system): every peer runs every command.
                 if (refused.Reason == "landing.crewAway") _jumpCall?.Call();
+                // The chip board says why its own edit did not go (chip-board).
+                if (refused.Command.From == client.Id && refused.Reason.StartsWith("chips.", StringComparison.Ordinal)) _chips?.Refuse(refused.Reason);
                 Log($"tick {report.Tick}: {refused.Command.GetType().Name} from {refused.Command.From} refused, {refused.Reason}");
             }
         if (client.World.Tick != before) HearJump(client.World);

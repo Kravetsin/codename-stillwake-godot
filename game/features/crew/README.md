@@ -138,7 +138,7 @@ Client-authoritative (0002).
 - **Water** (liquids): swum `SwimDepth` deep, left by Space, shore; wades
 - **Swim, haul, jetpack** (0047, tether-haul, jet-cruise): afloat through floors, tied; Shift hauls along bends
   (`Wraps`); jetpack unties; Shift vents unless `Hero.Cruising`.
-- **Canister** (0047, 0081): RMB, R `Refill`; V `SuitMode` (regen-suit); O₂ sign grey cooling (canister-mark).
+- **Canister** (0047, 0081): RMB, R `Refill`; O₂ sign grey cooling (canister-mark). Run speed × `RunOf` (chip-board).
 - **Dials** (hud-dials): satiety, the «Кольцо», its surplus outside (RMB `Eat`, satiety-bar); the body.
 - **Body** (body-temperature): `BodyHeat` from `Felt`, `Heat`; dying a last breath, `Succumb`; `SpeedOf`.
 - **Crew** made at `Spawn`; out, lies, no orders (0061). `Enter` on a new room, side, each `Crew.ReportEvery` ticks

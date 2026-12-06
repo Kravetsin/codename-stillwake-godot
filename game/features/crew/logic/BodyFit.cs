@@ -102,8 +102,6 @@ public static class BodyFit
         ["ramHelmet"] = Shell,
         ["bathysphereHelmet"] = Shell,
         ["paradeHelmet"] = Shell,
-        // The bell turns whole on its rubber gasket as the skins do on theirs, with no shoulder piece: it met no suit well.
-        [Stillwake.Content.Helmet.Heavy] = Shell,
         // The raw painted helmets (gear-roles), each on its own collar; the dust wrap on its own seal too.
         ["dustHelmet"] = Shell,
         ["hideHelmet"] = Ball,
