@@ -9,19 +9,19 @@ namespace Stillwake.Game.Dev;
 /// <summary>
 /// The vitals to try by hand (hud-vitals): the hero out in the band by two asteroids as <c>--asteroid --belt</c> seeds it, three
 /// stores on the belt and the grinder to drain them, canisters, and on the hotbar the ration, canned meat and a seed to eat (a
-/// fourth meal or one too soon is refused), the heavy helmet to swap for the basic one, and a spare accumulator. Not creative:
+/// fourth meal or one too soon is refused), the heated helmet to swap for the basic one, and a spare accumulator. Not creative:
 /// air runs down in the vacuum and meals run out.
 /// </summary>
-[Dev("--vitals", "the hero in space with three stores on the belt, the grinder, canisters, foods, the heavy helmet and an accumulator to try the vitals (hud-vitals)")]
+[Dev("--vitals", "the hero in space with three stores on the belt, the grinder, canisters, foods, the heated helmet and an accumulator to try the vitals (hud-vitals)")]
 public sealed class VitalsScenario : DevScenario
 {
-    /// <summary>What the hotbar's free slots hold: the foods, the heavy helmet, a spare accumulator.</summary>
+    /// <summary>What the hotbar's free slots hold: the foods, the heated helmet, a spare accumulator.</summary>
     private static readonly (int Slot, string Item, int Count)[] Hotbar =
     [
         (4, Spec.Foods.Ration, 5),
         (5, Spec.Foods.CannedMeat, 5),
         (6, Spec.Foods.Seed, 5),
-        (7, Spec.Helmet.Heavy, 1),
+        (7, Spec.Helmet.Heated, 1),
         (8, "accumulator", 1),
     ];
 

@@ -69,8 +69,8 @@ public partial class AsteroidDemo : CanvasLayer
         {
             ["id"] = 0,
             ["at"] = new JsonObject { ["x"] = sx, ["y"] = sy },
-            // The helmet holds the air (2026-10-27-suits-are-worn); the suit has no tank.
-            ["air"] = Spec.Crew.Lungs + Spec.Items.Get(Spec.Helmet.Basic).Tank,
+            // A new hero's air: the lungs less the seals' (chip-board).
+            ["air"] = Chips.ChipBoard.NewHeroAir,
             ["out"] = 0,
             ["exerting"] = false,
             ["thrusting"] = false,

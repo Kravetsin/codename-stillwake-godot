@@ -33,6 +33,7 @@ argue. T is a chip's tier.
 | Family | Plus | Minus | Moment |
 |---|---|---|---|
 | Nerve node (t) | +3×T% run, 0–1 place | −5×T air | fast but short trips |
+| Regen (t) | breath back for charge: up to T units a breath, 15 power-ticks a unit | −4×T air [mine, provisional] | the regen suit as a chip (chip-board): holds the air at rest while the belt lasts |
 | Kinetics (t, words only today) | running charges the batteries | −5% run | a jog instead of a trip to the ship |
 | Capacitor (c) | +N charge capacity | −2×T° to cold | the engineer freezes first |
 | Charged blade (c) | +N melee damage to creatures | each hit costs 1 charge | mowing breakers while batteries last |

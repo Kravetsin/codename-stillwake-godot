@@ -108,7 +108,7 @@ Game words → code. One line a term: Russian / English → identifiers → modu
 ## Crew and tools
 
 - герой / hero → `Hero` (sim/Crew `State.cs`; client f/crew `Hero.cs`) → Crew
-- шлем / helmet → `Content.Helmet`, slot `head`: `helmet`, `heavyHelmet`, `heatedHelmet` (утеплённый, the ice belt), `heatHelmet` (жаростойкий); each adds degrees to `LowOf`, `HighOf` (gear-roles); drawn bolted still in f/crew `Figure`, `BodyFit` → Crew, Items
+- шлем / helmet → `Content.Helmet`, slot `head`: `helmet`, `heatedHelmet` (утеплённый, the ice belt), `heatHelmet` (жаростойкий); each adds degrees to `LowOf`, `HighOf` (gear-roles); drawn bolted still in f/crew `Figure`, `BodyFit` → Crew, Items
 - джетпак / jetpack → item `jetpack`, `Thrust`, `c/Jetpack.cs` → Crew
 - гарпун / harpoon → item `harpoon`, `c/Harpoon.cs`, f/crew `HarpoonShot`, `HarpoonLine`; `Hook`, `Wind` → Debris
 - топор / fire axe → item `fireAxe`, f/crew `AxeSwing`, `HeldLook.FireAxe` → Crew
@@ -120,8 +120,9 @@ Game words → code. One line a term: Russian / English → identifiers → modu
 - кисть руки, перчатка / hand, glove → `Rig.Wrist`, `hero_hand_glove`, `hero_hand_skin`, `HeroLooks.OutfitGloved`, frames in `GestureMotions` (hand-at-wrist) → Crew
 - бур / drill → item `drill`, `c/Weapons.cs`, f/crew `DrillPace`, `Motor` → Crew
 - трос / tether → f/crew `Tether` → Crew; подтягивание по тросу / haul → `Hero.Haul`, `Hero.Wraps` (tether-haul)
-- скафандр / suit → a helmet (`Content.Helmet`, slot `head`, `Tank`) + body `suit`, `regenSuit` or `heatSuit` (`Content.Suit`, slot `suit`; its mode `SuitMode`, `Hero.SuitOn`), `Hero.Air`, `CapacityOf`; `SuitGauge`, `Suits` (colours), `Danger` (f/crew) → Crew, Items
-- голый, без скафандра / bare → no helmet: `Crew.Lungs`; no body: `Temperature.BareLow` → Crew
+- скафандр / suit → a helmet (`Content.Helmet`, slot `head`) + body `suit` or `heatSuit` (`Content.Suit`, slot `suit`), degrees only (chip-board); the air «in the suit» is `Hero.Air`, `CapacityOf`; `SuitGauge`, `Suits` (colours), `Danger` (f/crew) → Crew, Items
+- голый, без скафандра / bare → no helmet or body: `Temperature.BareLow`; air as suited → Crew
+- плата, процессор, чипы, ядра, ветки / chip board, processor, chips, cores, branches → sim/Chips `ChipsModule`, `Board`, `Chip`, `Branch`, commands `SetCores`, `Install`, `Remove`; `Content.Chips`; f/chips `ChipsWindow`, bind `Chips` (V) → Chips; органы (лёгкие, батарея, желудок) / organs → `Organ`, `IChipsQueries.On`, `crew.noLungs`, `crew.noStomach`; надзиратели, хранители, пломбы / overseers, keepers, seals → `Content.Chips.Overseers`, `chips.sealed`; живой чип, усилитель, глушитель / living chip, amplifier, muffler → `Living`, `When`, `Plant`, `Uproot`, `Chip.Grip` → Chips
 - внешность, облик, редактор персонажа / look → `Look`, `ChooseLook`, `LookOf`, `HeroLooks`, `LookEditor` (f/crew) → Players, Crew
 - роба, одежда без скафандра, тёплая одежда / outfit, clothes → `Look.Outfit`, `HeroLooks.Outfits` (0–3 robes, 4–14 clothes), pictures `hero_outfit_<n>_<part>` and `_skin` under them, painted raw (outfits-painted, clothes-painted) → Crew
 - скин, внешний вид (вкладка) / skin, Appearance (tab) → `Skin`, `Skins` (kinds `head`, `suit`, `cape`, `effect`; sets such as `brassHelmet` + `brassSuit`), `Dressed`, `Suits.DressedAs`, `AppearanceView`, `SkinSlot` (f/crew), `GearTabs` (f/items); кукла (снаряжения) / doll → `HeroDoll` (f/crew), `DollLayout`, `DollSpot`, `DollLeads` (game/shared); `ChooseSkins`, `SkinsOf`, `PeerSkins`; `Owned` (game/platform) → Players, Crew; эффект оружия, «Пламя», «Разлом» / weapon effect, Fire, Rift → `BladeFx`, `FireFx`, `RiftFx` (f/crew), `SkinEffects` (gc)

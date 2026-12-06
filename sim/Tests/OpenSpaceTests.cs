@@ -147,7 +147,7 @@ public class OpenSpaceTests
     }
 
     [Fact]
-    public void AFormatSeventySevenHerosCellBecomesItsSpotByItsOwnSurfacesWidth()
+    public void AFormatSeventyEightHerosCellBecomesItsSpotByItsOwnSurfacesWidth()
     {
         // Hero 0 aboard the ship, hero 1 on the strip, whose grid is narrower: each cell decoded by its own width.
         var w = World();
@@ -160,7 +160,7 @@ public class OpenSpaceTests
         var strip = w.On(1).Crew.HeroOf(1)!.At;
 
         var save = JsonNode.Parse(w.World.Save())!.AsObject();
-        save["format"] = 77;
+        save["format"] = 78;
         var aboard = save["slices"]!["crew"]!["heroes"]![0]!.AsObject();
         aboard.Remove("at");
         // A cell above the grid's top row, as a client could send before spots: no sentinel, it floors to row −1.

@@ -19,7 +19,7 @@ public static partial class Ru
         ["bind.sprint"] = "Бег, джетпак, подтягивание",
         ["bind.use"] = "Использовать, открыть",
         ["bind.breathe"] = "Вдохнуть из баллона",
-        ["bind.suit"] = "Режим костюма",
+        ["bind.chips"] = "Плата чипов",
         ["bind.inventory"] = "Инвентарь",
         ["bind.drop"] = "Выбросить; взять при стройке",
         ["bind.stash"] = "Сложить в ящики рядом",

@@ -1,14 +1,13 @@
 using Stillwake.Game.Features.Crew;
 using Stillwake.Sim.Crew;
 using Xunit;
-using Suits = Stillwake.Content.Crew;
 
 namespace Stillwake.Game.Tests;
 
 /// <summary>Suit danger: apps/game/src/features/crew/danger.test.ts, one for one.</summary>
 public class DangerTests
 {
-    private static readonly int Full = Stillwake.Content.Crew.Lungs + Stillwake.Content.Items.Get(Stillwake.Content.Helmet.Basic).Tank;
+    private static readonly int Full = Features.Chips.ChipBoard.NewHeroAir;
     private static readonly int Low = (int)Math.Ceiling(Full * Danger.Low) - 1;
 
     [Fact]
@@ -37,8 +36,8 @@ public class DangerTests
             """).Doubled());
         // A cell in the room past the pod's reach: the block (7, 3)'s bottom right, the map doubled (0104).
         int byPod = w.M.Crew.Spawn, away = 7 * 18 + 15;
-        // Bare, as a peer's first heroes are: low by the lungs' capacity.
-        int lungs = Suits.Lungs, low = (int)Math.Ceiling(lungs * Danger.Low) - 1;
+        // Bare, as a peer's first heroes are: low by the lungs' capacity less the seals' (chip-board).
+        int lungs = Full, low = (int)Math.Ceiling(lungs * Danger.Low) - 1;
         w.Step(new EnterCell(away) { From = 0 }).Step(new EnterCell(away) { From = 1 });
         while (w.M.Crew.HeroOf(0)!.Air > low) w.Step();
         w.Step(new EnterCell(byPod) { From = 1 });

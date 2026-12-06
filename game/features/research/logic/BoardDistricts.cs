@@ -47,8 +47,8 @@ public static class BoardDistricts
         new("gear", 1,
         [
             "nail", "blastCharge", "grinder", "drill", "harpoon", "nailer", "pickaxe", "spear", "grapple", "sledgehammer", "screwdriver", "plasmaCutter",
-            "fireAxe", "railgun", "powerDriver", "accumulator", "battery", "heatSuit", "jetpack", "cape", "regenSuit", "suit",
-            "heatedHelmet", "heatHelmet", "heavyHelmet", "helmet", "lightDrone", "scanner", "throwReel",
+            "fireAxe", "railgun", "powerDriver", "accumulator", "battery", "heatSuit", "jetpack", "cape", "suit",
+            "heatedHelmet", "heatHelmet", "helmet", "lightDrone", "scanner", "throwReel",
         ]),
     ];
 

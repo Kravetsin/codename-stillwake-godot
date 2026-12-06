@@ -53,9 +53,7 @@ public static class Market
         ["arcShard"] = 200,
         // Gear only the mafia sells, delivered (2026-11-08-mafia-deliveries): the worth its craft had when it went, so its price stays put.
         ["powerDriver"] = 750,
-        ["heavyHelmet"] = 1239,
         ["plasmaCutter"] = 1032,
-        ["regenSuit"] = 1457,
         // Out of the contraband drift's crates (docs/decisions/2026-11-15-stretches-of-space.md): one number for the wanted meter and the credits.
         [Stretches.Contraband] = 1200,
     };
@@ -63,7 +61,7 @@ public static class Market
     /// <summary>What has a worth but no one buys: tools and what is worn, what stores or flies by itself, the arc's. Food sells (2026-11-14-food-and-gear-cards).</summary>
     private static readonly HashSet<string> Unsold = new(StringComparer.Ordinal)
     {
-        "arcShard", "arcModule", "drone", "salvageDrone", "screwdriver", "fireAxe", "harpoon", "grapple", "nailer", "railgun", "drill", "powerDriver", "grinder", "plasmaCutter", "spear", "sledgehammer", "pickaxe", "jetpack", "battery", "accumulator", "helmet", "heavyHelmet", "heatedHelmet", "heatHelmet", "suit", "regenSuit", "heatSuit", "cape", Toys.Lamp, Toys.Scanner, Toys.Reel,
+        "arcShard", "arcModule", "drone", "salvageDrone", "screwdriver", "fireAxe", "harpoon", "grapple", "nailer", "railgun", "drill", "powerDriver", "grinder", "plasmaCutter", "spear", "sledgehammer", "pickaxe", "jetpack", "battery", "accumulator", "helmet", "heatedHelmet", "heatHelmet", "suit", "heatSuit", "cape", Toys.Lamp, Toys.Scanner, Toys.Reel,
     };
 
     private static readonly Dictionary<string, int> Worths = Worked();

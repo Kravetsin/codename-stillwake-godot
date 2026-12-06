@@ -1,4 +1,5 @@
 using Stillwake.Content;
+using Stillwake.Sim.Chips;
 using Stillwake.Sim.Grid;
 using Stillwake.Sim.Knowledge;
 using Stillwake.Sim.Rooms;
@@ -144,6 +145,7 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
 
     private readonly IKnowledgeQueries _knowledge;
     private readonly IKnowledgeOps _knowledgeOps;
+    private readonly IChipsQueries _chips;
 
     /// <summary>
     /// An inventory's own slots open now, before its equipment: what giving, taking and picking up use (2026-10-30-room-upgrades).
@@ -178,12 +180,13 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
 
     public override string Id => "items";
 
-    public ItemsModule(IGridQueries grid, IRoomsQueries rooms, IKnowledgeQueries knowledge, IKnowledgeOps knowledgeOps)
+    public ItemsModule(IGridQueries grid, IRoomsQueries rooms, IKnowledgeQueries knowledge, IKnowledgeOps knowledgeOps, IChipsQueries chips)
     {
         _grid = grid;
         _rooms = rooms;
         _knowledge = knowledge;
         _knowledgeOps = knowledgeOps;
+        _chips = chips;
         Handles<Drop>(DropProblem, ApplyDrop);
         Handles<PickUp>(c => PickUpProblem(c.From, c.Id), ApplyPickUp);
         Handles<SetCreative>(_ => null, ApplySetCreative);
@@ -700,6 +703,8 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
     /// </summary>
     public bool Drain(int peer, int amount)
     {
+        // A dark battery organ pays nothing, as flat batteries (chip-board), creative or not.
+        if (!_chips.On(peer, Organ.Battery)) return false;
         if (Payer(peer, amount) is not int slot) return Creative(peer);
         if (Creative(peer)) return true;
         var drained = Inventory(peer).ToArray();
@@ -709,7 +714,7 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
     }
 
     /// <summary>Whether <see cref="Drain"/> would take <paramref name="amount"/> thousandths of a power-tick from <paramref name="peer"/>'s belt now: always for a creative peer.</summary>
-    public bool CanDrain(int peer, int amount) => Creative(peer) || Payer(peer, amount) != null;
+    public bool CanDrain(int peer, int amount) => _chips.On(peer, Organ.Battery) && (Creative(peer) || Payer(peer, amount) != null);
 
     /// <summary>The electric item <paramref name="peer"/>'s hero runs, drawing from its belt every tick (0055); none while it runs none.</summary>
     public string? Running(int peer) => State.Running.Find(r => r.Peer == peer)?.Item;

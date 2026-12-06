@@ -25,7 +25,7 @@ public class MarketGoodsTests
     [Fact]
     public void EachKindOfUpgradeIsOneGoodItsLotsInOrderThenTheRestInTheListsOrder()
     {
-        Assert.Equal(["bag", "belt", "powerDriver", "heavyHelmet", "confiscated", "solarPanel", "salvageDrone", "plasmaCutter", "regenSuit"], Goods.Select(g => g.Id));
+        Assert.Equal(["bag", "belt", "powerDriver", "confiscated", "solarPanel", "salvageDrone", "plasmaCutter"], Goods.Select(g => g.Id));
         Assert.Equal(Enumerable.Range(1, 11).Select(i => "bag" + i), Good("bag").Steps.Select(s => s.Id));
         Assert.Equal(MarketShelf.Upgrades, Good("belt").Shelf);
         Assert.Equal(MarketShelf.Blueprints, Good("solarPanel").Shelf);
@@ -50,7 +50,7 @@ public class MarketGoodsTests
     public void ShortOfCreditsOrAResourceItIsDear()
     {
         Assert.Equal(MarketTile.Dear, State("bag", ["bag1"], "research.noCredits").Tile);
-        Assert.Equal(MarketTile.Dear, State("heavyHelmet", [], "items.notEnough").Tile);
+        Assert.Equal(MarketTile.Dear, State("plasmaCutter", [], "items.notEnough").Tile);
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public class MarketGoodsTests
     {
         Assert.True(MarketGoods.IsBlueprint(Good("solarPanel")));
         Assert.False(MarketGoods.IsBlueprint(Good("bag")));
-        Assert.False(MarketGoods.IsBlueprint(Good("heavyHelmet")));
+        Assert.False(MarketGoods.IsBlueprint(Good("plasmaCutter")));
         Assert.False(MarketGoods.IsBlueprint(Good(Content.Research.Confiscated)));
     }
 }

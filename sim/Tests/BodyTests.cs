@@ -29,7 +29,7 @@ public class BodyTests
     private static int AtPod(int x, int y) => y * 22 + x;
     /// <summary>The first cell right of the pod past its air's reach: vacuum, and no pod.</summary>
     private static readonly int Beyond = AtPod(14, 6);
-    private static readonly int Lungs = Content.Crew.Lungs;
+    private static readonly int Lungs = Scenario.Full;
 
     private static Hero HeroOf(Scenario w, int id = 0) => w.M.Crew.HeroOf(id)!;
 

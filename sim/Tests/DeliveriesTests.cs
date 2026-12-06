@@ -196,7 +196,7 @@ public class DeliveriesTests
     public void GearAndTheContainerAreBoughtAgainAndAgain()
     {
         var w = World();
-        Buy(w, Tree.Confiscated, Tree.Confiscated, "heavyHelmet", "heavyHelmet");
+        Buy(w, Tree.Confiscated, Tree.Confiscated, "plasmaCutter", "plasmaCutter");
         Assert.Empty(w.Refusals);
         Assert.Equal(4, w.M.Knowledge.Deliveries.Count);
     }

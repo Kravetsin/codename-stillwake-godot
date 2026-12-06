@@ -31,6 +31,14 @@ public interface ISurfaceAddressed
 {
 }
 
+/// <summary>
+/// Marks a world-wide module, one for every surface and listed on the ship's only (chip-board): its commands reach it from any
+/// surface and read no cells, so one sent before its sender moved stands.
+/// </summary>
+public interface IWorldWide
+{
+}
+
 /// <summary>A world's surfaces as a module sees them (0076).</summary>
 public interface ISurfaces
 {

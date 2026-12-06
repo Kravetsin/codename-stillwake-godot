@@ -15,7 +15,7 @@ public sealed class Hero
     /// </summary>
     [JsonInclude] public Spot At { get; internal set; }
     /// <summary>
-    /// Its air, from nothing to its capacity: the worn suit's <c>Tank</c>, or <c>Crew.Lungs</c> bare (2026-10-27-suits-are-worn).
+    /// Its air, from nothing to its capacity: <c>Crew.Lungs</c> and its chips' (chip-board).
     /// </summary>
     [JsonInclude] public int Air { get; internal set; }
     /// <summary>
@@ -36,12 +36,6 @@ public sealed class Hero
     /// share is exact over time (2026-10-27-the-cape-is-worn).
     /// </summary>
     [JsonInclude] public int Spared { get; internal set; }
-    /// <summary>
-    /// Whether its suit's mode is switched on (<see cref="SuitMode"/>): the hero's, kept while no body with <c>Switch</c> is
-    /// worn, working only while one is (<see cref="ICrewQueries.SuitOn"/>; 2026-11-03-the-regen-suit).
-    /// </summary>
-    [JsonInclude] public bool SuitOn { get; internal set; }
-
     /// <summary>How many hurts it has taken, each a blow, a shock, poison or a burn (2026-11-08-hurts-are-shown): the client shows each new one.</summary>
     [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Hurts { get; internal set; }
     /// <summary>What hurt it last; <see cref="Harm.None"/> before anything has.</summary>
@@ -76,7 +70,7 @@ public sealed class Hero
 }
 
 /// <summary>
-/// A part of a hero's air (air-segments): its lungs, the helmet it wears. Parts fill in their order, the first
+/// A part of a hero's air (air-segments): its lungs, its chips' (chip-board). Parts fill in their order, the first
 /// first, and are spent the last first; a part gone takes what it held.
 /// </summary>
 public sealed class AirPart
@@ -84,9 +78,12 @@ public sealed class AirPart
     /// <summary>The lungs' part, always the first.</summary>
     public const string Lungs = "lungs";
 
+    /// <summary>The chips' part, past the lungs (chip-board): what the chips add, or nothing.</summary>
+    public const string Chips = "chips";
+
     public AirPart(string key, int size) => (Key, Size) = (key, size);
 
-    /// <summary><see cref="Lungs"/> or the worn helmet's item.</summary>
+    /// <summary><see cref="Lungs"/> or <see cref="Chips"/>.</summary>
     [JsonInclude] public string Key { get; internal set; }
     /// <summary>The units it holds when full.</summary>
     [JsonInclude] public int Size { get; internal set; }

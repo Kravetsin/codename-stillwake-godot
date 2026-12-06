@@ -1,3 +1,4 @@
+using Stillwake.Sim.Chips;
 using Stillwake.Sim.Crew;
 using Stillwake.Sim.Grid;
 using Stillwake.Sim.Items;
@@ -201,15 +202,17 @@ public sealed partial class DebrisModule : Module<DebrisState>, IDebrisQueries, 
     private readonly IItemsOps _items;
     private readonly IKnowledgeQueries _knowledge;
     private readonly IKnowledgeOps _knowledgeOps;
+    private readonly IChipsOps _chips;
     private readonly ISkyQueries _sky;
 
     public override string Id => "debris";
 
-    public DebrisModule(IGridQueries grid, ICrewQueries crew, ICrewOps crewOps, IRoomsQueries rooms, IItemsQueries held, IItemsOps items, IKnowledgeQueries knowledge, IKnowledgeOps knowledgeOps,
+    public DebrisModule(IGridQueries grid, ICrewQueries crew, ICrewOps crewOps, IRoomsQueries rooms, IItemsQueries held, IItemsOps items, IKnowledgeQueries knowledge, IKnowledgeOps knowledgeOps, IChipsOps chips,
         ISkyQueries sky)
     {
         _knowledge = knowledge;
         _knowledgeOps = knowledgeOps;
+        _chips = chips;
         _sky = sky;
         _grid = grid;
         _crew = crew;
@@ -283,6 +286,8 @@ public sealed partial class DebrisModule : Module<DebrisState>, IDebrisQueries, 
         }
         if (piece.Delivery != 0) _knowledgeOps.Delivered(piece.Delivery);
         var loot = CutLoot(piece, LootOf(piece.Item, Random));
+        // A chip for the breaker, maybe (chip-board), after the loot's rolls: a piece no one broke draws nothing.
+        _chips.Drop(peer, piece.Item, Content.Wreckage.HpOf(piece.Item) ?? 0, Rules.Id);
         Record(piece, loot);
         // Dropped by nobody, so whoever broke it may sweep it up at once, as anyone may; its worth is the breaker's (catcher-loot).
         _items.DropAt(FloorStack.Nobody, loot, CellOf(piece.X, piece.Y, _grid.Width));

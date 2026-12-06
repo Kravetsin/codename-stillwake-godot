@@ -37,9 +37,7 @@ public class GearRolesTests
     [InlineData("helmet", null, false, -50, 40)]
     [InlineData(null, "suit", false, -60, 40)]
     [InlineData("helmet", "suit", false, -110, 50)]
-    [InlineData("heavyHelmet", "suit", false, -110, 50)]
     [InlineData("heatedHelmet", "suit", false, -150, 40)]
-    [InlineData("heatedHelmet", "regenSuit", false, -150, 40)]
     [InlineData("heatHelmet", "suit", false, -90, 70)]
     [InlineData("helmet", "heatSuit", false, -100, 60)]
     [InlineData("heatHelmet", "heatSuit", false, -80, 80)]
@@ -68,15 +66,6 @@ public class GearRolesTests
         }
     }
 
-    [Fact]
-    public void TheHeatedHelmetTradesTheHeavyOnesAirForColdAndTheHeatHelmetColdForHeat()
-    {
-        ItemSpec basic = Content.Items.Get(Helmet.Basic), heavy = Content.Items.Get(Helmet.Heavy), heated = Content.Items.Get(Helmet.Heated), heat = Content.Items.Get(Helmet.HeatProof);
-        Assert.InRange(heated.Tank, basic.Tank + 1, heavy.Tank - 1);
-        Assert.True(heated.Low < heavy.Low && heated.High < heavy.High);
-        Assert.True(heat.High > basic.High && heat.Low > basic.Low);
-    }
-
     [Theory]
     [InlineData("heatedHelmet", new[] { "helmet", "coil", "wire", "plate" }, new[] { 1, 2, 2, 2 })]
     [InlineData("heatHelmet", new[] { "helmet", "mica", "alloyScrap", "glass" }, new[] { 1, 2, 2, 1 })]
@@ -91,5 +80,13 @@ public class GearRolesTests
         Assert.Empty(w.Refusals);
         Assert.Equal(new Stack(helmet, 1), w.M.Items.Crate(Bench)[0]);
         Assert.Empty(w.M.Items.Totals(0));
+    }
+
+    [Fact]
+    public void TheHeatedHelmetTradesHeatForColdAndTheHeatHelmetColdForHeat()
+    {
+        ItemSpec basic = Content.Items.Get(Helmet.Basic), heated = Content.Items.Get(Helmet.Heated), heat = Content.Items.Get(Helmet.HeatProof);
+        Assert.True(heated.Low < basic.Low && heated.High < basic.High);
+        Assert.True(heat.High > basic.High && heat.Low > basic.Low);
     }
 }

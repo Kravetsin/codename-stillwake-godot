@@ -104,9 +104,9 @@ public class PlanetRulesTests
         var hero = w.On(1).Crew.HeroOf(0)!;
         Assert.True(Strip.Temperatures[0] > Content.Temperature.BareLow);
         w.Run(span);
-        Assert.Equal(Content.Crew.Lungs - 1, hero.Air);
+        Assert.Equal(Scenario.Full - 1, hero.Air);
         w.Run(2 * span);
-        Assert.Equal(Content.Crew.Lungs - 3, hero.Air);
+        Assert.Equal(Scenario.Full - 3, hero.Air);
     }
 
     [Fact]

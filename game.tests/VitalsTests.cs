@@ -87,12 +87,13 @@ public class VitalsTests
 
     [Theory]
     [MemberData(nameof(Scales))]
-    public void TheHeaviestSuitsAirEndsShortOfTheKeys(SlotScale scale)
+    public void TheMostAirEndsShortOfTheKeys(SlotScale scale)
     {
         int slot = Slots.SizeOf(scale);
         float s = Vitals.ScaleOf(slot), end = Vitals.AirEnd(KeysLeft(scale), slot);
-        int heavy = Spec.Crew.Lungs + Spec.Items.All.Max(i => i.Tank);
-        float right = Vitals.Origin(Screen, slot).X + (Vitals.RowLeft + Vitals.AirLength(heavy, 3, end) + 2 * Vitals.Gap) * s;
+        // More air than chips give, in the lungs' part and the chips': the bar shrinks to end in time.
+        int heavy = Spec.Crew.Lungs * 20;
+        float right = Vitals.Origin(Screen, slot).X + (Vitals.RowLeft + Vitals.AirLength(heavy, 2, end) + Vitals.Gap) * s;
         Assert.True(right <= KeysLeft(scale) - Vitals.KeysGap + 1e-3f, $"{scale}: the air ends at {right}");
         // The row of dials, its numbers and all, stands above the keys' top, however far right it reaches.
         var (artLeft, artWide) = TabletPeek.RimArt(Wide);

@@ -1,4 +1,5 @@
 using Stillwake.Sim.Atmosphere;
+using Stillwake.Sim.Chips;
 using Stillwake.Sim.Grid;
 using Stillwake.Sim.Items;
 using Stillwake.Sim.Players;
@@ -60,12 +61,6 @@ public sealed record Eat(string Item) : Command;
 /// says it feels, and sends this as it reaches <c>Temperature.ColdDeath</c> or <c>HeatDeath</c>.
 /// </summary>
 public sealed record Succumb : Command;
-
-/// <summary>
-/// The sender's hero switches its suit's mode on (<c>On</c>) or off: V, or its key on the tablet's edge; on only in a body
-/// with <c>Switch</c> (2026-11-03-the-regen-suit).
-/// </summary>
-public sealed record SuitMode(bool On) : Command;
 
 /// <summary>
 /// Brings the sender's hunt near (tracker-catchers): its meter <c>Short</c> worth short of full, its need drawn if it has none; at 0
@@ -131,19 +126,21 @@ public interface ICrewQueries
     /// </summary>
     int CapacityOf(int peer);
     /// <summary>
-    /// The parts of hero <paramref name="peer"/>'s air in order (air-segments): <c>Crew.Lungs</c>, the worn helmet's <c>Tank</c>;
-    /// filled the first first, spent the last first.
+    /// The parts of hero <paramref name="peer"/>'s air in order (air-segments): <c>Crew.Lungs</c>, the chips' air past them
+    /// (chip-board), never below <c>Chips.AirFloor</c> in all; filled the first first, spent the last first. Dark lungs hold nothing.
     /// </summary>
     IReadOnlyList<AirPart> PartsOf(int peer);
     /// <summary>Whether hero <paramref name="peer"/> is hungry: awake, its satiety at 0, not creative; its running costs <c>Diet.HungrySprint</c>.</summary>
     bool Hungry(int peer);
+    /// <summary>What hero <paramref name="peer"/> is doing as its chips read it (chip-board): running, in vacuum, on a planet, low on air, hungry.</summary>
+    Situation SituationOf(int peer);
+    /// <summary>What hero <paramref name="peer"/>'s chip board does now, in its <see cref="SituationOf"/>.</summary>
+    Totals ChipsOf(int peer);
     /// <summary>
-    /// Whether hero <paramref name="peer"/>'s suit's mode works: switched on, in a body with <c>Switch</c>; false with no hero
-    /// (2026-11-03-the-regen-suit).
+    /// The thousandths of its body's speed hero <paramref name="peer"/> runs and walks at by its chips (chip-board):
+    /// <c>1000 + 10 × Run</c>, never below <c>Chips.RunFloor</c>. The client multiplies the body's speed by it.
     /// </summary>
-    bool SuitOn(int peer);
-    /// <summary>Why hero <paramref name="peer"/> could not switch its suit's mode on now: none, or no body with a mode; null when it could.</summary>
-    string? SuitModeProblem(int peer);
+    int RunOf(int peer);
     /// <summary>What hero <paramref name="peer"/>'s tracker bracelet shows of its wanted meter (tracker-catchers); <see cref="Signal.Calm"/> with no hero.</summary>
     Signal SignalOf(int peer);
     /// <summary>Whether hero <paramref name="peer"/>'s wanted meter is full: a catcher hunts it (tracker-catchers).</summary>
@@ -188,7 +185,7 @@ public interface ICrewOps
 
 /// <summary>
 /// Heroes inside the sim: where each one is, as its client says, and how it breathes вЂ” room air in a
-/// cell holding it, its own air anywhere else (the suit's, or its lungs bare), passing out when that runs dry
+/// cell holding it, its own air anywhere else (its lungs and its chips'), passing out when that runs dry
 /// (packages/sim/src/modules/crew).
 /// </summary>
 public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewOps, ICarries
@@ -202,16 +199,18 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
     private readonly IPlayersQueries _players;
     private readonly IPlayersOps _playersOps;
     private readonly ISkyQueries _sky;
+    private readonly IChipsQueries _chips;
 
     private static readonly IReadOnlyList<(string Item, int Count)> Canister = [(Content.Crew.Canister, 1)];
 
     public CrewModule(
         IAtmosphereQueries air, IAtmosphereOps atmosphere, IGridQueries grid, IItemsQueries items, IItemsOps itemsOps, IPlayersQueries players,
-        IPlayersOps playersOps, ISkyQueries sky)
+        IPlayersOps playersOps, ISkyQueries sky, IChipsQueries chips)
     {
         _players = players;
         _playersOps = playersOps;
         _sky = sky;
+        _chips = chips;
         _air = air;
         _grid = grid;
         _items = items;
@@ -270,7 +269,6 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
                 _itemsOps.GiveOrDrop(c.From, back, hero.At);
         });
         Handles<Succumb>(c => SuccumbProblem(c.From), c => PassOut(HeroOf(c.From)!));
-        Handles<SuitMode>(c => c.On ? SuitModeProblem(c.From) : HeroOf(c.From) == null ? "crew.noHero" : null, c => HeroOf(c.From)!.SuitOn = c.On);
         Handles<Track>(c => HeroOf(c.From) == null ? "crew.noHero" : null, c => Track(HeroOf(c.From)!, c.Short));
         // After atmosphere in the simulation phase, so a breath reads this tick's air.
         System(Phase.Simulation, () =>
@@ -299,12 +297,13 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
                     continue;
                 }
                 Digest(hero);
-                // Each part keeps what it held: one gone, a helmet off, takes its air with it; one new comes empty (air-segments).
-                var layout = LayoutOf(hero.Id);
-                if (hero.Shape is not { } was || !Same(was, layout))
+                // Each part keeps what it held: one gone or shrunk, as the chips' air going dark, takes its air with it; one new
+                // comes empty (air-segments).
+                var parts = PartsOf(hero.Id);
+                if (hero.Shape is not { } was || !Same(was, parts))
                 {
-                    if (hero.Shape != null) hero.Air = Kept(hero.Air, hero.Shape, layout);
-                    hero.Shape = Parts(layout);
+                    if (hero.Shape != null) hero.Air = Kept(hero.Air, hero.Shape, parts);
+                    hero.Shape = [.. parts];
                 }
                 int capacity = CapacityOf(hero.Id);
                 hero.Air = Math.Min(hero.Air, capacity);
@@ -317,6 +316,14 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
                     // A creative peer's air is endless, and its hero takes no room's air.
                     hero.Air = capacity;
                     hero.Gasp = 0;
+                    continue;
+                }
+                // Dark lungs (chip-board): no breath, the room's or the pod's, ends the last breath; run down, the hero passes out.
+                if (!_chips.On(hero.Id, Content.Organ.Lungs))
+                {
+                    hero.Air = 0;
+                    if (hero.Gasp == 0) hero.Gasp = Content.Crew.LastBreath;
+                    else if (--hero.Gasp == 0) PassOut(hero);
                     continue;
                 }
                 // The last breath (2026-11-05-the-last-breath): any air back ends it; run down, the hero passes out.
@@ -340,7 +347,7 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
                 int? cell = _grid.CellOf(hero.At);
                 int taken = want > 0 && cell is int c ? atmosphere.Breathe(c, want) : 0;
                 int net = pod + taken - breathes;
-                // Whether air made the breath, so a hero with none of its own breathes on: room air, the pod's, the regen suit.
+                // Whether air made the breath, so a hero with none of its own breathes on: room air, the pod's, a regen chip.
                 bool covered = net >= 0;
                 // Thin air (0076): what the air falls short of the breath, paid one breath in ThinAir.
                 bool beat = Rules.ThinAir is not int every || State.Clock / Content.Crew.BreathEvery % every == 0;
@@ -348,11 +355,12 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
                 // Off the beat a breath owes only where air made it: in vacuum the shares move on the beat alone, or they would pile
                 // up off it and every beat would pay whole.
                 if (beat || covered && (cell is int aired && _air.AiredAt(aired) || ByPod(hero.At))) hero.Owed = owed % 1000;
-                // The regen suit gives back what the breath took, paid from the belt after any tool's draw; never the grit.
-                if (net < 0 && SuitOn(hero.Id) && _items.WornIn(hero.Id, Content.Suit.Slot) == Content.Suit.Regen)
+                // Regen chips give back what the breath took, up to their sum, paid from the belt after any tool's draw; never the
+                // grit (chip-board, once the regen suit's).
+                if (net < 0 && ChipsOf(hero.Id).Regen is > 0 and var regen)
                 {
-                    int made = Math.Min(Content.Suit.RegenMost, -net);
-                    if (_itemsOps.Drain(hero.Id, made * Content.Suit.RegenCost * Content.Charge.Scale)) net += made;
+                    int made = Math.Min(regen, -net);
+                    if (_itemsOps.Drain(hero.Id, made * Content.Chips.RegenCost * Content.Charge.Scale)) net += made;
                     covered = net >= 0;
                 }
                 // A storm's grit grinds out the suit's own air, thin air or not; the cold and the heat move the body, not the air
@@ -397,8 +405,17 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
         if (hero.Surplus > 0) hero.Surplus -= 1;
     }
 
-    /// <summary>Ticks per kcal <paramref name="hero"/>'s satiety loses: <c>Diet.DrainEvery</c>, <c>Diet.SlowEvery</c> while a surplus lasts.</summary>
-    private static int IntervalOf(Hero hero) => hero.Surplus > 0 ? Diet.SlowEvery : Diet.DrainEvery;
+    /// <summary>
+    /// Ticks per kcal <paramref name="hero"/>'s satiety loses: <c>Diet.DrainEvery</c>, <c>Diet.SlowEvery</c> while a surplus lasts;
+    /// shortened by its chips' hunger share, <c>interval × 100 / (100 + Hunger)</c> rounded down, never below
+    /// <c>Diet.ShortestDrain</c>, a negative share counting as none (chip-board). A share changing mid-interval makes one lumpy step.
+    /// </summary>
+    private int IntervalOf(Hero hero)
+    {
+        int interval = hero.Surplus > 0 ? Diet.SlowEvery : Diet.DrainEvery;
+        int hunger = Math.Max(0, ChipsOf(hero.Id).Hunger);
+        return Math.Max(Diet.ShortestDrain, interval * 100 / (100 + hunger));
+    }
 
     /// <summary>A hurt taken, counted with its kind, for the client to show (2026-11-08-hurts-are-shown).</summary>
     private static void Hurt(Hero hero, Harm harm)
@@ -482,7 +499,7 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
     }
 
     /// <summary>
-    /// Why hero <paramref name="peer"/> could not breathe a canister now: none or passed out, its air already full, the last
+    /// Why hero <paramref name="peer"/> could not breathe a canister now: none or passed out, its lungs dark (not creative), its air already full, the last
     /// canister too recent (<c>crew.canisterCooling</c>), or no canister carried (<c>items.notEnough</c>); creative mode
     /// skips the last two. Null when it could.
     /// </summary>
@@ -490,35 +507,27 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
     {
         var hero = HeroOf(peer);
         if (hero is null or { Out: > 0 }) return "crew.noHero";
+        if (!_chips.On(peer, Content.Organ.Lungs) && !_items.Creative(peer)) return "crew.noLungs";
         if (hero.Air >= CapacityOf(peer)) return "crew.suitFull";
         if (hero.CanisterIn > 0 && !_items.Creative(peer)) return "crew.canisterCooling";
         return _items.ShortOf(peer, Canister);
     }
 
     /// <summary>
-    /// Why hero <paramref name="peer"/> could not eat a <paramref name="item"/> now: none or passed out, not a food, or none carried
+    /// Why hero <paramref name="peer"/> could not eat a <paramref name="item"/> now: none or passed out, not a food, its stomach dark, or none carried
     /// (never in creative). Null when it could: a full bar never refuses.
     /// </summary>
     public string? EatProblem(int peer, string item)
     {
         if (HeroOf(peer) is not { Out: 0 }) return "crew.noHero";
         if (Foods.Of(item) is null) return "crew.notFood";
+        if (!_chips.On(peer, Content.Organ.Stomach)) return "crew.noStomach";
         return _items.ShortOf(peer, [(item, 1)]);
     }
 
     /// <summary>Why hero <paramref name="peer"/> could not pass out of its body's cold or heat: none, out or creative (<c>crew.noHero</c>). Null when it could.</summary>
     // A creative hero never freezes: its client keeps its body well, so one sent anyway is a stale one.
     public string? SuccumbProblem(int peer) => HeroOf(peer) is not { Out: 0 } || _items.Creative(peer) ? "crew.noHero" : null;
-
-    public bool SuitOn(int peer) => HeroOf(peer) is { SuitOn: true } && Switched(peer);
-
-    public string? SuitModeProblem(int peer)
-    {
-        if (HeroOf(peer) == null) return "crew.noHero";
-        return Switched(peer) ? null : "crew.noSuitMode";
-    }
-
-    private bool Switched(int peer) => _items.WornIn(peer, Content.Suit.Slot) is { } body && Content.Items.Get(body).Switch;
 
     /// <summary>The map's first lifepod makes heroes at its hatch; a map without one wakes them at its first S.</summary>
     protected override CrewState Init(Layout layout)
@@ -710,53 +719,62 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
 
     public int CapacityOf(int peer)
     {
-        var (_, tank) = LayoutOf(peer);
-        return Content.Crew.Lungs + tank;
+        int capacity = 0;
+        foreach (var part in PartsOf(peer)) capacity += part.Size;
+        return capacity;
     }
 
-    public IReadOnlyList<AirPart> PartsOf(int peer) => Parts(LayoutOf(peer));
+    public IReadOnlyList<AirPart> PartsOf(int peer)
+    {
+        // Dark lungs hold nothing; creative mode breathes on whatever is dark (chip-board).
+        if (!_chips.On(peer, Content.Organ.Lungs) && !_items.Creative(peer)) return [new(AirPart.Lungs, 0)];
+        int capacity = Math.Max(Content.Chips.AirFloor, Content.Crew.Lungs + ChipsOf(peer).Air);
+        int lungs = Math.Min(Content.Crew.Lungs, capacity);
+        return capacity > lungs ? [new(AirPart.Lungs, lungs), new(AirPart.Chips, capacity - lungs)] : [new(AirPart.Lungs, lungs)];
+    }
 
     /// <summary>What an aired room gives a hero's air of <paramref name="capacity"/> units a breath: full from empty in <c>Crew.FillBreaths</c>, rounded up.</summary>
     public static int FillOf(int capacity) => (capacity + Content.Crew.FillBreaths - 1) / Content.Crew.FillBreaths;
 
-    /// <summary>A hero's air past its lungs: the helmet it wears and its tank, none bare.</summary>
-    private (string? Helmet, int Tank) LayoutOf(int peer) =>
-        _items.WornIn(peer, Content.Helmet.Slot) is { } helmet && Content.Items.Get(helmet).Tank is > 0 and var tank ? (helmet, tank) : (null, 0);
-
-    private static List<AirPart> Parts((string? Helmet, int Tank) layout)
+    private static bool Same(List<AirPart> was, IReadOnlyList<AirPart> now)
     {
-        var parts = new List<AirPart> { new(AirPart.Lungs, Content.Crew.Lungs) };
-        if (layout.Helmet != null) parts.Add(new(layout.Helmet, layout.Tank));
-        return parts;
-    }
-
-    private static bool Same(List<AirPart> was, (string? Helmet, int Tank) now)
-    {
-        int i = 0;
-        bool Next(string key, int size) => i < was.Count && was[i].Key == key && was[i++].Size == size;
-        return Next(AirPart.Lungs, Content.Crew.Lungs)
-            && (now.Helmet == null || Next(now.Helmet, now.Tank))
-            && i == was.Count;
+        if (was.Count != now.Count) return false;
+        for (int i = 0; i < was.Count; i++)
+            if (was[i].Key != now[i].Key || was[i].Size != now[i].Size) return false;
+        return true;
     }
 
     /// <summary>
     /// <paramref name="air"/> laid in the parts it <paramref name="was"/> in, the first filled first, each part's kept as far as
     /// the part is still there <paramref name="now"/>, at its size now: a part gone takes what it held.
     /// </summary>
-    private static int Kept(int air, List<AirPart> was, (string? Helmet, int Tank) now)
+    private static int Kept(int air, List<AirPart> was, IReadOnlyList<AirPart> now)
     {
         int left = air, kept = 0;
         foreach (var part in was)
         {
             int held = Math.Min(left, part.Size);
             left -= held;
-            int size = part.Key == AirPart.Lungs ? Content.Crew.Lungs : part.Key == now.Helmet ? now.Tank : 0;
+            int size = 0;
+            foreach (var p in now)
+                if (p.Key == part.Key) size = p.Size;
             kept += Math.Min(held, size);
         }
         return kept;
     }
 
     public bool Hungry(int peer) => HeroOf(peer) is { Out: 0, Satiety: 0 } && !_items.Creative(peer);
+
+    public Situation SituationOf(int peer)
+    {
+        if (HeroOf(peer) is not { } hero) return default;
+        // Off the grid nothing is aired: it is vacuum.
+        return new(hero.Exerting, _grid.CellOf(hero.At) is not int cell || !_air.AiredAt(cell), Rules is Content.PlanetType, hero.Air < Content.Chips.LowAir, Hungry(peer));
+    }
+
+    public Totals ChipsOf(int peer) => _chips.TotalsOf(peer, SituationOf(peer));
+
+    public int RunOf(int peer) => Math.Max(Content.Chips.RunFloor, 1000 + 10 * ChipsOf(peer).Run);
 
     /// <summary>Thousandths of a unit a breath costs <paramref name="hero"/>: at rest or running, dearer running hungry.</summary>
     private static int BreathCost(Hero hero) => !hero.Exerting ? Diet.Rest : hero.Satiety == 0 ? Diet.HungrySprint : Diet.Sprint;

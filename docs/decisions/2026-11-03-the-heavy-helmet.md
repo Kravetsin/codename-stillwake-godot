@@ -1,6 +1,6 @@
 # The heavy helmet and richer canisters
 
-- Status: accepted; the canister upgrade superseded by [food-and-the-body](2026-11-12-food-and-the-body.md)
+- Status: superseded; the canister upgrade by [food-and-the-body](2026-11-12-food-and-the-body.md), the helmet by [chip-board](2026-12-06-chip-board.md)
 - Date: 2026-11-03
 
 ## Context

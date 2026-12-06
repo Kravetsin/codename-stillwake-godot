@@ -560,7 +560,24 @@ public static class Migrations
             }
             return root;
         },
-        // 77 → 78 (space-layers A-1): a hero is at a spot in the plane, not a grid cell. Each hero's cell becomes its column and row
+        // 77 → 78 (chip-board): the chips' empty slice, world-wide on the ship's list, last. Suits keep only temperature: the suit's
+        // mode and a helmet's part of a hero's air are dropped, the heavy helmet becomes the basic one and the regen suit the basic body
+        // wherever they are (saves break at release).
+        root =>
+        {
+            root["slices"]!.AsObject()["chips"] = new JsonObject { ["nextChip"] = Content.Chips.FirstId, ["boards"] = new JsonArray() };
+            foreach (var slices in new[] { root["slices"]! }.Concat((root["surfaces"]?.AsArray() ?? []).Select(s => s!["slices"]).OfType<JsonNode>()))
+                foreach (var hero in slices["crew"]?["heroes"]?.AsArray() ?? [])
+                {
+                    hero!.AsObject().Remove("suitOn");
+                    if (hero["shape"] is JsonArray shape)
+                        foreach (var part in shape.Where(p => p!["key"]?.GetValue<string>() != "lungs").ToList()) shape.Remove(part);
+                }
+            Renamed(root, "heavyHelmet", "helmet");
+            Renamed(root, "regenSuit", "suit");
+            return root;
+        },
+        // 78 → 79 (space-layers A-1): a hero is at a spot in the plane, not a grid cell. Each hero's cell becomes its column and row
         // by the width of its own surface's grid, rounded down, so one the fuzz left off the grid stays off it.
         root =>
         {
@@ -579,6 +596,25 @@ public static class Migrations
             return root;
         },
     ];
+
+    /// <summary><paramref name="node"/> with every string value <paramref name="from"/> in it, however deep, made <paramref name="to"/>.</summary>
+    private static void Renamed(JsonNode? node, string from, string to)
+    {
+        JsonNode? Of(JsonNode? n) => n is JsonValue v && v.TryGetValue(out string? s) && s == from ? JsonValue.Create(to) : null;
+        switch (node)
+        {
+            case JsonObject o:
+                foreach (var key in o.Select(p => p.Key).ToList())
+                    if (Of(o[key]) is { } renamed) o[key] = renamed;
+                    else Renamed(o[key], from, to);
+                break;
+            case JsonArray a:
+                for (int i = 0; i < a.Count; i++)
+                    if (Of(a[i]) is { } renamed) a[i] = renamed;
+                    else Renamed(a[i], from, to);
+                break;
+        }
+    }
 
     /// <summary>Every <paramref name="item"/> stack in <paramref name="node"/>, however deep, gone: a slot left empty, any other list's entry removed.</summary>
     private static void Dropped(JsonNode? node, string item, bool slots = false)

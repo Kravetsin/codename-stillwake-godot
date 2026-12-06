@@ -211,34 +211,23 @@ public class ItemCardTests
     }
 
     [Fact]
-    public void AHelmetsCardSaysTheAirItAddsPastTheLungsInTheHudsUnitsThenItsPartOfTheColdAndTheHeat()
+    public void AHelmetsCardSaysOnlyItsPartOfTheColdAndTheHeat()
     {
-        foreach (var helmet in new[] { Spec.Helmet.Basic, Spec.Helmet.Heated, Spec.Helmet.HeatProof, Spec.Helmet.Heavy })
-        {
-            var card = ItemCards.Of(helmet);
-            Assert.Equal(($"+{Spec.Items.Get(helmet).Tank} O₂", "Air supply"), Said(card.Rows)[0]);
-            Assert.Equal((CardSign.Tank, CardGroup.Air), (card.Rows[0].Sign, card.Rows[0].Group));
-        }
-        Assert.Equal([("+25 O₂", "Air supply"), ("−50°", "Cold"), ("+10°", "Heat")], Said(ItemCards.Of(Spec.Helmet.Basic).Rows));
-        Assert.Equal([("+50 O₂", "Air supply"), ("−90°", "Cold"), ("0°", "Heat")], Said(ItemCards.Of(Spec.Helmet.Heated).Rows));
-        Assert.Equal("+80 O₂", ItemCards.Of(Spec.Helmet.Heavy).Rows[0].Value);
+        // Helmets hold no air (chip-board): the lungs and the chips do.
+        Assert.Equal([("−50°", "Cold"), ("+10°", "Heat")], Said(ItemCards.Of(Spec.Helmet.Basic).Rows));
+        Assert.Equal([("−90°", "Cold"), ("0°", "Heat")], Said(ItemCards.Of(Spec.Helmet.Heated).Rows));
+        foreach (var helmet in new[] { Spec.Helmet.Basic, Spec.Helmet.Heated, Spec.Helmet.HeatProof })
+            Assert.All(ItemCards.Of(helmet).Rows, r => Assert.Equal(CardGroup.Guard, r.Group));
     }
 
     [Fact]
-    public void ASuitSaysItsPartOfTheColdAndTheHeatAndTheRegenSuitWhatAirItMakesAndWhatEachUnitCosts()
+    public void ASuitSaysItsPartOfTheColdAndTheHeat()
     {
         var suit = ItemCards.Of(Spec.Suit.Basic);
         Assert.Equal([("−60°", "Cold"), ("+10°", "Heat")], Said(suit.Rows));
         Assert.Equal([(CardSign.Cold, CardGroup.Guard), (CardSign.Heat, CardGroup.Guard)], suit.Rows.Select(r => (r.Sign, r.Group)));
         Assert.Null(suit.Use);
         Assert.Equal([("−50°", "Cold"), ("+20°", "Heat")], Said(ItemCards.Of(Spec.Suit.Heat).Rows));
-        var regen = ItemCards.Of(Spec.Suit.Regen);
-        // A unit a breath, a breath a second; 15 power-ticks a unit.
-        Assert.Equal([("−60°", "Cold"), ("+10°", "Heat"), ("up to 1 O₂/s", "Makes air"), ($"{Spec.Suit.RegenCost}", "Charge use")], Said(regen.Rows));
-        Assert.Equal([CardSign.Cold, CardSign.Heat, CardSign.Regen, CardSign.Battery], regen.Rows.Select(r => r.Sign));
-        Assert.Equal([CardGroup.Guard, CardGroup.Guard, CardGroup.Special, CardGroup.Special], regen.Rows.Select(r => r.Group));
-        Assert.Equal(("per 1 O₂", true), (regen.Rows[3].Note, regen.Rows[3].Bolt));
-        Assert.Equal(new CardKey("V", "on / off"), regen.Use);
     }
 
     [Fact]

@@ -138,20 +138,6 @@ public class TemperatureTests
         Assert.Equal(0, w.M.Crew.Felt(1, w.SpotOf(Beyond)));
     }
 
-    [Fact]
-    public void ARegenSuitWithNoAirOutInTheColdBreathesOnForTheColdTakesNoAir()
-    {
-        // It gives back each breath, and the cold moves the body, not the air (body-temperature): the last breath ends.
-        var w = OpenGround(At(-120), night: false, bare: true)
-            .Wear(0, Content.Helmet.Basic).Wear(0, Content.Suit.Regen);
-        w.Put(Content.Inventory.Slots + Content.Inventory.Equipment.ToList().IndexOf(Content.Charge.Belt), new Items.Stack("battery", 1, Content.Charge.Battery));
-        w.Do(new SuitMode(true) { From = 0 }).Run();
-        Assert.Equal(10, w.M.Crew.Felt(0, HeroOf(w).At));
-        HeroOf(w).Air = 0;
-        Breaths(w, 2 * Content.Crew.LastBreath / Content.Crew.BreathEvery);
-        Assert.Equal((0, 0), (HeroOf(w).Out, HeroOf(w).Gasp));
-    }
-
     /// <summary>The first planet with every band at <paramref name="degrees"/>: a test's open ground reads them by day.</summary>
     private static Content.PlanetType At(int degrees) => Content.PlanetTypes.First with
     {
@@ -177,7 +163,6 @@ public class TemperatureTests
     [InlineData(43, "suit", true, 0)]
     [InlineData(50, "suit", true, 5)]
     [InlineData(60, "suit", true, 15)]
-    [InlineData(60, "regenSuit", false, 10)]
     [InlineData(60, "heatSuit", false, 0)]
     [InlineData(65, "heatSuit", false, 5)]
     [InlineData(60, "heatSuit", true, 5)]
@@ -213,24 +198,11 @@ public class TemperatureTests
         Assert.Equal(caped ? 15 : 10, hot.M.Crew.Heat(0, HeroOf(hot).At));
     }
 
-    [Fact]
-    public void ARegenSuitWithNoAirInTheEmberBreathesOnForTheHeatTakesNoAir()
-    {
-        // It gives back each breath, and the heat moves the body, not the air (body-temperature): the last breath ends.
-        var w = InHeat(60, Content.Suit.Regen);
-        w.Put(Content.Inventory.Slots + Content.Inventory.Equipment.ToList().IndexOf(Content.Charge.Belt), new Items.Stack("battery", 1, Content.Charge.Battery));
-        w.Do(new SuitMode(true) { From = 0 }).Run();
-        Assert.Equal(10, w.M.Crew.Heat(0, HeroOf(w).At));
-        HeroOf(w).Air = 0;
-        Breaths(w, 2 * Content.Crew.LastBreath / Content.Crew.BreathEvery);
-        Assert.Equal((0, 0), (HeroOf(w).Out, HeroOf(w).Gasp));
-    }
-
     /// <summary>Any body or none, caped or not, at any degrees a planet may read: the cold and the heat are never felt at once.</summary>
     [Property(MaxTest = 40)]
     public Property NeverFeelsTheColdAndTheHeatAtOnce()
     {
-        var cases = from body in Gen.Elements<string?>(null, Content.Suit.Basic, Content.Suit.Regen)
+        var cases = from body in Gen.Elements<string?>(null, Content.Suit.Basic, Content.Suit.Heat)
                     from caped in Gen.Elements(false, true)
                     from degrees in Gen.Choose(-80, 100)
                     select (body, caped, degrees);

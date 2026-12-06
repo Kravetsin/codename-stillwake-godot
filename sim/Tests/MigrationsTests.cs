@@ -417,7 +417,7 @@ public class MigrationsTests
         w.GiveItems(0, (Content.Foods.Ration, 1)).Do(new EnterCell(w.M.Crew.Spawn)).Run();
         int crate = w.M.Grid.MachinesOf("crate").Single().Id;
         w.FillCrate(crate, ("wire", 5));
-        int tank = Content.Items.Get(Content.Helmet.Basic).Tank;
+        const int tank = 25;
         var save = JsonNode.Parse(w.World.Save())!.AsObject();
         save["format"] = 76;
         var slices = save["slices"]!;
@@ -439,7 +439,7 @@ public class MigrationsTests
         Assert.Equal((0, 0), (w.M.Crew.HeroOf(0)!.Satiety, w.M.Crew.HeroOf(0)!.Surplus));
         Assert.True(w.M.Crew.Hungry(0));
         w.Run(100);
-        Assert.Equal([(Crew.AirPart.Lungs, Content.Crew.Lungs), (Content.Helmet.Basic, tank)], w.M.Crew.PartsOf(0).Select(p => (p.Key, p.Size)));
+        Assert.Equal([(Crew.AirPart.Lungs, Scenario.Full)], w.M.Crew.PartsOf(0).Select(p => (p.Key, p.Size)));
     }
 
     [Fact]

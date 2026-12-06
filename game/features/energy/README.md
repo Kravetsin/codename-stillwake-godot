@@ -49,4 +49,4 @@ rings of light are `game/shared/`'s (`logic/Vitals.cs`, `RingLight.cs`, `DialNum
 
 - A tool's beat follows its content draw: a drill fitted with the arc draws twice and beats as a plain one. The dial knows
   what runs, not which stack the sim draws through.
-- What drains the belt without a tool, the regen suit and the railgun's shots, moves the arcs and the number but does not beat the bolt.
+- What drains the belt without a tool, the regen chip and the railgun's shots, moves the arcs and the number but does not beat the bolt.

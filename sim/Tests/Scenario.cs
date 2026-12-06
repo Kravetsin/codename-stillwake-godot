@@ -151,8 +151,8 @@ public sealed class Scenario
     }
 
 
-    /// <summary>The lungs and the basic helmet's tank: a suited hero's full air.</summary>
-    public static int Full => Content.Crew.Lungs + Content.Items.Get(Content.Helmet.Basic).Tank;
+    /// <summary>The lungs and the seals' air (chip-board): a new hero's full air.</summary>
+    public static int Full => Content.Crew.Lungs + Content.Chips.Overseers.SelectMany(o => o.Effects).Where(e => e.Stat == Content.ChipStat.Air).Sum(e => e.Amount);
 
     /// <summary>
     /// Peer <paramref name="peer"/> wears the basic helmet and body, put straight into their slots (<see cref="ItemsTesting.Wear"/>), its kit
