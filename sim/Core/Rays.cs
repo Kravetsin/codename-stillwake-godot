@@ -115,7 +115,14 @@ public static class Rays
     /// Walks from (<paramref name="x"/>, <paramref name="y"/>) by (<paramref name="run"/>, <paramref name="rise"/>), all in
     /// thousandths of a cell, as <see cref="Cast"/> walks a ray: a shot's step (<see cref="ShotFlight"/>).
     /// </summary>
-    public static void Walk(int x, int y, long run, long rise, Func<Spot, bool> stops)
+    public static void Walk(int x, int y, long run, long rise, Func<Spot, bool> stops) => Walk(x, y, run, rise, stops, null);
+
+    /// <summary>
+    /// <see cref="Walk(int, int, long, long, Func{Spot, bool})"/> for a visitor stopped nowhere outside <paramref name="within"/>: the same
+    /// line and the same spots in it, in the same order, but the spots before the ray may first be in it go unvisited, and it ends once
+    /// past it, so a ray from or to far off costs only its part over the box (space-layers). Null walks it all.
+    /// </summary>
+    public static void Walk(int x, int y, long run, long rise, Func<Spot, bool> stops, Box? within)
     {
         int sx = Math.Sign(run), sy = Math.Sign(rise);
         long ax = Math.Abs(run), ay = Math.Abs(rise);
@@ -125,6 +132,7 @@ public static class Rays
         long ny = sy > 0 ? (cy + 1L) * Cell - y : (long)y - (long)cy * Cell;
         bool Stops(int cellX, int cellY) => stops(new Spot(cellX, cellY));
 
+        if (within is { } box && !Skip(box, sx, sy, ax, ay, ref cx, ref cy, ref nx, ref ny)) return;
         if (Stops(cx, cy)) return;
         while (true)
         {
@@ -150,7 +158,47 @@ public static class Rays
                 nx += Cell;
                 ny += Cell;
             }
+            if (within is { } past && Past(past, sx, sy, cx, cy)) return;
             if (Stops(cx, cy)) return;
         }
+    }
+
+    /// <summary>Whether a ray in the spot (<paramref name="cx"/>, <paramref name="cy"/>) going (<paramref name="sx"/>, <paramref name="sy"/>) never comes into <paramref name="box"/>.</summary>
+    private static bool Past(Box box, int sx, int sy, int cx, int cy) =>
+        sx >= 0 && cx > box.Right || sx <= 0 && cx < box.Left || sy >= 0 && cy > box.Bottom || sy <= 0 && cy < box.Top;
+
+    /// <summary>
+    /// Moves a walk's spot and its ways to the next lines on as the walk would have them once past every line it crosses before the
+    /// first one that may bring it into <paramref name="box"/>: on each axis, the lines crossed sooner along the ray, compared across as
+    /// the walk compares them. False where it never comes in before its end.
+    /// </summary>
+    private static bool Skip(Box box, int sx, int sy, long ax, long ay, ref int cx, ref int cy, ref long nx, ref long ny)
+    {
+        // How far along each axis, over its whole length, the ray goes till it is in the box's columns, and its rows: 0/1 already in.
+        if (Entry(box.Left, box.Right, sx, ax, cx, nx) is not var (dx, lx) || Entry(box.Top, box.Bottom, sy, ay, cy, ny) is not var (dy, ly)) return false;
+        // The later of the two, as a fraction of the ray; at its end or past, the walk never comes in.
+        (Int128 at, Int128 of) = (Int128)dx * ly >= (Int128)dy * lx ? (dx, lx) : (dy, ly);
+        if (at >= of) return false;
+        long kx = Crossed(at, of, nx, ax), ky = Crossed(at, of, ny, ay);
+        (cx, nx, cy, ny) = (cx + (int)(sx * kx), nx + kx * Cell, cy + (int)(sy * ky), ny + ky * Cell);
+        return true;
+    }
+
+    /// <summary>
+    /// How far along an axis a ray from spot <paramref name="c"/>, its next line <paramref name="n"/> on, goes till it is between
+    /// <paramref name="lo"/> and <paramref name="hi"/>, over <paramref name="length"/>: none for never.
+    /// </summary>
+    private static (long Far, long Of)? Entry(int lo, int hi, int s, long length, int c, long n) =>
+        c >= lo && c <= hi ? (0, 1)
+        : s > 0 && c < lo ? (n + (lo - 1L - c) * Cell, length)
+        : s < 0 && c > hi ? (n + (c - 1L - hi) * Cell, length)
+        : null;
+
+    /// <summary>How many lines an axis whose next is <paramref name="n"/> on, of <paramref name="length"/>, crosses before <paramref name="at"/> over <paramref name="of"/> of the ray.</summary>
+    private static long Crossed(Int128 at, Int128 of, long n, long length)
+    {
+        if (length == 0) return 0;
+        Int128 over = at * length - (Int128)n * of;
+        return over <= 0 ? 0 : (long)((over - 1) / (Cell * of)) + 1;
     }
 }

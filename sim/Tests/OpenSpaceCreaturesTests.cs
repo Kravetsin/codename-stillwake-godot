@@ -1,4 +1,7 @@
 using System.Text.Json.Nodes;
+using FsCheck;
+using FsCheck.Fluent;
+using FsCheck.Xunit;
 using Stillwake.Sim.Creatures;
 using Stillwake.Sim.Crew;
 using Stillwake.Sim.Debris;
@@ -139,5 +142,72 @@ public class OpenSpaceCreaturesTests
         w.Run(200);
         Assert.False(c.Dead);
         Assert.Equal(0, CreaturesModule.Hunting(c));
+    }
+
+    /// <summary>A point in thousandths: on the grid, by it, or far out, up to <paramref name="far"/> cells.</summary>
+    private static Gen<(int X, int Y)> Point(int far) =>
+        from kind in Gen.Choose(0, 2)
+        from x in kind switch { 0 => Gen.Choose(0, 200 * Unit), 1 => Gen.Choose(-40 * Unit, 240 * Unit), _ => Gen.Choose(-far * Unit, far * Unit) }
+        from y in kind switch { 0 => Gen.Choose(0, 60 * Unit), 1 => Gen.Choose(-40 * Unit, 100 * Unit), _ => Gen.Choose(-far * Unit, far * Unit) }
+        select (x, y);
+
+    /// <summary>
+    /// Lines, half of them from a cell's middle to another's, as a creature looks at a hero, so some pass a wall's corner exactly;
+    /// some from a cell's corner.
+    /// </summary>
+    private static Gen<((int X, int Y) From, (int X, int Y) To)> Lines(int far) =>
+        from a in Point(far)
+        from b in Point(far)
+        from kind in Gen.Choose(0, 3)
+        select kind switch
+        {
+            0 => ((Spot.Down(a.X, Unit) * Unit, Spot.Down(a.Y, Unit) * Unit), b),
+            1 or 2 => ((Spot.Down(a.X, Unit) * Unit + Unit / 2, Spot.Down(a.Y, Unit) * Unit + Unit / 2), (Spot.Down(b.X, Unit) * Unit + Unit / 2, Spot.Down(b.Y, Unit) * Unit + Unit / 2)),
+            _ => (a, b),
+        };
+
+    /// <summary>
+    /// Where past the grid is open, a line of sight (<c>FirstSolid</c>) and a body's way (<c>Clear</c>) walk only their part over
+    /// the grid: each answers as the whole walk does, on lines from and to far off the grid, walls drawn at random.
+    /// </summary>
+    [Property(MaxTest = 60)]
+    public Property ALineAndAWayWalkedOverTheGridOnlyAnswerAsTheWholeWalk() => Prop.ForAll(
+        Gen.Choose(0, int.MaxValue).ToArbitrary(), Lines(3000).ArrayOf(150).ToArbitrary(), (seed, lines) =>
+        {
+            var rng = new Rng(new RngState { S = (uint)seed });
+            int density = 1 + (int)rng.Below(30);
+            var rows = Enumerable.Range(0, 60).Select(_ => new string([.. Enumerable.Range(0, 200).Select(_ => rng.Below(100) < density ? '#' : ' ')]));
+            var w = new Scenario(Layout.Parse([.. rows]));
+            var m = w.M.Creatures;
+            var body = Catcher.Body;
+            foreach (var ((x0, y0), (x1, y1)) in lines)
+            {
+                Spot? whole = null;
+                Rays.Walk(x0, y0, (long)x1 - x0, (long)y1 - y0, at =>
+                {
+                    if (!m.Stops(at)) return false;
+                    whole = at;
+                    return true;
+                });
+                if (m.FirstSolid(x0, y0, x1, y1) != whole) return false.Label($"sight ({x0}, {y0}) to ({x1}, {y1}): {whole}");
+                // A body's way from where it may stand, as Clear walks it all: in steps of half a cell.
+                if (m.Overlaps(body, x0, y0)) continue;
+                long dx = (long)x1 - x0, dy = (long)y1 - y0;
+                int steps = (int)Math.Max(1, (Math.Max(Math.Abs(dx), Math.Abs(dy)) + Unit / 2 - 1) / (Unit / 2));
+                bool clear = true;
+                for (int i = 1; i <= steps && clear; i++) clear = !m.Overlaps(body, x0 + (int)(dx * i / steps), y0 + (int)(dy * i / steps));
+                if (m.Clear(body, x0, y0, x1, y1) != clear) return false.Label($"way ({x0}, {y0}) to ({x1}, {y1}): {clear}");
+            }
+            return true.ToProperty();
+        });
+
+    /// <summary>A review's case: a line from far off through a wall cell's exact corner is stopped by it, as the whole walk is.</summary>
+    [Fact]
+    public void ALineFromFarOffThroughAWallsCornerIsStoppedByIt()
+    {
+        var rows = Enumerable.Range(0, 60).Select(y => new string([.. Enumerable.Range(0, 200).Select(x => (x, y) == (58, 19) ? '#' : ' ')]));
+        var m = new Scenario(Layout.Parse([.. rows])).M.Creatures;
+        Assert.Equal(new Spot(58, 19), m.FirstSolid(60_500, 20_500, m.Middle(-1465), m.Middle(-285)));
+        Assert.False(m.Sees(60_500, 20_500, (-1465, -285)));
     }
 }

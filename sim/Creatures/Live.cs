@@ -116,10 +116,11 @@ public sealed partial class CreaturesModule
         if (Plane.Left < 0 && InPlane(s, x0, y0))
         {
             if (!InPlane(s, x1, y1)) return false;
-            long half = s.Width * Unit / 2, height = s.Height * Unit;
-            if (Crossing(x0, y0, dx, dy, -half - Unit, -Unit, (long)_grid.Width * Unit + half + Unit, (long)_grid.Height * Unit + height + Unit)
-                is not var (lo, hi)) return true;
-            (from, to) = ((int)Math.Max(1, lo * steps / Along - 1), (int)Math.Min(steps, hi * steps / Along + 1));
+            int half = s.Width * Unit / 2;
+            // A body touches the grid with its bottom middle in these, each a thousandth wider for the steps' rounding.
+            if (Steps(x0, dx, steps, -half, _grid.Width * Unit + half) is not var (xFrom, xTo)
+                || Steps(y0, dy, steps, 0, (_grid.Height + s.Height) * Unit) is not var (yFrom, yTo)) return true;
+            (from, to) = (Math.Max(1, Math.Max(xFrom, yFrom)), Math.Min(steps, Math.Min(xTo, yTo)));
         }
         for (int i = from; i <= to; i++)
             if (Overlaps(s, x0 + (int)(dx * i / steps), y0 + (int)(dy * i / steps))) return false;
@@ -134,28 +135,17 @@ public sealed partial class CreaturesModule
         return plane.Contains(Spot.Down(x - half, Unit), Spot.Down(y - s.Height * Unit, Unit)) && plane.Contains(Spot.Down(x + half - 1, Unit), Spot.Down(y - 1, Unit));
     }
 
-    /// <summary>The fractions of a way that <see cref="Crossing"/> counts in: a way is <c>Along</c> long.</summary>
-    private const long Along = 1 << 20;
-
     /// <summary>
-    /// The part of the way from (<paramref name="x"/>, <paramref name="y"/>) by (<paramref name="run"/>, <paramref name="rise"/>) that may
-    /// lie within the box, open at its sides, as fractions of <see cref="Along"/>, widened a little either way; null for none.
+    /// The steps <c>i</c> of <paramref name="steps"/> along a way from <paramref name="from"/> by <paramref name="by"/>, each at
+    /// <c>from + by * i / steps</c>, that may fall between <paramref name="lo"/> and <paramref name="hi"/>, a step wider either way for
+    /// the rounding; none for none.
     /// </summary>
-    private static (long Lo, long Hi)? Crossing(long x, long y, long run, long rise, long left, long top, long right, long bottom)
+    private static (int From, int To)? Steps(long from, long by, int steps, long lo, long hi)
     {
-        long lo = 0, hi = Along;
-        foreach (var (from, by, min, max) in (ReadOnlySpan<(long, long, long, long)>)[(x, run, left, right), (y, rise, top, bottom)])
-        {
-            if (by == 0)
-            {
-                if (from <= min || from >= max) return null;
-                continue;
-            }
-            long a = Floor((min - from) * Along, by), b = Floor((max - from) * Along, by);
-            lo = Math.Max(lo, Math.Min(a, b) - 1);
-            hi = Math.Min(hi, Math.Max(a, b) + 2);
-        }
-        return lo <= hi ? (Math.Max(0, lo), Math.Min(Along, hi)) : null;
+        if (by == 0) return from >= lo - 1 && from <= hi + 1 ? (0, steps) : null;
+        long a = Floor((lo - 1 - from) * steps, by), b = Floor((hi + 1 - from) * steps, by);
+        long first = Math.Max(0, Math.Min(a, b) - 1), last = Math.Min(steps, Math.Max(a, b) + 1);
+        return first <= last ? ((int)first, (int)last) : null;
     }
 
     /// <summary><paramref name="a"/> over <paramref name="b"/>, rounded down.</summary>
@@ -414,21 +404,15 @@ public sealed partial class CreaturesModule
     /// </summary>
     internal Spot? FirstSolid(int x0, int y0, int x1, int y1)
     {
-        long run = (long)x1 - x0, rise = (long)y1 - y0;
         // Where the plane past the grid is open (space-layers), nothing past it stops a line: only its part over the grid is walked.
-        if (Plane.Left < 0)
-        {
-            if (Crossing(x0, y0, run, rise, -2 * Unit, -2 * Unit, (_grid.Width + 2L) * Unit, (_grid.Height + 2L) * Unit) is not var (lo, hi)) return null;
-            long skipX = run * lo / Along, skipY = rise * lo / Along;
-            (x0, y0, run, rise) = (x0 + (int)skipX, y0 + (int)skipY, run * hi / Along - skipX, rise * hi / Along - skipY);
-        }
+        var grid = Plane.Left < 0 ? new Box(0, 0, _grid.Width - 1, _grid.Height - 1) : (Box?)null;
         Spot? first = null;
-        Rays.Walk(x0, y0, run, rise, at =>
+        Rays.Walk(x0, y0, (long)x1 - x0, (long)y1 - y0, at =>
         {
             if (!Stops(at)) return false;
             first = at;
             return true;
-        });
+        }, grid);
         return first;
     }
 

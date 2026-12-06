@@ -37,7 +37,9 @@ number when it merges (77 today), as two developers share them.
 - **What goes away:** far pieces and floating loot that no hero has seen for `Linger` (30 s), as far debris does today.
   **Floating loot near the ship counts as seen** (the build zone grown by the far field's keep box), so a stack thrown out
   of the airlock drifts as it does today. Bodies and towed pieces never go away by distance or sight; a body still goes
-  after `BodyLasts` (10 min), as today.
+  after `BodyLasts` (10 min), as today. **Creatures go by the keep boxes, as on the grid today:** those round a hero far out
+  stay; those by the ship that no hero is near go (a hero 300 cells from the ship already loses them), and a wreck's guards
+  are not spawned again.
 - **No wall anyone meets.** The integers set one limit, `Space.Reach`: 1 000 000 cells from the grid every way, some 9 hours
   of straight flight; a spot past it is clamped to it. Past about 250 000 cells (2 hours) the client's float32 makes bodies
   shake; no content is placed past 100 000.
@@ -214,16 +216,19 @@ The audit of every grid bound with its file:line was made on `899c9e15`; each st
   every creature's `path` and the notes `aim`, `blinkAt`, `blinkTo`, `driftX`, `driftY`, `held`, `sampleX`, `sampleY`,
   `sought`, `spot`: a creature from an older save plans and aims again.
 - Cost: `Clear` and `FirstSolid` walk only the part of a way that may touch the grid where the plane is open, so a catcher a
-  million cells from its quarry costs no more than one beside it.
+  million cells from its quarry costs no more than one beside it. The line stays exact: `Rays.Walk` with a box skips its own
+  counters to where the ray may first be in the box and ends past it; `Clear` walks only the steps whose body may touch it.
 - Client: `HunterView` reads `Fight.Held`/`Ghost` and `Mark.At` as spots.
 - Tests: `OpenSpaceCreaturesTests` (a catcher hunts a hero 500 cells out round a full-height hull, past the grid's top or
-  bottom, and hurts it; the only hero far out keeps the guards round it past `Linger`; two heroes 5 000 cells apart each
-  keep pieces, floating loot and creatures; the format-80 migration); `SentryTests` (a sentry rides its wreck past the
+  bottom, and hurts it; with the only hero far out, the creatures round it are kept, past `Linger`; two heroes 5 000 cells
+  apart each keep pieces, floating loot and creatures; a line of sight and a body's way walked over the grid only answer as
+  the whole walk does, bit by the first shortcut, which saw through a wall's corner; the format-80 migration); `SentryTests` (a sentry rides its wreck past the
   grid; a wreck off the grid takes guards as one on it does; on a wreck at the grid's top it sits past it and comes home);
   `CreaturesInvariantTests` gains the ship property (within `Reach`, out of the hull but a sentry or a leaving catcher;
   bit by dropping `Solid`'s reach). Planet tests set the grid's surface too (`CreaturesTesting.Planet`), so past its edge
   is solid there as in a real planet. The creatures fuzz fires from wrecks off the grid.
-- Not done: the net (Debris' machine) still catches only on the grid, as nets stand on it.
+- Accepted limitation: a net catches only on the grid. It belongs to Debris and stands on the grid, so what it catches is
+  on the grid too.
 - Left for A-5: the hero still walls at the grid; the client's `Aim` off the grid.
 
 ### A-5 — The client opens (try, then ship; ~200 lines)
