@@ -124,17 +124,13 @@ public partial class Figure : Node2D
     private string? _bodyWorn = Stillwake.Content.Suit.Basic;
     /// <summary>A switched body's lights drawn unlit over its parts (2026-11-03-the-regen-suit): each band layer, its part, its part's name, whether a far limb's, the light it gives (2026-11-03-hero-lights).</summary>
     private readonly List<(Sprite2D Light, Sprite2D Part, string Name, bool Far, Glow Glow)> _bands = [];
-    /// <summary>The collar's arcs and the socket's pip of an empty belt, over the chest.</summary>
-    private readonly Sprite2D _arcs = new() { Centered = false, Material = Unshaded }, _pip = new() { Centered = false, Material = Unshaded };
-    /// <summary>The light the tracker, the arcs and the pip give (2026-11-03-hero-lights), and every light of the hero's own.</summary>
+    /// <summary>The light the tracker gives (2026-11-03-hero-lights), and every light of the hero's own.</summary>
     /// <summary>A helmet's goggles lit, its <c>_lit</c> picture (tracker-catchers), and the light they give.</summary>
     private readonly Sprite2D _eyes = new() { Centered = false, Material = Unshaded, Visible = false };
     private readonly Glow _eyesGlow = new() { Reach = L.TrackerReach, Keep = L.TrackerKeep };
-    private readonly Glow _trackerGlow = new() { Reach = L.TrackerReach, Keep = L.TrackerKeep }, _arcsGlow = new() { Reach = L.SuitReach, Keep = L.SuitKeep },
-        _pipGlow = new() { Reach = L.SuitReach, Keep = L.SuitKeep, Colour = new Color(L.SuitPip.R, L.SuitPip.G, L.SuitPip.B) * L.SuitPipLight };
+    private readonly Glow _trackerGlow = new() { Reach = L.TrackerReach, Keep = L.TrackerKeep };
     private readonly List<Glow> _glows = [];
     private bool _givesLight = true;
-    private static readonly Color SuitLight = new(L.SuitLight.R, L.SuitLight.G, L.SuitLight.B);
     private Sprite2D _chest = null!;
     private static readonly Material Unshaded = new CanvasItemMaterial { LightMode = CanvasItemMaterial.LightModeEnum.Unshaded };
     private static readonly Dictionary<string, Texture2D?> Lights = new();
@@ -323,10 +319,6 @@ public partial class Figure : Node2D
         pack.Position = new Vector2((float)-Back, (float)(-Rig.Shoulder - Rig.H * 0.02));
         var chest = _chest = Part("torso");
         chest.Position = new Vector2(0, (float)-Rig.Neck);
-        chest.AddChild(_arcs);
-        chest.AddChild(_pip);
-        Gives(_arcs, _arcsGlow);
-        Gives(_pip, _pipGlow);
         _jetpack = new Sprite2D { Texture = PixelArt.Picture("hero_jetpack"), Centered = false, Visible = false };
         _jetpack.Position = pack.Position + new Vector2(-2, -1);
         Lit.Set(_jetpack);
@@ -639,9 +631,6 @@ public partial class Figure : Node2D
     public bool Aimed { get; private set; }
 
     private bool _wasAiming;
-
-    /// <summary>The suit's mode, its belt's charge and the breath's phase (once the regen suit's, now unworn): what a switched body's lights show; all off by default.</summary>
-    public (bool On, bool Charged, double Phase) Suit { get; set; }
 
     /// <summary>What its tracker shows (tracker-catchers): steady, or blinking urgently from the alarm on (<see cref="TrackerBlink"/>).</summary>
     public Sim.Crew.Signal Signal { get; set; }
@@ -1097,8 +1086,6 @@ public partial class Figure : Node2D
         _pack.Visible = body != null;
         foreach (var (light, part, name, _, glow) in _bands)
             Show(light, glow, body is { } b ? $"hero_{b}_{name}_lit" : null, part.Offset);
-        Show(_arcs, _arcsGlow, body is { } a ? $"hero_{a}_arcs" : null, _chest.Offset);
-        Show(_pip, _pipGlow, body is { } p ? $"hero_{p}_pip" : null, _chest.Offset);
         _shell.Visible = _visor.Visible = helmet != null;
         Show(_eyes, _eyesGlow, helmet != null ? $"hero_{helmet}_lit" : null, _shell.Offset);
         FitHelmet(helmet);
@@ -1292,8 +1279,8 @@ public partial class Figure : Node2D
         _trackerGlow.Colour = colour * (L.Tracker * (float)level);
     }
 
-    /// <summary>A switched body's lights as its suit is now (<see cref="Suit"/>): the wave, the arcs and the empty belt's pip.</summary>
-    private void ShowSuit()
+    /// <summary>A body's bands: dark, unless a catcher's gear lights them (<see cref="GearLights"/>).</summary>
+    private void ShowBands()
     {
         _eyes.Visible = false;
         _eyesGlow.Colour = default;
@@ -1302,23 +1289,10 @@ public partial class Figure : Node2D
             ShowGear(gear);
             return;
         }
-        var (on, charged, phase) = Suit;
-        bool glows = on && charged;
-        foreach (var (light, _, name, far, glow) in _bands)
-        {
-            light.Visible = glows && light.Texture != null;
-            if (!light.Visible) continue;
-            float strength = (float)(SuitGlow.Bands(phase, SuitGlow.UpOf(name)!.Value) * (far ? SuitArt.FarShade : 1));
-            light.Modulate = new Color(1, 1, 1, strength);
-            glow.Colour = SuitLight * (L.SuitBand * strength);
-        }
-        _arcs.Visible = glows && _arcs.Texture != null;
-        _arcs.Modulate = new Color(1, 1, 1, (float)SuitGlow.Arcs(_timeMs));
-        _arcsGlow.Colour = SuitLight * (L.SuitArcs * _arcs.Modulate.A);
-        _pip.Visible = on && !charged && _pip.Texture != null && SuitGlow.Pip(_timeMs);
+        foreach (var (light, _, _, _, glow) in _bands) (light.Visible, glow.Colour) = (false, default);
     }
 
-    /// <summary>A catcher's receiver, on near limbs only, and its goggles, lit as <see cref="GearLights"/> says; its arcs and pip never.</summary>
+    /// <summary>A catcher's receiver, on near limbs only, and its goggles, lit as <see cref="GearLights"/> says.</summary>
     private void ShowGear((double Receiver, double Eyes, int EyesColour) gear)
     {
         var colour = new Color((uint)((_colour ?? 0xffffff) << 8 | 0xff));
@@ -1329,8 +1303,6 @@ public partial class Figure : Node2D
             light.Modulate = new Color((float)r, (float)g, (float)b, (float)a);
             glow.Colour = light.Visible ? colour * (L.Tracker * (float)gear.Receiver) : default;
         }
-        _arcs.Visible = _pip.Visible = false;
-        _arcsGlow.Colour = default;
         var eyes = new Color((uint)(gear.EyesColour << 8 | 0xff));
         _eyes.Visible = _eyes.Texture != null && gear.Eyes > 0;
         _eyes.Modulate = eyes with { A = (float)Math.Min(1, gear.Eyes) };
@@ -1512,7 +1484,7 @@ public partial class Figure : Node2D
         }
         ShowLampDrone(hero.Facing, elapsedMs);
         ShowTracker();
-        ShowSuit();
+        ShowBands();
         // Walking backwards, away from where it faces, the stride runs backwards too. On the ground only the
         // way along counts, so a stair keeps the stride of the flat; on a ladder only the way up or down.
         double moved = _last is var (lx, ly) ? (pose == Pose.Climb ? Math.Abs(hero.Y - ly) : (double)(hero.X - lx) * hero.Facing) / Hero.Unit : 0;

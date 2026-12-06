@@ -35,15 +35,11 @@ public class AirCuesTests
         Assert.NotNull(Report.EatOf("ration", null, [new Exert(true)]));
     }
 
-    /// <summary>After a breath the wave reaches the boots first and the collar last, and rests between (2026-11-03-the-regen-suit).</summary>
+    /// <summary>Bands sit up the body from the boots to the collar; the head has none.</summary>
     [Fact]
-    public void TheSuitsWaveClimbsFromTheBootsToTheCollar()
+    public void BandsSitFromTheBootsToTheCollar()
     {
-        double shin = SuitGlow.UpOf("leg")!.Value, torso = SuitGlow.UpOf("torso")!.Value;
-        Assert.True(SuitGlow.Bands(0.02, shin) > SuitGlow.Bands(0.02, torso));
-        Assert.True(SuitGlow.Bands(torso * SuitGlow.Climb, torso) > SuitGlow.Bands(torso * SuitGlow.Climb, shin));
-        Assert.Equal(1, SuitGlow.Bands(torso * SuitGlow.Climb, torso), 6);
-        Assert.Equal(SuitGlow.Rest, SuitGlow.Bands(0.99, shin), 6);
+        Assert.True(SuitGlow.UpOf("leg") < SuitGlow.UpOf("arm") && SuitGlow.UpOf("arm") < SuitGlow.UpOf("torso"));
         Assert.Null(SuitGlow.UpOf("head"));
     }
 
