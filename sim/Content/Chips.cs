@@ -178,4 +178,8 @@ public static class Chips
 
     /// <summary>The families a broken <paramref name="item"/> may drop on a surface of kind <paramref name="place"/>; null for none.</summary>
     public static IReadOnlyList<string>? PoolOf(string item, string place) => NoChips.Contains(item) ? null : Pool;
+
+    /// <summary>The families a merge may give: <paramref name="branch"/>'s slot chips, or every living family for living chips.</summary>
+    public static IReadOnlyList<string> MergePoolOf(Branch branch, bool living) =>
+        Pool.Where(f => living ? Of(f).Living != Living.None : Of(f).Living == Living.None && Of(f).Branch == branch).ToList();
 }

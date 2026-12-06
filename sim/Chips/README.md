@@ -45,6 +45,10 @@ numbers and families in `Content.Chips` ([chips.md](../../docs/plans/chips.md)).
   (`PoolOf`: rock, soil, ice, contraband crates), and then no Rng drawn. Else chance `min(1000, DropPerHp × hp)` ‰;
   the best of `1 + hp / RollEveryHp` tier rolls (`TierOdds`); a family from the pool; each amount its base × tier ×
   0.8–1.2, at least 1, unless `Fixed`; tips and a living chip's `When` rolled. Into storage with `NextChip`.
+- **Merging** (`Merge`, chips.md §5): four chips of storage give one new chip, rolled as a drop is, with `NextChip`; the
+  four are gone. Its branch is one of the four's, drawn alike; its tier `(sum + 1) / 4`, a half rounding down, then half
+  the time one up, never past `Tiers`; its family drawn from that branch's slot pool (`MergePoolOf`). Living chips merge
+  only with living chips, into a living family; organs never. The window shows no odds: the result is a surprise (user).
 - A command is never refused for the hero's state: a gasping hero can still put a core back.
 
 ## How the chips reach the game
@@ -64,19 +68,20 @@ numbers and families in `Content.Chips` ([chips.md](../../docs/plans/chips.md)).
 - **Commands:** `SetCores(Branch, N)` — `chips.noFreeCore` (below none, the overseers', past the spare); `Install(Chip,
   Host, X, Y)` — `chips.gone` (not in storage, living, no such host), `chips.wrongBranch` (a host of another branch or an
   overseer's), `chips.noPlace` (pins or tips taken); `Remove(Chip)` — `chips.sealed` (an overseer's), `chips.gone`;
-  `Plant(Chip, X, Y)`, also moving a planted one, and `Uproot(Chip)` — `chips.gone` (not a living chip there).
+  `Plant(Chip, X, Y)`, also moving a planted one, and `Uproot(Chip)` — `chips.gone` (not a living chip there);
+  `Merge(A, B, C, D)` — `chips.gone` (one not in storage, or twice), `chips.cannotMerge` (an organ, living with slot chips).
 - **Fuzz:** every command, refused ones too; one in eight on any id.
 
 ## Invariants
 
 - Fed chips a branch = min(its cores, its seated chips); a host fed whenever its child is; cores never below none and
   never past the player's four; each chip id once on a board and below `NextChip`; a living chip grips the nearest in
-  reach (`ChipsTests.AnyEditsKeepTheBoardWhole`).
+  reach; a merge takes four and gives one (`ChipsTests.AnyEditsKeepTheBoardWhole`).
 - Overseers' chips are content: nothing the player sends changes them.
 
 ## Deliberately not handled
 
-- Seals never break and merge does not exist yet (stage 2, 3 in `docs/plans/board.md`).
+- Seals never break and keystones do not exist yet (stage 3 in `docs/plans/board.md`).
 - Storage has no cap. Boards are keyed by peer id: after a load, whoever joins a slot gets its board.
 - In co-op the breaker gets the chip; nobody else sees another player's board.
 - `chargeLeaks` and `gadgetsWeaker` seals are words only until their stats exist.

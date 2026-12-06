@@ -19,6 +19,15 @@ public class ItemCardTests
     /// <summary>What a card's rows say, value and label, in order: the signs and groups are checked on their own.</summary>
     private static (string, string)[] Said(IReadOnlyList<CardTile>? tiles) => [.. tiles!.Select(t => (t.Value, t.Label))];
 
+    /// <summary>A food card's kcal row has no sign: drawn as an empty square, never thrown on (hovering food threw).</summary>
+    [Fact]
+    public void ARowWithNoSignDrawsAnEmptySquare()
+    {
+        var row = Assert.Single(ItemCards.FoodRows(Spec.Foods.All[0]));
+        Assert.Equal(CardSign.None, row.Sign);
+        Assert.DoesNotContain("<path", CardSigns.Svg(row.Sign, 24));
+    }
+
     [Fact]
     public void TakeTheAxesNumbersFromContentWithItsSwingAndReachButNoDamageASecond()
     {

@@ -49,9 +49,9 @@ public class ChipsTests
         w.Run(count * Content.Crew.BreathEvery - w.Crew().Clock % Content.Crew.BreathEvery);
 
     /// <summary>The pod room with hero 0 out in the vacuum past the pod, suited and fed.</summary>
-    private static Scenario Out()
+    private static Scenario Out(uint seed = 1)
     {
-        var w = new Scenario(PodRoom);
+        var w = new Scenario(PodRoom, seed);
         w.Do(new EnterCell(Beyond)).Run();
         return w.Fed();
     }
@@ -625,6 +625,101 @@ public class ChipsTests
         Assert.Equal(C.FirstId + 2, Give(w, C.Tank).Id);
     }
 
+    // Merging.
+
+    /// <summary>Four chips of <paramref name="families"/> at <paramref name="tiers"/> merged on a world of <paramref name="seed"/>: the board after.</summary>
+    private static (Scenario W, int[] Ids) Merged(uint seed, string[] families, int[] tiers)
+    {
+        var w = Out(seed);
+        var ids = families.Select((family, i) => Give(w, family, tiers[i]).Id).ToArray();
+        w.Do(new Merge(ids[0], ids[1], ids[2], ids[3])).Run();
+        return (w, ids);
+    }
+
+    [Fact]
+    public void FourStoredChipsMergeIntoOneNewChipAndAreGone()
+    {
+        var (w, ids) = Merged(1, [C.Tank, C.Tank, C.Alveoli, C.Tank], [1, 1, 1, 1]);
+        Assert.Empty(w.Refusals);
+        var made = Assert.Single(BoardOf(w).Storage);
+        Assert.Equal(C.FirstId + 4, made.Id);
+        Assert.Equal(C.FirstId + 5, w.M.Chips.NextChip);
+        Assert.DoesNotContain(made.Id, ids);
+        Assert.Contains(made.Family, C.MergePoolOf(Branch.Air, living: false));
+        Assert.All(made.Effects, e => Assert.NotEqual(0, e.Amount));
+    }
+
+    [Theory]
+    [InlineData(new[] { 2, 2, 3, 3 }, new[] { 2, 3 })]
+    [InlineData(new[] { 1, 1, 1, 2 }, new[] { 1, 2 })]
+    [InlineData(new[] { 2, 3, 3, 3 }, new[] { 3, 4 })]
+    [InlineData(new[] { 1, 1, 2, 2 }, new[] { 1, 2 })]
+    [InlineData(new[] { 4, 4, 4, 4 }, new[] { 4 })]
+    public void TheTierIsTheAverageAHalfRoundingDownThenHalfTheTimeOneUpNeverPastTheLast(int[] tiers, int[] outcomes)
+    {
+        var seen = new SortedSet<int>();
+        for (uint seed = 1; seed <= 40; seed++)
+            seen.Add(Assert.Single(BoardOf(Merged(seed, [C.Tank, C.Tank, C.Tank, C.Tank], tiers).W).Storage).Tier);
+        Assert.Equal(outcomes, seen);
+    }
+
+    [Fact]
+    public void EachChipIsAQuarterOfTheChanceForItsBranch()
+    {
+        int charge = 0, runs = 400;
+        for (uint seed = 1; seed <= runs; seed++)
+        {
+            var made = Assert.Single(BoardOf(Merged(seed, [C.Tank, C.Alveoli, C.Tank, C.Nerve], [1, 1, 1, 1]).W).Storage);
+            if (made.Kind.Branch == Branch.Charge) charge++;
+            else Assert.Equal(Branch.Air, made.Kind.Branch);
+        }
+        // A quarter of 400 is 100; three spreads either way.
+        Assert.InRange(charge, 70, 130);
+    }
+
+    [Fact]
+    public void LivingChipsMergeIntoALivingChipWithItsCondition()
+    {
+        var families = new SortedSet<string>();
+        for (uint seed = 1; seed <= 20; seed++)
+        {
+            var (w, _) = Merged(seed, [C.Amplifier, C.Muffler, C.Amplifier, C.Amplifier], [1, 1, 1, 1]);
+            Assert.Empty(w.Refusals);
+            var made = Assert.Single(BoardOf(w).Storage);
+            Assert.NotEqual(Living.None, made.Kind.Living);
+            families.Add(made.Family);
+        }
+        Assert.Equal([C.Amplifier, C.Muffler], families);
+    }
+
+    [Fact]
+    public void LivingAndSlotChipsOrAnOrganNeverMerge()
+    {
+        var w = Out();
+        var tanks = Enumerable.Range(0, 3).Select(_ => Give(w, C.Tank).Id).ToArray();
+        var amp = Give(w, C.Amplifier);
+        w.Do(new Merge(tanks[0], tanks[1], tanks[2], amp.Id)).Run();
+        w.Do(new Remove(1)).Run();
+        w.Do(new Merge(tanks[0], tanks[1], tanks[2], 1)).Run();
+        Assert.Equal(["chips.cannotMerge", "chips.cannotMerge"], Reasons(w));
+        Assert.Equal(5, BoardOf(w).Storage.Count);
+    }
+
+    [Fact]
+    public void AMergeOfAChipTwiceASeatedOneOrOneGoneIsRefused()
+    {
+        var w = Out();
+        var ids = Enumerable.Range(0, 4).Select(_ => Give(w, C.Tank).Id).ToArray();
+        Seat(w, ChipOf(w, ids[3]), -300, 0);
+        w.Do(new Merge(ids[0], ids[0], ids[1], ids[2]))
+            .Do(new Merge(ids[0], ids[1], ids[2], ids[3]))
+            .Do(new Merge(ids[0], ids[1], ids[2], 99))
+            .Run();
+        Assert.Equal(["chips.gone", "chips.gone", "chips.gone"], Reasons(w));
+        Assert.Equal(3, BoardOf(w).Storage.Count);
+        Assert.Equal(C.FirstId + 4, w.M.Chips.NextChip);
+    }
+
     // Invariants.
 
     private static readonly string[] Families = [C.Tank, C.Alveoli, C.Nerve, C.Regen, C.Adrenaline, C.Metabolism, C.Amplifier, C.Muffler];
@@ -653,6 +748,8 @@ public class ChipsTests
         return null;
     }
 
+    private static int Count(Scenario w) => BoardOf(w).Seated.Count + BoardOf(w).Storage.Count + BoardOf(w).Living.Count;
+
     [Property(MaxTest = 80)]
     public Property AnyEditsKeepTheBoardWhole()
     {
@@ -666,7 +763,12 @@ public class ChipsTests
                 if (step % 3 == 0)
                     Give(w, Families[(int)rng.Below((ulong)Families.Length)], 1 + (int)rng.Below(4), (int)rng.Below(3), (When)rng.Below(5));
                 else
-                    w.Do(w.M.Chips.Fuzz(rng, 0)!).Run();
+                {
+                    int before = Count(w), next = w.M.Chips.NextChip;
+                    var command = w.M.Chips.Fuzz(rng, 0)!;
+                    w.Do(command).Run();
+                    if (command is Merge && w.M.Chips.NextChip > next && Count(w) != before - 3) return false.Label($"a merge left {Count(w)} of {before}");
+                }
                 if (Broken(w) is string why) return false.Label($"after {step}: {why}");
             }
             return true.ToProperty();
