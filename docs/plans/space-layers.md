@@ -128,15 +128,32 @@ The audit of every grid bound with its file:line was made on `899c9e15`; each st
   nothing refused; on a vessel or planet map: solid. `CellOf`/`SpotOf` round-trip on the grid, null off it every way, no
   overflow up to `Reach` (FsCheck). The format step's migration on a saved world.
 
-### A-2 — Rays, shots and blasts walk the plane (~350 lines)
+### A-2 — Rays, shots and blasts walk the plane (ship; a format step) — built on `feat/open-space-rays`
 
-- `Rays.Fan`, `Cast`, `Walk` (Rays.cs:97–126) walk plane columns and rows; only the callback stops them.
-  `ShotFlight.OnGrid` goes; a shot ends by its life or what it meets. `Wave.Spread` (through Bursts.cs:58, 69) spreads in a
-  box round the burst, cells off the grid empty.
-- Hits by column and row, not cell: `Debris.Covers` (Debris.cs:144–150, 399–404), Shots.cs:472, 480, a burst's targets.
-- The client's own-shot prediction and tool rays (`ToolRays.cs`, `GunHand.cs`, `ShotsView.cs`) walk the same way.
-- Tests: a shot fired outside the grid flies its life and hits a piece; a fan hits a wreck outside; a barrel burst outside
-  pushes pieces and hurts a hero.
+- Core: `Rays.Fan`, `Cast`, `Walk` take no grid size and ask the callback of every spot, on the grid or past it; only it
+  stops them. Each caller answers a spot off the grid with Grid's rule (`Blocks` or `Solid` by spot), so on a planet or a
+  vessel a ray still stops at the edge. `ShotFlight.OnGrid` is gone; `Step` answers spots (`Met`, `Last`), the first met
+  standing at an exact corner. `Spot.Under(x, y)` is the spot under a point in thousandths. `Wave.Spread` runs on spots in
+  its box; `enter` is asked off the grid too, and Building answers 0 there on the ship, null past a closed edge.
+- Shots: a shot ends by its life or what it meets; one meeting a closed edge ends unmet at its last spot, as before
+  (`Creatures.EndOf`). `Fire` is refused (`creatures.blocked`) only past `Reach` or a closed edge. `ShotEnd.At`,
+  `ShotEnd.Burst`, `ShotHit.At`, `ShotTick.End` are spots; `Live.Stops(spot)` is what stops a line or a shot (creatures'
+  own movement still reads cells: A-4). Targets by spot: heroes by `At`, creatures and wrecks by box, cells only on the grid.
+- Bursts: `IBuildingOps.Burst` takes a spot and logs every burst, off the grid too (`RecentBurst.At`), so the host's
+  bodies are pushed out there; its wave breaks only cells; `Spray` goes from the burst's cell, else the lowest it broke.
+  A drum's `PendingBurst.At` is the spot under its middle; a creature burst hurts heroes by `Hero.At`.
+- Debris: `TurnedBox.Covers(Spot)`; `Struck`'s fan strikes wrecks past the grid; `Wrecks()` by the spot under a middle.
+- Client: `ToolRays`, `GunHand` (`OwnShot.EndAt`), `ShotsView`, `ShotEnds`, `EscortBodies`, `DebrisBodies` walk and read
+  spots; the width parameters went.
+- **Format step 80** (not planned): a pending drum burst is saved (`debris.bursting`), so its `cell` becomes `at`, decoded
+  by its own surface's width.
+- Tests (`OpenSpaceTests`): a nail fired 30 cells off the ship's grid hits a wreck on it, one fired away flies its whole
+  life; an axe on the grid's edge strikes a wreck past it (proved to bite by restoring the edge stop); a drum burst off the
+  grid is logged with its push and hurts two heroes in its wave, one off the grid; on a planet a nail still ends at the
+  edge and a muzzle past it is refused; a walk across the whole `Reach` visits every column once; the format step's
+  migration. Burst and meteor tests on a tiny grid are ringed in bedrock: past the ship's grid a wave now gets round a row.
+- Left for A-3: `Debris.Hit` drops a broken wreck's loot through the truncating `CellOf`; debris past the grid still goes
+  each tick and is seen by no hero off it.
 
 ### A-3 — Debris, lines and floating loot outside (~400 lines; no format step)
 
@@ -231,7 +248,7 @@ The audit of every grid bound with its file:line was made on `899c9e15`; each st
 - Inputs stay commands: `Enter(X, Y)` from the client, `Moved` from the host's physics, both clamped to `Reach`. Integers
   only; one floor helper; distances first compared by a box in whole cells, squares in `long` only inside it; `2·dy` and
   `x·Unit` stay in range up to `Reach`. Id order everywhere; `StacksSeen` in stack id order.
-- Saves: two format steps (A-1 hero spots, A-4 creature memories), each with its migration test. `FloorStack.Cell` as
+- Saves: three format steps (A-1 hero spots, A-2 pending drum bursts, A-4 creature memories), each with its migration test. `FloorStack.Cell` as
   `int?`, `StacksSeen` and `Piece.Layer` with initializers need none. Old saves keep their grid.
 - Memory: a new ship world's grid-sized arrays shrink by 65%; nothing grows with distance flown. A layer lookup is a few
   comparisons per spawn and per temperature asked. The tint reads the camera's row each frame. A frame costs what is in view.
