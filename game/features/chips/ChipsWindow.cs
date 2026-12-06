@@ -273,9 +273,30 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
         }
         return tabs;
     }
-    private int PerRow => Math.Max(1, (int)((_canvas.Size.X - 16) / (TrayCell + CardGap)));
+    private int PerRow => Math.Max(1, (int)((MergeLeft - 26) / (TrayCell + CardGap)));
     /// <summary>A chip's cell in the tray.</summary>
     private const float TrayCell = 70;
+
+    /// <summary>
+    /// The merge place, right of the tray: the chips picked for it, the client's own until the button sends them; the four sent
+    /// and until when, so the chip that comes of them shows here as the merge's (<see cref="_merged"/>), with no odds before.
+    /// </summary>
+    private readonly Mod?[] _merge = new Mod?[ChipBoard.MergeSlots];
+    private (int[] Ids, float Until)? _merging;
+    private (Mod Mod, float At)? _merged;
+    private const float MergeButtonW = 96;
+    private float MergeLeft => _canvas.Size.X - 20 - MergeButtonW - (ChipBoard.MergeSlots * (TrayCell + CardGap));
+    private Rect2 MergeRect(int i) => new(MergeLeft + (i * (TrayCell + CardGap)), StashTop + TabH, TrayCell, TrayCell);
+    private Rect2 MergeButton => new(MergeLeft + (ChipBoard.MergeSlots * (TrayCell + CardGap)) + 4, StashTop + TabH, MergeButtonW, TrayCell);
+    private bool MergeFull => _merge.All(m => m != null);
+    private bool OnMerge(Vector2 p) => p.Y >= StashTop - 6 && p.X >= MergeLeft - 10;
+    private int MergeSlotAt(Vector2 p)
+    {
+        for (int i = 0; i < _merge.Length; i++)
+            if (MergeRect(i).HasPoint(p)) return i;
+        return -1;
+    }
+    private bool FitsMerge(Mod m) => ChipBoard.FitsMerge(m.Link != Link.None, m.Body, [.. _merge.OfType<Mod>().Select(p => p.Link != Link.None)]);
 
     private readonly PanelContainer _window = new() { Visible = false };
     private readonly Control _canvas = new()
@@ -620,19 +641,30 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
         if (!ReferenceEquals(w.Chips, _read) || w.Peer != _peer) Forget(w);
         var board = w.Chips.BoardOf(w.Peer);
         foreach (int id in _news.Read(w.Chips, board.Storage.Select(c => c.Id), board.Seated.Concat(board.Living).Select(c => c.Id)))
-            if (board.Storage.FirstOrDefault(c => c.Id == id) is { } dropped) _found.Add((ModOf(dropped), _now));
+            if (board.Storage.FirstOrDefault(c => c.Id == id) is { } dropped)
+            {
+                // A chip that comes once the four sent have gone is the merge's: shown by the merge place while the board is out.
+                bool merged = _merging is { } sent && !board.Storage.Any(c => sent.Ids.Contains(c.Id));
+                if (merged) _merging = null;
+                if (merged && _window.Visible) _merged = (ModOf(dropped), _now);
+                else _found.Add((ModOf(dropped), _now));
+            }
+        if (_merging is { } waiting && waiting.Until < _now) _merging = null;
+        bool pruned = false;
+        for (int i = 0; i < _merge.Length; i++)
+            if (_merge[i] is { } picked && !board.Storage.Any(c => c.Id == picked.Id)) (_merge[i], pruned) = (null, true);
         foreach (var (id, until) in _entering.ToList())
             if (until < _now || !board.Storage.Any(c => c.Id == id)) _entering.Remove(id);
         foreach (var (id, (at, until)) in _leaving.ToList())
             if (until < _now || !board.Seated.Concat(board.Living).Any(c => c.Id == id && c.X == (int)at.X && c.Y == (int)at.Y)) _leaving.Remove(id);
-        bool changed = !ReferenceEquals(board, _board) || board.Version != _version;
+        bool changed = !ReferenceEquals(board, _board) || board.Version != _version || pruned;
         if (changed)
         {
             (_board, _version) = (board, board.Version);
             for (int k = 0; k < 3; k++) _given[k] = board.Cores[k];
             Labels();
         }
-        var stash = board.Storage.Where(c => !_entering.ContainsKey(c.Id)).ToList();
+        var stash = board.Storage.Where(c => !_entering.ContainsKey(c.Id) && !_merge.Any(m => m?.Id == c.Id)).ToList();
         if (changed || stash.Count != _stash.Count || stash.Select(c => c.Id).Except(_stash.Select(m => m.Id)).Any())
         {
             _stash = [.. stash.Select(ModOf)];
@@ -660,6 +692,8 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
         _paint.Clear();
         _entering.Clear();
         _leaving.Clear();
+        Array.Clear(_merge);
+        (_merging, _merged) = (null, null);
         (_carried, _pull, _livePull, _fx) = (null, null, null, []);
     }
 
@@ -797,6 +831,31 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
         else if (Source(m.Kind, to, out var host)) send(new Install(m.Id, host?.Mod?.Id, x, y));
     }
 
+    /// <summary>A stored chip let go on the merge place: into <paramref name="slot"/> if free, else the first free one; one that
+    /// does not fit is refused with the sim's words, and stays in the tray.</summary>
+    private void Pick(Mod m, int slot)
+    {
+        if (MergeFull) return;
+        if (!FitsMerge(m))
+        {
+            _refused = (T("chips.cannotMerge"), _now);
+            return;
+        }
+        if (slot < 0 || _merge[slot] != null) slot = Array.IndexOf(_merge, null);
+        _merge[slot] = m;
+    }
+
+    /// <summary>The four picked sent to merge, kept off the tray until the sim takes them; the slots empty at once.</summary>
+    private void SendMerge()
+    {
+        if (!MergeFull) return;
+        int[] ids = [.. _merge.Select(m => m!.Id)];
+        send(new Sim.Chips.Merge(ids[0], ids[1], ids[2], ids[3]));
+        foreach (int id in ids) _entering[id] = _now + SentFor;
+        (_merging, _readAt) = ((ids, _now + SentFor), -99);
+        Array.Clear(_merge);
+    }
+
     private void Input(InputEvent e)
     {
         switch (e)
@@ -818,6 +877,16 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
                     if (b.ButtonIndex == MouseButton.Left && card >= 0)
                     {
                         (_carried, _torn) = (_stash[card], false);
+                        return;
+                    }
+                    if (b.ButtonIndex == MouseButton.Left && MergeSlotAt(b.Position) is >= 0 and var slot && _merge[slot] is { } picked)
+                    {
+                        (_carried, _torn, _merge[slot], _readAt) = (picked, false, null, -99);
+                        return;
+                    }
+                    if (b.ButtonIndex == MouseButton.Left && MergeButton.HasPoint(b.Position))
+                    {
+                        SendMerge();
                         return;
                     }
                     if (b.ButtonIndex == MouseButton.Left && Tabs().FirstOrDefault(t => t.Box.HasPoint(b.Position)) is { Say: not null } tab)
@@ -844,7 +913,8 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
                 {
                     if (_carried is { } carried && b.ButtonIndex == MouseButton.Left)
                     {
-                        LetGo(carried, b.Position.Y < StashTop - 6 ? World(b.Position) : null);
+                        if (!_torn && OnMerge(b.Position)) Pick(carried, MergeSlotAt(b.Position));
+                        else LetGo(carried, b.Position.Y < StashTop - 6 ? World(b.Position) : null);
                         (_carried, _torn) = (null, false);
                         _readAt = -99;
                         return;
@@ -1930,13 +2000,33 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
             var (mod, at) = _found[_found.Count - 1 - i];
             float age = _now - at, a = Math.Clamp(Math.Min(age * 6, (NewsFor - age) * 2), 0, 1);
             float slide = Mathf.Pow(1 - Math.Min(1, age * 5), 2) * 40;
-            var box = new Rect2(new Vector2(size.X - 250 + slide, size.Y - 150 - (i * 62)), new Vector2(230, 54));
-            _c.DrawRect(box, new Color(0.075f, 0.07f, 0.065f, 0.9f * a));
-            _c.DrawRect(new Rect2(box.Position, new Vector2(3, box.Size.Y)), Colours[mod.Kind] with { A = a });
-            DrawLooseChip(box.Position + new Vector2(32, 27), mod, 0.75f, false);
-            _c.DrawString(_font, box.Position + new Vector2(64, 23), mod.Name, HorizontalAlignment.Left, 160, 14, Text with { A = a });
-            _c.DrawString(_font, box.Position + new Vector2(64, 42), T("chips.newChip"), HorizontalAlignment.Left, 160, 12, Dim with { A = a });
+            DrawFound(new Rect2(new Vector2(size.X - 250 + slide, size.Y - 150 - (i * 62)), new Vector2(230, 54)), mod, a, T("chips.newChip"));
         }
+    }
+
+    /// <summary>A found chip's toast: the chip, its name and <paramref name="say"/> under it, at <paramref name="a"/> of full.</summary>
+    private void DrawFound(Rect2 box, Mod mod, float a, string say)
+    {
+        _c.DrawRect(box, new Color(0.075f, 0.07f, 0.065f, 0.9f * a));
+        _c.DrawRect(new Rect2(box.Position, new Vector2(3, box.Size.Y)), Colours[mod.Kind] with { A = a });
+        DrawLooseChip(box.Position + new Vector2(32, 27), mod, 0.75f, false);
+        _c.DrawString(_font, box.Position + new Vector2(64, 23), mod.Name, HorizontalAlignment.Left, 160, 14, Text with { A = a });
+        _c.DrawString(_font, box.Position + new Vector2(64, 42), say, HorizontalAlignment.Left, 160, 12, Dim with { A = a });
+    }
+
+    /// <summary>The merge's chip, over the merge place for a moment, as the drop toast shows a find.</summary>
+    private void DrawMerged()
+    {
+        if (_merged is not { } merged) return;
+        float age = _now - merged.At;
+        if (age > NewsFor)
+        {
+            _merged = null;
+            return;
+        }
+        float a = Math.Clamp(Math.Min(age * 6, (NewsFor - age) * 2), 0, 1);
+        float rise = Mathf.Pow(1 - Math.Min(1, age * 5), 2) * 30;
+        DrawFound(new Rect2(new Vector2(MergeLeft, StashTop - 70 + rise), new Vector2(230, 54)), merged.Mod, a, T("chips.merge.done"));
     }
 
     /// <summary>The screen's own, over the board: the build's list, the tray's hover, the hand and the card.</summary>
@@ -1952,6 +2042,15 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
         }
         int card = CardAt(_hover);
         if (card >= 0 && !Carrying) _c.DrawRect(CardRect(card), Text with { A = 0.35f }, false, 1.5f);
+        int slot = MergeSlotAt(_hover);
+        if (slot >= 0 && !Carrying && _merge[slot] != null) _c.DrawRect(MergeRect(slot), Text with { A = 0.35f }, false, 1.5f);
+        if (Carrying && !_torn && OnMerge(_hover) && !MergeFull)
+        {
+            int to = slot >= 0 && _merge[slot] == null ? slot : Array.IndexOf(_merge, null);
+            _c.DrawRect(MergeRect(to), (FitsMerge(_carried!) ? Text : Red) with { A = 0.5f }, false, 1.5f);
+        }
+        if (!Carrying && MergeFull && MergeButton.HasPoint(_hover)) _c.DrawRect(MergeButton, Text with { A = 0.35f }, false, 1.5f);
+        DrawMerged();
         DrawCarried();
         DrawInfo();
         if (_refused is { } no && _now - no.At < RefusedFor)
@@ -2712,8 +2811,10 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
         Mod? m = null;
         Slot? on = null;
         Live? live = null;
+        Rect2? over = null;
         int card = CardAt(_hover);
-        if (card >= 0) m = _stash[card];
+        if (card >= 0) (m, over) = (_stash[card], CardRect(card));
+        else if (MergeSlotAt(_hover) is >= 0 and var slot) (m, over) = (_merge[slot], MergeRect(slot));
         else if (_hover.Y < StashTop - 6 && LiveAt(World(_hover)) is { } lv) (m, live) = (lv.Mod, lv);
         else if (_hover.Y < StashTop - 6 && ChipAt(World(_hover)) is { } s) (m, on) = (s.Mod, s);
         if (m == null) return;
@@ -2733,7 +2834,7 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
                     : (T("chips.card.waits", ("when", WhenSays(m.When)), ("name", live.Grip.Mod!.Name)), 12, Dim));
             else lines.Add((T("chips.card.rootReaches"), 12, Dim));
             lines.Add((live != null ? T("chips.card.pullOut") : T("chips.card.placeLiving"), 11, Dim));
-            DrawCard(lines, card, m);
+            DrawCard(lines, over, m);
             return;
         }
         if (on != null) lines.Add(on.Awake ? (T("chips.card.works"), 12, Bud) : (T("chips.card.noCore"), 12, Dim));
@@ -2752,16 +2853,16 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
         }
         string hint = on == null ? T("chips.card.dragOn") : m.Overseers ? T("chips.card.shocks") : T("chips.card.pullOut");
         lines.Add((hint, 11, Dim));
-        DrawCard(lines, card, m);
+        DrawCard(lines, over, m);
     }
 
-    private void DrawCard(List<(string Text, int Size, Color Colour)> lines, int card, Mod m)
+    private void DrawCard(List<(string Text, int Size, Color Colour)> lines, Rect2? over, Mod m)
     {
         const float w = 270, pad = 10;
         float h = pad * 2;
         foreach (var l in lines) h += l.Size + 6;
         var at = _hover + new Vector2(18, 18);
-        if (card >= 0) at = new Vector2(CardRect(card).Position.X, StashTop - 10 - h);
+        if (over is { } r) at = new Vector2(r.Position.X, StashTop - 10 - h);
         at = new Vector2(Math.Clamp(at.X, 6, _canvas.Size.X - w - 6), Math.Clamp(at.Y, 6, _canvas.Size.Y - h - 6));
         var box = new Rect2(at, new Vector2(w, h));
         _c.DrawRect(box, new Color(0.075f, 0.07f, 0.065f, 0.96f));
@@ -3124,7 +3225,7 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
         }
         int shown = InTray().Count, rows = (shown + PerRow - 1) / PerRow;
         if (rows > Rows)
-            c.DrawString(_font, new Vector2(w - 10, StashTop + 13), T("chips.tray.rows", ("from", _scroll + 1), ("to", _scroll + Rows), ("n", rows)), HorizontalAlignment.Right, -1, 12, Dim);
+            c.DrawString(_font, new Vector2(MergeLeft - 20, StashTop + 13), T("chips.tray.rows", ("from", _scroll + 1), ("to", _scroll + Rows), ("n", rows)), HorizontalAlignment.Right, -1, 12, Dim);
         for (int i = 0; i < _stash.Count; i++)
         {
             var m = _stash[i];
@@ -3141,6 +3242,37 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
         }
         if (_stash.Count == 0) c.DrawString(_font, new Vector2(14, StashTop + TabH + 30), T("chips.tray.empty"), HorizontalAlignment.Left, -1, 13, Dim);
         else if (shown == 0) c.DrawString(_font, new Vector2(14, StashTop + TabH + 30), T("chips.tray.none"), HorizontalAlignment.Left, -1, 13, Dim);
+        DrawMergePlace();
+    }
+
+    /// <summary>The merge place right of the tray: four slots, empty ones marked by silkscreen corners, and the button.</summary>
+    private void DrawMergePlace()
+    {
+        var c = _c;
+        float left = MergeLeft;
+        c.DrawLine(new Vector2(left - 10, StashTop), new Vector2(left - 10, _canvas.Size.Y - 6), new Color(0.24f, 0.22f, 0.2f), 1);
+        c.DrawString(_font, new Vector2(left, StashTop + 13), T("chips.merge.title"), HorizontalAlignment.Left, -1, 13, Dim);
+        for (int i = 0; i < _merge.Length; i++)
+        {
+            var r = MergeRect(i);
+            if (_merge[i] is not { } m)
+            {
+                c.DrawRect(r, new Color(0.075f, 0.07f, 0.065f));
+                Corners(r.Grow(-8), 9, Silk with { A = 0.6f }, 1);
+                continue;
+            }
+            c.DrawRect(r, new Color(0.11f, 0.105f, 0.1f));
+            c.DrawRect(new Rect2(r.Position + new Vector2(0, r.Size.Y - 3), new Vector2(r.Size.X, 3)), Colours[m.Kind] with { A = 0.8f });
+            DrawLooseChip(r.GetCenter() - new Vector2(0, 1), m, 0.95f, false);
+        }
+        var button = MergeButton;
+        bool ready = MergeFull;
+        int n = _merge.Count(m => m != null);
+        c.DrawRect(button, ready ? new Color(0.17f, 0.16f, 0.15f) : new Color(0.1f, 0.095f, 0.09f));
+        if (ready) c.DrawRect(new Rect2(button.Position + new Vector2(0, button.Size.Y - 2), new Vector2(button.Size.X, 2)), Gold);
+        var middle = button.GetCenter();
+        c.DrawString(_font, new Vector2(button.Position.X, middle.Y - 2), T("chips.merge.button"), HorizontalAlignment.Center, button.Size.X, 14, ready ? Text : Dim);
+        c.DrawString(_font, new Vector2(button.Position.X, middle.Y + 16), $"{n}/{ChipBoard.MergeSlots}", HorizontalAlignment.Center, button.Size.X, 12, ready ? Gold : Dim);
     }
 
     private static Vector2 PointAt(Vector2[] pts, float[] along, float at)

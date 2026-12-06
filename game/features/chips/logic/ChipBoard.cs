@@ -6,7 +6,8 @@ using C = Stillwake.Content.Chips;
 
 namespace Stillwake.Game.Features.Chips;
 
-/// <summary>What the chip-board window decides itself (chip-board): where a dropped chip's trace leaves from, and a new hero's air.</summary>
+/// <summary>What the chip-board window decides itself (chip-board): where a dropped chip's trace leaves from, which chips fit the
+/// merge place, and a new hero's air.</summary>
 public static class ChipBoard
 {
     /// <summary>A new hero's air: the lungs' less what the overseers' seals take.</summary>
@@ -29,6 +30,17 @@ public static class ChipBoard
         }
         return best < double.MaxValue;
     }
+
+    /// <summary>The merge place's slots: four chips of storage merge into one.</summary>
+    public const int MergeSlots = 4;
+
+    /// <summary>
+    /// Whether a chip, <paramref name="living"/> or an <paramref name="organ"/>, fits the merge place beside the chips already
+    /// <paramref name="picked"/>, each living or not: never an organ, living only with living, only while a slot is free. The
+    /// sim's <c>Merge</c> refuses the rest; the client never sends a mix.
+    /// </summary>
+    public static bool FitsMerge(bool living, bool organ, IReadOnlyCollection<bool> picked) =>
+        !organ && picked.Count < MergeSlots && picked.All(p => p == living);
 }
 
 /// <summary>
