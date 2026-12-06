@@ -427,9 +427,7 @@ public static class Loot
         [
             new(Stretches.Contraband, 1, 1),
             new("powerDriver", 1, 1, OneIn: 16),
-            new(Helmet.Heavy, 1, 1, OneIn: 20),
             new("plasmaCutter", 1, 1, OneIn: 20),
-            new("regenSuit", 1, 1, OneIn: 24),
         ]),
         // The farthest prize: air for the way home, and now and then a circuit.
         ("podCluster",

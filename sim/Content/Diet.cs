@@ -15,6 +15,9 @@ public static class Diet
     /// <summary>Ticks per kcal lost while a surplus lasts: 25% slower.</summary>
     public const int SlowEvery = 32;
 
+    /// <summary>The fewest ticks per kcal hunger from chips may bring the drain to (chip-board) [mine]: four times the plain drain.</summary>
+    public const int ShortestDrain = 6;
+
     /// <summary>Ticks of slowed drain each kcal eaten past a full bar adds.</summary>
     public const int SurplusTicks = 10;
 

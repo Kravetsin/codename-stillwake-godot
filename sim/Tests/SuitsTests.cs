@@ -140,28 +140,6 @@ public class SuitsTests
     }
 
     [Fact]
-    public void AnAiredRoomFillsEveryHelmetFromEmptyInTheSameBreaths()
-    {
-        foreach (string helmet in new[] { Helmet, Content.Helmet.Heavy })
-        {
-            var w = Aired(suited: true);
-            if (helmet != Helmet)
-            {
-                w.GiveItems(0, (helmet, 1));
-                TakeOff(w, HeadSlot);
-                PutOn(w, helmet, HeadSlot);
-            }
-            int full = w.M.Crew.CapacityOf(0);
-            Assert.Equal(Lungs + Content.Items.Get(helmet).Tank, full);
-            HeroOf(w).Air = 1;
-            Breaths(w, Content.Crew.FillBreaths - 1);
-            Assert.True(HeroOf(w).Air < full, helmet);
-            Breaths(w, 1);
-            Assert.Equal(full, HeroOf(w).Air);
-        }
-    }
-
-    [Fact]
     public void AHelmetWithoutABodyHoldsTheAirABodyWithoutAHelmetNotAndEachKeepsOutOnlyItsShareOfTheCold()
     {
         var helmeted = InVacuum(Beyond, suited: true);
@@ -227,44 +205,34 @@ public class SuitsTests
         Assert.Equal(["crew.suitFull"], w.Refusals.Select(r => r.Reason));
     }
 
-    /// <summary>The heavy helmet and a body (2026-11-03-the-heavy-helmet) on the hero brought in: printed full to its 100.</summary>
-    private static Scenario Heavy(int cell)
+    /// <summary>A body and the basic helmet on the hero brought in: printed full.</summary>
+    private static Scenario Suited(int cell)
     {
         // Knowing nothing, so no canister upgrade is bought until a test grants it.
-        var w = new Scenario(Layout.Parse(PodRoom) with { Known = [] }, doubled: true) { Bare = true }.Wear(0, Content.Helmet.Heavy).Wear(0, Body);
+        var w = new Scenario(Layout.Parse(PodRoom) with { Known = [] }, doubled: true) { Bare = true }.Wear(0, Helmet).Wear(0, Body);
         return w.Do(EnterAt(cell)).Run();
     }
 
     [Fact]
-    public void AHeavyHelmetHoldsAHundredAndASwapToTheBasicCutsItTo45()
+    public void ACanisterGivesTwentyNeverPastTheCapacity()
     {
-        var w = Heavy(Beyond).GiveItems(0, (Helmet, 1));
-        Assert.Equal((100, 100), (w.M.Crew.CapacityOf(0), HeroOf(w).Air));
-        PutOn(w, Helmet, HeadSlot).Run();
-        Assert.Equal(Full, w.M.Crew.CapacityOf(0));
-        Assert.True(HeroOf(w).Air <= Full);
-    }
-
-    [Fact]
-    public void ACanisterGivesTwentyNeverPastTheHelmet()
-    {
-        var w = Heavy(Beyond).GiveItems(0, (Content.Crew.Canister, 2));
+        var w = Suited(Beyond).GiveItems(0, (Content.Crew.Canister, 2));
         HeroOf(w).Air = 10;
         w.Do(new Refill { From = 0 }).Run();
         Assert.Equal((20, 30), (Content.Crew.CanisterRefill, HeroOf(w).Air));
-        HeroOf(w).Air = 95;
+        HeroOf(w).Air = Full - 5;
         HeroOf(w).CanisterIn = 0;
         w.Do(new Refill { From = 0 }).Run();
-        Assert.Equal(100, HeroOf(w).Air);
+        Assert.Equal(Full, HeroOf(w).Air);
     }
 
     [Fact]
-    public void OffTheGridAHeavyHelmetKeepsItsAirAndTheDeepsColdIsFeltPastTheSuit()
+    public void OffTheGridASuitedHeroKeepsItsAirAndTheDeepsColdIsFeltPastTheSuit()
     {
         // Off the grid the deep's −2000° on a basic suit's −110°: 1890 felt, for the client's body; the tank buys no reach (body-temperature).
-        var w = Heavy(-5);
+        var w = Suited(-5);
         Breaths(w, 3);
-        Assert.Equal((100 - 3, 0, 0, 1890), (HeroOf(w).Air, HeroOf(w).Gasp, HeroOf(w).Out, w.M.Crew.Felt(0, -5)));
+        Assert.Equal((Full - 3, 0, 0, 1890), (HeroOf(w).Air, HeroOf(w).Gasp, HeroOf(w).Out, w.M.Crew.Felt(0, -5)));
     }
 
     [Fact]
@@ -316,7 +284,7 @@ public class SuitsTests
         return Prop.ForAll(steps.ToArbitrary(), all =>
         {
             var w = new Scenario(PodRoom).Wear(0, Content.Jetpack.Item).Wear(1, Content.Jetpack.Item);
-            for (int peer = 0; peer < 3; peer++) w.GiveItems(peer, (Content.Crew.Canister, 5), (Content.Helmet.Heavy, 1));
+            for (int peer = 0; peer < 3; peer++) w.GiveItems(peer, (Content.Crew.Canister, 5), (Content.Helmet.Heated, 1));
             foreach (var s in all)
             {
                 if (s.Type == "enter") w.Do(EnterAt(s.Cell, s.Hero));
@@ -325,7 +293,7 @@ public class SuitsTests
                 else if (s.Type == "shock") w.M.Crew.Shock(s.Hero, s.Ticks, Harm.Shock);
                 else if (s.Type == "swap")
                 {
-                    var (item, slot) = s.Cell switch { 0 => (Helmet, HeadSlot), 1 => (Body, BodySlot), _ => (Content.Helmet.Heavy, HeadSlot) };
+                    var (item, slot) = s.Cell switch { 0 => (Helmet, HeadSlot), 1 => (Body, BodySlot), _ => (Content.Helmet.Heated, HeadSlot) };
                     int bag = w.M.Items.Inventory(s.Hero).ToList().FindIndex(x => x?.Item == item);
                     w.Do(bag >= 0 && bag < Content.Inventory.Slots
                         ? new Move(new Items.Place(bag), new Target(slot), 1) { From = s.Hero }

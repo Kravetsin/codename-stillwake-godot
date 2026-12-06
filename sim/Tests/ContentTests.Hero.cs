@@ -90,13 +90,6 @@ public partial class ContentTests
     }
 
     [Fact]
-    public void OnlyHelmetsHoldAirEachMoreThanTheLungs()
-    {
-        foreach (var item in Content.Items.All)
-            Assert.True((item.Equip == Content.Helmet.Slot) == (item.Tank > Content.Crew.Lungs) && item.Tank >= 0, item.Id);
-    }
-
-    [Fact]
     public void TheBodyIsWellBetweenItsDeathsSlowsFromItsNormalAndNeverStops()
     {
         // body-temperature: a death either way of normal, so a body slows before it dies; the least speed is some; space colder outward.

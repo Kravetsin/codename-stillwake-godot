@@ -71,13 +71,6 @@ public class StretchesTests
     }
 
     [Fact]
-    public void TheHeavyHelmetOpensNothingNowItIsNoWarmerThanTheBasic()
-    {
-        var w = Obtain(Ship().Run(), Content.Helmet.Heavy).Run(2000);
-        Assert.Empty(S(w).Opened);
-    }
-
-    [Fact]
     public void TheHeatedHelmetAloneOpensTheBeltWhichComesAtItsFirstWarnsRunsAndEnds()
     {
         var w = Obtain(Ship().Run(), Content.Helmet.Heated).Run();

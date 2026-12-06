@@ -32,15 +32,14 @@ public static class Research
     /// <summary>
     /// What the mafia sells as items, delivered, never as blueprints, and so never bought for good (2026-11-08-mafia-deliveries).
     /// </summary>
-    public static readonly IReadOnlyList<string> GearSold = ["powerDriver", "heavyHelmet", "plasmaCutter", "regenSuit"];
+    public static readonly IReadOnlyList<string> GearSold = ["powerDriver", "plasmaCutter"];
 
     /// <summary>An upgrade: its price its own, and <paramref name="pay"/> beside it.</summary>
     private static TechNode Up(string id, params (string Item, int Count)[] pay) => new(id, 1, pay);
 
     /// <summary>
     /// Every lot of the market, all open from the start (terminal-market), in the order the terminal lists them: each kind of upgrade's
-    /// steps in the order their prices rise. The resources are provisional, the toy's (toy/market-costs). The heavy helmet with the
-    /// frames the jetpack is made of (2026-11-03-the-heavy-helmet); the regen suit eight times its worth (2026-11-03-the-regen-suit); gear
+    /// steps in the order their prices rise. The resources are provisional, the toy's (toy/market-costs); gear
     /// delivered as items at the prices its blueprints had (2026-11-08-mafia-deliveries).
     /// </summary>
     public static readonly IReadOnlyList<TechNode> Nodes =
@@ -55,7 +54,6 @@ public static class Research
         new("powerDriver", 4, [("gear", 4)]),
         Up("bag7", ("glass", 3)),
         Up("bag8", ("glass", 3)),
-        new("heavyHelmet", 4, [("frame", 3), ("glass", 2)]),
         new(Confiscated, 1, []),
         new("solarPanel", 5, [("circuit", 3)]),
         Up("bag9", ("circuit", 3)),
@@ -64,7 +62,6 @@ public static class Research
         Up("bag10", ("hide", 3)),
         Up("bag11", ("hide", 3)),
         Up("belt2", ("mica", 3)),
-        new("regenSuit", 8, [("hide", 3), ("mica", 2)]),
     ];
 
     private static readonly Dictionary<string, TechNode> ById = Nodes.ToDictionary(n => n.Id, StringComparer.Ordinal);

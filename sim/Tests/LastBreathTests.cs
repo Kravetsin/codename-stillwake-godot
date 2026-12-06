@@ -127,20 +127,4 @@ public class LastBreathTests
         Assert.Equal((Scenario.Full, 0), (HeroOf(w).Air, HeroOf(w).Gasp));
     }
 
-    [Fact]
-    public void TheRegenSuitMakingTheBreathKeepsAHeroWithNoAirAliveAndSwitchedOffItsLastBreathStarts()
-    {
-        var w = new Scenario(Layout.Parse(PodRoom) with { Known = [] }, doubled: true) { Bare = true }
-            .Wear(0, Helmet.Heavy).Wear(0, Suit.Regen);
-        w.Put(Inventory.Slots + Inventory.Equipment.ToList().IndexOf(Charge.Belt), new Stack("battery", 1, Charge.Battery));
-        w.Do(new Enter(Beyond) { From = 0 }).Run();
-        w.Do(new SuitMode(true) { From = 0 }).Run();
-        HeroOf(w).Air = 0;
-        Breaths(w, 1);
-        Breaths(w, Content.Crew.LastBreath / Content.Crew.BreathEvery + 2);
-        Assert.Equal((0, 0, 0), (HeroOf(w).Air, HeroOf(w).Gasp, HeroOf(w).Out));
-        w.Do(new SuitMode(false) { From = 0 }).Run();
-        Breaths(w, 1);
-        Assert.Equal((Content.Crew.LastBreath, 0), (HeroOf(w).Gasp, HeroOf(w).Out));
-    }
 }

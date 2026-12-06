@@ -1,6 +1,7 @@
 using Stillwake.Content;
 using Stillwake.Sim.Atmosphere;
 using Stillwake.Sim.Building;
+using Stillwake.Sim.Chips;
 using Stillwake.Sim.Crafting;
 using Stillwake.Sim.Creatures;
 using Stillwake.Sim.Crew;
@@ -38,6 +39,8 @@ public sealed class Registry
     public PlayersModule Players { get; }
     /// <summary>The world's, one for all its surfaces: what is granted and analysed.</summary>
     public KnowledgeModule Knowledge { get; }
+    /// <summary>The world's, one for all its surfaces: the heroes' chip boards (chip-board).</summary>
+    public ChipsModule Chips { get; }
     public GridModule Grid { get; }
     /// <summary>The planet's day and night (2026-11-07-night-chills), the ship's stretches: after the grid, before the crew that feels its chill and the debris.</summary>
     public SkyModule Sky { get; }
@@ -78,10 +81,12 @@ public sealed class Registry
         _ship = ship ?? this;
         Players = ship?.Players ?? new PlayersModule();
         Knowledge = ship?.Knowledge ?? new KnowledgeModule(ResearchModule.Ids);
+        // The world's, as Players and Knowledge (chip-board): a board belongs to a peer, not a surface; listed and saved last.
+        Chips = ship?.Chips ?? new ChipsModule();
         Grid = new GridModule();
         Sky = new SkyModule(Knowledge);
         Rooms = new RoomsModule(Grid);
-        Items = new ItemsModule(Grid, Rooms, Knowledge, Knowledge);
+        Items = new ItemsModule(Grid, Rooms, Knowledge, Knowledge, Chips);
         Power = new PowerModule(Grid, Rooms, Items, Items);
         Research = new ResearchModule(Grid, Items, Items, Knowledge, Knowledge);
         Pipes = new PipesModule(Grid, Items, Items);
@@ -92,14 +97,14 @@ public sealed class Registry
         // Liquids: water in the cells, after building digs and builds, before what will read it; new to format 56.
         Liquids = new LiquidsModule(Grid);
         Atmosphere = new AtmosphereModule(Grid, Items, Items, Rooms, Pipes, Power);
-        Crew = new CrewModule(Atmosphere, Atmosphere, Grid, Items, Items, Players, Players, Sky);
+        Crew = new CrewModule(Atmosphere, Atmosphere, Grid, Items, Items, Players, Players, Sky, Chips);
         // Building reads where heroes are and the pipes only as its commands apply, never in a system, so it keeps its place in
         // the run order and the saves', before pipes and crew (0077: a wall does not finish on a hero; 2026-10-29-typed-ports).
         // Water made before Building, which reads what its cisterns hold; it still runs and saves last.
         Water = new WaterModule(Grid, Items, Items, Pipes, Power, Atmosphere, Atmosphere);
         Building = new BuildingModule(Grid, Grid, Items, Items, Power, Power, Research, Crafting, Crafting, Crew, Crew, Pipes, Atmosphere, Water, Fuel);
         Hazards = new HazardsModule(Grid, Power, Power, Research, Building, Sky, Crew, Crew);
-        Debris = new DebrisModule(Grid, Crew, Crew, Rooms, Items, Items, Knowledge, Knowledge, Sky);
+        Debris = new DebrisModule(Grid, Crew, Crew, Rooms, Items, Items, Knowledge, Knowledge, Chips, Sky);
         Furnace = new FurnaceModule(Grid, Items, Items, Atmosphere, Atmosphere, Power, Power, Crafting, Crafting, Fuel, Fuel);
         Logistics = new LogisticsModule(Grid, Atmosphere, Items, Items, Crafting, Debris, Debris, Rooms);
         // Last, after crew, as its system reads where heroes are; saved last, so its slice is the newest.
@@ -111,7 +116,7 @@ public sealed class Registry
         // Vessels beside the ship (generated-vessels): new to format 57, run and saved last.
         Places = new PlacesModule(Grid, Grid, Items, Crew, Landing, Landing);
         Module[] surface = [Grid, Sky, Rooms, Items, Power, Research, Crafting, Building, Liquids, Pipes, Atmosphere, Crew, Hazards, Debris, Furnace, Logistics, Creatures, Landing, Water, Places, Fuel];
-        All = new Set(this, ship == null ? [Players, Knowledge, .. surface] : surface);
+        All = new Set(this, ship == null ? [Players, Knowledge, .. surface, Chips] : surface);
     }
 
     /// <summary>The registry surface <paramref name="surface"/> of <paramref name="world"/> runs: the world must be made of registries.</summary>
