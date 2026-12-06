@@ -155,32 +155,38 @@ The audit of every grid bound with its file:line was made on `899c9e15`; each st
 - Left for A-3: `Debris.Hit` drops a broken wreck's loot through the truncating `CellOf`; debris past the grid still goes
   each tick and is seen by no hero off it.
 
-### A-3 — Debris, lines and floating loot outside (~400 lines; no format step)
+### A-3 — Debris, lines and floating loot outside (no format step) — built on `feat/open-space-debris`
 
-- `Debris.CellOf` (Debris.cs:499, truncating) and every caller (288, 291, 316, 319, 376, 423, Nets.cs:81) go through the
-  floor helper; `Outside` by spot (481, 492, 496): grab, hew and hook work outside. `FindHeroes` and `Kept` read `Hero.At`.
-- Drift: a piece is no longer removed at the grid's end (Drift.cs:136–146) nor its start and end clamped (274–472); the far
-  ring spawns anywhere; asteroid band rows off the grid spawn on the ship. **Far pieces** go by the far field's rule as
-  today. **Stream pieces** go only when unseen outside the stream box, never before they reach the ship. **A delivery** goes
-  only past its `End`, unseen. Towed pieces are never removed.
-- **Floating loot's rule, owned by Debris:** Items owns the stacks; Debris, which sees heroes, keeps in its own saved slice
-  each floating stack's seen tick (`StacksSeen`, by stack id, in id order, added with an empty initializer), marks a stack
-  seen while it is in some hero's keep box or near the ship, and removes one unseen past `Linger` or out of every hard box
-  through a new `IItemsOps.Lose(stack)`. Bodies are passed over (their `BodyLasts` stands). Items reports its floating
-  stacks to Debris through a query.
-- Lines: hook by spot; `Moved` keeps its long-to-int guard (Lines.cs:74–80) and clamps to `Reach`; `DropLetGo` by spot.
-- Items: `Drop`, `Stash`, `DropAt`, `Spray`, `LayDown` take a spot; `items.noCell` no longer fires outside on the ship;
-  Floor.cs reads outside as empty, `PushedTo` only on the grid; `FloorStack.Cell` becomes `int?`, null off the grid (a saved
-  int loads unchanged, so no step); stacks with no cell never merge. `GiveOrDrop`'s leftovers off the grid float as a
-  stack; `LeaveBody` takes a spot off the grid and `PassOut` drops its spawn fallback, so a body stays where its hero died.
-  Client callers move here: the `Drop`/`Stash` senders
-  (`InventoryPanel.Input.cs:145`, `InventoryPanel.cs:545`), `FloorLayer.cs:98–141`, `items/logic/Reach.cs:50`, `BodyView.cs:86`.
-- Tests: the far ring round a hero outside; kept while seen, gone 30 s after; a stream piece knocked out of its box goes
-  unseen, stays seen, and on a small grid still reaches the ship; a delivery outside the grid lasts to its `End`; band rows
-  above a small grid spawn; a tow line 1 000 cells out; a wreck broken outside floats its loot, picked up, unseen gone after
-  `Linger`; a stack thrown from the airlock is kept near the ship; a death outside leaves the body, gone only at
-  `BodyLasts`; `Drop` and `Stash` outside accepted; a full inventory harvesting outside leaves its overflow floating; two still stacks far apart do not merge. Invariant: every far piece or
-  floating stack off the grid is in a hero's hard box, seen within `Linger`, near the ship, a body or towed.
+- Debris: `Debris.CellOf` is gone; loot, deliveries, `PieceAt` and the net's catch go by `Spot.Under`; `Outside` by spot, so
+  grab, hew and hook work outside. `FindHeroes` takes every hero's `At`, on the grid or off it.
+- Drift: nothing ends at the grid's edge; only `Space.Reach` ends a piece's way (`InReach`). Starts and ends are not
+  clamped: the stream and a delivery start `Lead` right of the hull, the band's rows and the far ring spawn off the grid too
+  (the far ring not past the reach). `Gone(piece)`: never on a line; **far** by `Kept` as before; **stream** only unseen
+  out of its box (left of it, or above or below it short of its lead; with no hull past `End`), so never before it reaches
+  the ship; **band and delivery** past `End`, unseen.
+- **Floating loot, owned by Debris** (`LetFloatingGo`, after the drift): each floor stack in id order, a body's passed over,
+  one in `NearShip` (the build zone grown by the far keep box) seen always; any other seen while in some hero's keep box,
+  its last seen in the saved `StacksSeen` (by stack id, new entries from the tick before), lost out of every hard box or
+  unseen for `Linger` through the new `IItemsOps.Lose`, in id order. Items' existing `Floor` query serves; no new one.
+- Lines: `Moved` clamps to `Reach` in a `long`; `Lost()` went. A towed piece is never removed, its `SeenAt` kept current.
+- Items: `Drop`, `Stash`, `DropAt`, `Spray`, `LayDown`, `NoteDelivered` and `Gain.At` take a spot; `items.noCell` fires only
+  where Grid answers solid (a planet's or vessel's edge) or past the reach; `FloorStack.Cell` is `int?`, null off the grid
+  (written only when set), with `Spot` read from its position; stacks with no cell never merge; Floor.cs pushes and reads
+  backs only on the grid. `GiveOrDrop`'s leftovers float where given; `LeaveBody` lays at the hero's spot and `PassOut`
+  dropped its spawn fallback. A burst's spray goes from its own spot (A-2 took a cell it broke).
+- Client: `Reach.HeroSpot` carries a spot; `PickUpsOf` and `FloorLayer` read `FloorStack.Spot`; the `Drop`/`Stash` senders,
+  `BodyView`, `ItemsView`'s gains, `HillsDemo` and `DebrisScenarios` move with the API.
+- Tests: `OpenSpaceDebrisTests` (the far ring round a hero outside; kept while seen, gone `Linger` after; a stream piece
+  knocked out of its box stays seen and goes unseen; on a small grid it starts past the edge and still reaches the ship; a
+  wreck broken outside floats its loot, picked up, the rest gone `Linger` unseen; a stack thrown from the airlock kept; a
+  death outside leaves the body till `BodyLasts`; `Drop` and `Stash` outside; a full bag's overflow floats; still stacks
+  never merge off the grid; on a planet a drop off the grid refused; the invariant, proved to bite by keeping lost stacks
+  and far pieces). Elsewhere: a delivery lasts off the grid to its `End` (`DeliveriesTests`); band rows past a short grid
+  (`AsteroidTests`); a line 1 000 cells out and the feed's clamp (`LinesTests`). Edge-removal tests now expect open space;
+  the items fuzz drops and stashes up to just past `Reach`, and the arc-module conservation properties set aside drops off
+  the grid (`ArcModuleTests.Loses`), which float away unseen.
+- Left for A-4: creatures and `Release` still read cells; a net catches only on the grid. The client's `Aim` off the grid
+  falls back to the hero's cell (A-5).
 
 ### A-4 — Creatures outside (~450 lines; a format step)
 
