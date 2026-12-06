@@ -231,6 +231,27 @@ public class OpenSpaceDebrisTests
     }
 
     [Fact]
+    public void FloatingLootSeenFarOffIsSavedAndLoadsToGoAtTheSameTick()
+    {
+        var w = Out(Far).GiveItems(0, ("scrap", 4));
+        w.Do(new Drop(SlotOf(w, "scrap"), 4, Far, 0)).Run(10);
+        w.Do(new Enter(Far.X, Aside(Far).Y)).Run(50);
+        var stack = Assert.Single(w.M.Items.Floor);
+        Assert.Equal(stack.Id, Assert.Single(Debris(w).StacksSeen).Stack);
+        var copy = new Scenario(DebrisZonesTests.Open(320, 60, 150, 28, 6, 3)).Reload(w.World.Save());
+        Assert.Equal(w.World.Hash(), copy.World.Hash());
+        Assert.Equal(Debris(w).StacksSeen.Select(s => (s.Stack, s.At)), Debris(copy).StacksSeen.Select(s => (s.Stack, s.At)));
+        for (int t = 0; t < Around.Linger && w.M.Items.Floor.Count > 0; t++)
+        {
+            w.Run();
+            copy.Run();
+            Assert.Equal(w.World.Hash(), copy.World.Hash());
+        }
+        Assert.Empty(w.M.Items.Floor);
+        Assert.Empty(copy.M.Items.Floor);
+    }
+
+    [Fact]
     public void OnAPlanetADropOffTheGridIsRefused()
     {
         var w = new Scenario(Layout.Parse(["......", "......", "######"]) with { Kind = Content.Surfaces.TestStrip.Id })

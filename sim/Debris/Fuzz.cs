@@ -1,4 +1,5 @@
 using Stillwake.Content;
+using Stillwake.Sim.Items;
 
 namespace Stillwake.Sim.Debris;
 
@@ -11,9 +12,11 @@ public sealed partial class DebrisModule
     /// breaks, or hook it anywhere from twice its box out, so the clamp works. A feed is as full as the host player sends, of pieces
     /// out and gone, moved a little or flung off the grid, and lines kept and stale; from a guest it is refused. A quarter of the
     /// draws instead collect from a debris net, mostly one that stands, else any machine id or none: on a map without nets, refused.
+    /// One in four first lets one of the sender's items float by its hero out past the ship (<see cref="FloatBy"/>).
     /// </summary>
     public override Command? Fuzz(Rng rng, int from)
     {
+        if (rng.Below(4) == 0 && FloatBy(rng, from) is { } drop) return drop;
         if (rng.Below(4) == 0)
         {
             var nets = _grid.MachinesWith(MachineTrait.Catches);
@@ -44,6 +47,20 @@ public sealed partial class DebrisModule
         }
         if (kind == 3) return rng.Below(3) == 0 ? new LetGo { From = from } : new Wind(rng.Below(2) == 0) { From = from };
         return FuzzMoved(rng, from);
+    }
+
+    /// <summary>
+    /// One of the sender's first stack let go still within two cells of its hero out of <see cref="NearShip"/>, so loot floats where
+    /// a hero sees it and is saved as seen (<c>StacksSeen</c>); null with no such hero or nothing held.
+    /// </summary>
+    private Drop? FloatBy(Rng rng, int from)
+    {
+        var slots = _held.Inventory(from);
+        int slot = 0;
+        while (slot < Content.Inventory.Slots && slots[slot] == null) slot++;
+        if (_crew.HeroOf(from) is not { } hero || slot == Content.Inventory.Slots || NearShip.Contains(hero.At.X, hero.At.Y)) return null;
+        var at = new Spot(hero.At.X + (int)rng.Below(5) - 2, hero.At.Y + (int)rng.Below(5) - 2);
+        return new Drop(new Place(slot), 1, at, 0) { From = from };
     }
 
     /// <summary>A piece out most of the time, else one gone or never spawned, by id.</summary>

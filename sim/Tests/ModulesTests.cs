@@ -32,6 +32,8 @@ public class ModulesTests
     [InlineData(1u)]
     [InlineData(7u)]
     [InlineData(2026u)]
+    // Saved with loot seen far off (Debris' StacksSeen) as the fuzz stands today; OpenSpaceDebrisTests holds that case for sure.
+    [InlineData(22u)]
     public void SavesLoadsAndPlaysOnTheSame(uint seed)
     {
         var rng = new Rng(new RngState { S = seed });
@@ -163,15 +165,16 @@ public class ModulesTests
     }
 
     /// <summary>
-    /// A hull a wall down its bow, four debris nets hung on it, the stream already out and catching (docs/decisions/2026-11-03-debris-net.md): what
-    /// Debris' fuzz draws <c>Collect</c> on, most of its draws refused elsewhere.
+    /// A hull a wall down its bow, ten debris nets hung on it, the stream already out and catching (docs/decisions/2026-11-03-debris-net.md): what
+    /// Debris' fuzz draws <c>Collect</c> on, most of its draws refused elsewhere. The stream runs its whole way off the grid too
+    /// (space-layers), some 260 columns and its margin's rows past the hull's, so the hull is tall and the run long for it to reach the nets.
     /// </summary>
     private static readonly Layout Nets = Layout.Parse(
-        [.. Enumerable.Range(0, 32).Select(y => y is >= 4 and < 28 ? "    #nn".PadRight(40) : new string(' ', 40))]) with
+        [.. Enumerable.Range(0, 68).Select(y => y is >= 4 and < 64 ? "    #nn".PadRight(40) : new string(' ', 40))]) with
     { DebrisAtStart = Content.Debris.Max };
 
     [Theory]
-    [InlineData(5u)]
+    [InlineData(4u)]
     [InlineData(11u)]
     public void SavesLoadsAndKeepsTwoWorldsAlikeWhileDebrisNetsCatchAndAreCollected(uint seed)
     {
@@ -180,7 +183,7 @@ public class ModulesTests
         var first = World.Create(seed, Nets, a.All);
         var second = World.Create(seed, Nets, b.All);
         int collected = 0, held = 0;
-        for (int i = 0; i < 400; i++)
+        for (int i = 0; i < 1200; i++)
         {
             var commands = RandomCommands(first, rng);
             var refused = first.Step(commands);
