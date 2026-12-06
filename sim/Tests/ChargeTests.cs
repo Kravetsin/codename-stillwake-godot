@@ -238,7 +238,7 @@ public class ChargeTests
     public void ChargeGoesWithTheBatteryDroppedAndPickedUp()
     {
         var w = Station(cabled: false).Put(0, Charged(1234));
-        w.Do(new Drop(new Slot(0), 1, w.At(5, 4), 1) { From = 0 }).Run(30);
+        w.Do(new Drop(new Slot(0), 1, w.SpotOf(w.At(5, 4)), 1) { From = 0 }).Run(30);
         var lying = Assert.Single(w.M.Items.Floor);
         Assert.Equal((Battery, 1234), (lying.Item, lying.Charge));
         w.Do(new PickUp(lying.Id) { From = 1 }).Run();
@@ -250,7 +250,7 @@ public class ChargeTests
     public void TwoBatteriesLyingInOneCellStayTwo()
     {
         var w = Station(cabled: false).Put(0, Charged(1)).Put(1, Charged(1));
-        w.Do(new Drop(new Slot(0), 1, w.At(5, 4), 0) { From = 0 }).Do(new Drop(new Slot(1), 1, w.At(5, 4), 0) { From = 0 }).Run(30);
+        w.Do(new Drop(new Slot(0), 1, w.SpotOf(w.At(5, 4)), 0) { From = 0 }).Do(new Drop(new Slot(1), 1, w.SpotOf(w.At(5, 4)), 0) { From = 0 }).Run(30);
         Assert.Equal(2, w.M.Items.Floor.Count);
     }
 
@@ -258,7 +258,7 @@ public class ChargeTests
     public void ChargeIsSavedOnlyWhereThereIsSomeAndLoadsBack()
     {
         var w = Station(cabled: false).Put(0, Charged(321)).Put(1, Charged(0)).Put(Belt, Charged(Full)).Put(0, Charged(9), crate: Charger);
-        w.Do(new Drop(new Slot(0), 1, w.At(5, 4), 0) { From = 0 }).Run(30);
+        w.Do(new Drop(new Slot(0), 1, w.SpotOf(w.At(5, 4)), 0) { From = 0 }).Run(30);
         string save = w.World.Save();
         // Stacks holding none write no charge, so a save with no battery is as it was before charge.
         Assert.Equal(3, save.Split("\"charge\"").Length - 1);
@@ -330,7 +330,7 @@ public class ChargeTests
                    from x in Gen.Choose(1, width - 2)
                    from facing in Gen.Choose(-1, 1)
                    from peer in Gen.Choose(0, 1)
-                   select (Step)new Dropping(new Drop(src, 1, 2 * 4 * (2 * width) + 2 * x, facing) { From = peer });
+                   select (Step)new Dropping(new Drop(src, 1, new Spot(2 * x, 2 * 4), facing) { From = peer });
         var pick = from which in Gen.Choose(0, 5) from peer in Gen.Choose(0, 1) select (Step)new Picking(which, peer);
         var wait = Gen.Choose(1, 200).Select(t => (Step)new Waiting(t));
         var step = Gen.Frequency((6, move), (2, drop), (2, pick), (1, wait));

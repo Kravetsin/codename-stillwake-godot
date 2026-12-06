@@ -25,7 +25,8 @@ public class DeliveriesTests
     ];
     private const int Width = 80;
     private const int Unit = 1000;
-    private static readonly int Start = (Width - 1) * Unit + Unit / 2;
+    /// <summary>Where a delivery starts: the stream's lead right of the hull's right edge, column 39, past the grid (space-layers).</summary>
+    private static readonly int Start = (39 + DebrisSpec.Lead) * Unit + Unit / 2;
     /// <summary>A cell in space, right of the hull, where a hero catches and breaks what drifts by.</summary>
     private static readonly int Out = 2 * Width + 60;
 
@@ -221,6 +222,22 @@ public class DeliveriesTests
         Assert.Equal(1, w.M.Knowledge.Lost);
         Assert.False(w.M.Research.Knows(0, "bag1"));
         Assert.Null(w.M.Research.BuyProblem(Tree.Node("bag1")!, 0));
+    }
+
+    [Fact]
+    public void ADeliveryFloatsOffTheGridOnEitherSideTillItsEnd()
+    {
+        // Space has no edge (space-layers): it starts past the grid's right edge and is lost only past its end, left of the grid.
+        var w = Buy(World(), "bag1");
+        var piece = Sent(w).Single();
+        Assert.True(piece.X >= Width * Unit, $"{piece.X}");
+        Assert.Equal((20 - DebrisSpec.Lead) * Unit, piece.End);
+        piece.X = piece.End + piece.Speed;
+        w.Run();
+        Assert.Equal(piece.End, Assert.Single(Sent(w)).X);
+        w.Run();
+        Assert.Empty(Sent(w));
+        Assert.Equal(1, w.M.Knowledge.Lost);
     }
 
     [Fact]

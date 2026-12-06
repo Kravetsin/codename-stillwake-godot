@@ -19,7 +19,7 @@ public class PickUpTests
     private static Hero Standing(int x) => new((2 * x + 1) * Hero.Unit, 6 * Hero.Unit, 0, 0, false, 1);
 
     private static IReadOnlyList<int> PickUps(Registry m, int peer, Hero hero, params int[] taking) =>
-        Reach.PickUpsOf(m.Items, m.Grid.Width, peer, hero.X, hero.Y, taking.ToHashSet());
+        Reach.PickUpsOf(m.Items, peer, hero.X, hero.Y, taking.ToHashSet());
 
     [Fact]
     public void IsEveryStackInACellItsBodyOverlapsThatTheSimWouldLetItTake()

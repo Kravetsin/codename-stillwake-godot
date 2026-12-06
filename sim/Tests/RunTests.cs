@@ -115,7 +115,7 @@ public class RunTests
         var w = new Scenario(Vacuum).Put(6, new Stack(Drill, 1)).Put(Belt, Battery(Full)).Do(new EnterCell(1)).Run();
         w.Do(new Wield(6)).Do(new Run(Drill, true)).Run(3);
         Assert.Equal(Drill, w.M.Items.Running(0));
-        w.Do(new Drop(new Slot(6), 1, 4, 1)).Run();
+        w.Do(new Drop(new Slot(6), 1, new Spot(4, 0), 1)).Run();
         Assert.Null(w.M.Items.Running(0));
         Assert.Equal(Full - 3 * Tick, BeltOf(w)[0]);
     }
@@ -173,7 +173,7 @@ public class RunTests
                    from dst in Places
                    from p in peer
                    select (Step)new Sending(new Move(new Slot(src), new Target(dst), 1) { From = p });
-        var drop = from src in Places from p in peer select (Step)new Sending(new Drop(new Slot(src), 1, 4, 1) { From = p });
+        var drop = from src in Places from p in peer select (Step)new Sending(new Drop(new Slot(src), 1, new Spot(4, 0), 1) { From = p });
         var wait = Gen.Frequency((3, Gen.Choose(1, 20)), (1, Gen.Choose(100, 600))).Select(t => (Step)new Waiting(t));
         var step = Gen.Frequency((4, run), (3, move), (1, drop), (4, wait));
         return from n in Gen.Choose(1, 40) from s in step.ArrayOf(n) select s;

@@ -4,10 +4,10 @@ using Stillwake.Sim.Items;
 namespace Stillwake.Sim.Debris;
 
 /// <summary>
-/// One piece drifting by, its middle at <see cref="X"/>, <see cref="Y"/> in thousandths of a cell,
-/// always on the grid. It moves by <see cref="Vx"/>, <see cref="Vy"/> a tick from <see cref="Start"/>, at first its own
-/// drift left by <see cref="Speed"/>, as the host player's bodies feed it (<see cref="Moved"/>), and is gone once
-/// <see cref="X"/> is below <see cref="End"/> or it leaves the grid. Read by others, changed by debris alone.
+/// One piece drifting by, its middle at <see cref="X"/>, <see cref="Y"/> in thousandths of a cell, on the grid or off it,
+/// within <c>Space.Reach</c> (space-layers). It moves by <see cref="Vx"/>, <see cref="Vy"/> a tick from <see cref="Start"/>, at first its
+/// own drift left by <see cref="Speed"/>, as the host player's bodies feed it (<see cref="Moved"/>), and is gone by its zone's rule
+/// (<c>DebrisModule.Gone</c>). Read by others, changed by debris alone.
 /// </summary>
 public sealed class Piece
 {
@@ -31,7 +31,7 @@ public sealed class Piece
     [JsonInclude] public int Spin { get; internal set; }
     /// <summary>Where its way begins: <see cref="X"/> at its first tick, but for a piece a world begins with.</summary>
     [JsonInclude] public int Start { get; internal set; }
-    /// <summary>It is gone once <see cref="X"/> is below this.</summary>
+    /// <summary>Where its way ends: the band's and a delivery's go once <see cref="X"/> is below it, unseen (the stream's by its box, this its left edge as it spawned); 0 for the far field's.</summary>
     [JsonInclude] public int End { get; internal set; }
     /// <summary>The hit points axes have taken off it: below its kind's <c>Wreckage</c> hit points, and none for a piece caught by hand.</summary>
     [JsonInclude] public int Damage { get; internal set; }
@@ -80,6 +80,16 @@ public sealed class Beat
     /// <summary>The zone's id in <c>Debris.Zones</c>.</summary>
     [JsonInclude] public string Zone { get; internal set; } = "";
     [JsonInclude] public int Next { get; internal set; }
+}
+
+/// <summary>
+/// When a floating stack far from the ship was last seen (space-layers): floor stack <see cref="Stack"/>'s, by its id in Items, at
+/// the debris clock <see cref="At"/>, as a far piece's <see cref="Piece.SeenAt"/>.
+/// </summary>
+public sealed class StackSeen
+{
+    [JsonInclude] public int Stack { get; internal set; }
+    [JsonInclude] public int At { get; internal set; }
 }
 
 /// <summary>
@@ -167,6 +177,20 @@ public sealed class DebrisState
     /// (<see cref="IDebrisOps.TakeBursting"/>). Saved, as a shot breaks one after that tick's drain.
     /// </summary>
     [JsonIgnore] internal List<PendingBurst> Bursting { get; set; } = [];
+
+    /// <summary>
+    /// Each floating stack's seen tick (space-layers): the floor stacks out of the near box round the ship and no body's, in stack id
+    /// order, kept by <c>DebrisModule.LetFloatingGo</c>; one back near the ship, or gone, drops out.
+    /// </summary>
+    [JsonIgnore] internal List<StackSeen> StacksSeen { get; set; } = [];
+
+    /// <summary><see cref="StacksSeen"/> as saved: not written while empty, so a world with no loot afloat far out saves as before.</summary>
+    [JsonInclude, JsonPropertyName("stacksSeen"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    internal List<StackSeen>? StacksSeenSaved
+    {
+        get => StacksSeen.Count == 0 ? null : StacksSeen;
+        set => StacksSeen = value ?? [];
+    }
 
     /// <summary><see cref="Bursting"/> as saved: not written while empty, so a world with none saves as before drums.</summary>
     [JsonInclude, JsonPropertyName("bursting"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

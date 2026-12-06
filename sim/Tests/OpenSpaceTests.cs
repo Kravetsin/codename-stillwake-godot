@@ -198,7 +198,7 @@ public class OpenSpaceTests
     {
         // The ship's open space, 320 cells by 20; hero 0 30 cells left of it.
         var w = ShotsTests.Space();
-        // Hero 1 on the grid keeps the wreck seen: debris sees no one off it till A-3.
+        // Hero 1 on the grid, hero 0 off it: both keep the wreck seen (space-layers).
         w.Do(new Enter(-30, 10)).Do(new EnterCell(16 * 320 + 20) { From = 1 }).Run();
         var wreck = Put(w, 20_000, 10_000, "engineBlock");
         w.Do(new Fire(Nailer, -29_500, 10_500, Right)).Run(30);
@@ -228,7 +228,7 @@ public class OpenSpaceTests
     {
         var w = ShotsTests.Space();
         w.Do(new Enter(0, 10)).Run();
-        // Debris past the grid is let go each tick till A-3: put out and struck on one tick, the command first.
+        // Put out and struck on one tick, the command first.
         // A drum, 4 cells by 4, its box clear of the grid.
         var wreck = Put(w, -3_500, 10_500, "fuelDrum");
         Assert.Equal(new[] { wreck }, w.M.Debris.Struck(Axe, 500, 10_500, Left));

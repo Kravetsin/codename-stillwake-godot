@@ -40,10 +40,10 @@ Every item stack (0008).
   `ToolStats.Of(stack)` folds the modules' trades (`Boost.Plus`, 0100): damage a gain rounded
   down, draw a cost rounded up, pace the weapon's. `Damage(peer, tool)`: that stack's, else the weapon's.
 - **Equipment** holds only an item whose `Equip` is its kind: `items.notEquipment`. Worn items
-  are never taken or counted (`Totals`). `WornIn(peer, kind)`: what is worn.
+  are never taken or counted (`Totals`).
 - **Obtained** (the-board): `Output`, `Smelt`, `GiveOrDrop`, `Spray`, `Caught`, `DropAt` for `Nobody` count, `GiveWhatFits`
   what it gave; the rest moves or refunds.
-- **Gains** (head-tally): `GiveOrDrop` notes at its spot in unsaved `Gains`, a grab not; lost off the grid; `NoteDelivered` a good.
+- **Gains** (head-tally): `GiveOrDrop` notes at its spot in unsaved `Gains`, a grab not; `NoteDelivered` a good.
 - **Give and take** all of a cost or none (0008): giving fills stacks of the item in slot order, then empty
   own slots; taking empties own slots from the last, the hotbar last. `Spawn` (creative) gives what
   fits, batteries full. `TakeStock`/`GiveStock`: the same over own slots, then each crate (craft-from-crates). `TakeHeld`: up to a count held.
@@ -54,7 +54,7 @@ Every item stack (0008).
   0099); one that `Takes` an item only it; a `SlotTakes` slot (a bay's fuel) only with its item, checked first, deliveries
   too (`items.notTaken`). Onto the trash it replaces what it held, lost.
 - **Sort** (0008): the bag past the hotbar, or every slot of a `crate`. Alike stacks merge, then lay by `ItemGroup`, id, module, charge (fullest first), count.
-- **Stash** (quick-stash): bag stacks not in `Keep` move into each `Container` within `StashReach` of `Cell`,
+- **Stash** (quick-stash): bag stacks not in `Keep` move into each `Container` within `StashReach` of `At`,
   through walls, holding the item, nearest then by id.
 - **Charge** (0053): `Power` fills it to full; `Drain(peer, thousandths)` whole from the first belt battery
   holding it, none with a dark battery (`Chips.On`); creative none.
@@ -70,17 +70,17 @@ Every item stack (0008).
 - **Inputs remember** their last item (`KeptAt`) till a hand empties one; deliveries go where `Receiving` says (0062).
 - **Surfaces** (0076): `Depart`/`Arrive` (`ICarries`) carry a peer's inventory, run, toys, hand; `Inherit` keeps `Creative`.
 - **The floor**: a drop is thrown the way its hero faces. Each tick, by id: a stack
-  inside anything built is pushed out breadth-first to `PushReach`, a room's open cell first, by index, else up a cell. Afloat it flies on, drifting only outside with no back wall; else falls (`Fall`), bounces (`BounceOf`, loot-pieces), slides. Gone past the grid's edge or `Lasts`
-  after a drop. Alike stacks resting in a cell merge, the later time kept.
+  inside anything built is pushed out breadth-first to `PushReach`, a room's open cell first, by index, else up a cell. Afloat it flies on, drifting only outside with no back wall; else falls (`Fall`), bounces (`BounceOf`, loot-pieces), slides. Off the ship's grid: afloat, `Cell` null,
+  unmerged, till `Lose`. Gone `Lasts` after a drop. Alike stacks resting in a cell merge, the later time kept.
   `Spray` (kill-feel): loot a unit a piece up to `SprayMost` (a burst's `BurstPieces`), away from the striker.
 - **Machines and ladders hold no stack** (0106). **Picking up** gives what fits; the dropper waits `OwnPickupDelay`; `Lift` one whole.
 - **Bodies** (0061): `LeaveBody(peer, spot)` drops every non-`Gear` own stack, still, by `Nobody`, tagged `Body(Peer, Died)`. Gear and worn items stay; creative, none. Each is gone
-  `BodyLasts` after death; stacks merge only within one body or outside any.
+  `BodyLasts` after death; stacks merge only within one body or none.
 
 ## Commands
 
 `Move` (`items.noCrate`, `noSlot`, `takeOnly`, `notEquipment`, `notBattery`, `notTool`, `notTaken`, `empty`, `full`); `Drop`
-(`noCrate`, `noSlot`, `empty`, `noCell`); `PickUp` (`gone`, `tooSoon`, `full`); `Sort` (`noCrate`, `notCrate`); `Run`
+(`noCrate`, `noSlot`, `empty`, `noCell`: solid or past reach); `PickUp` (`gone`, `tooSoon`, `full`); `Sort` (`noCrate`, `notCrate`); `Run`
 (`notElectric`; on: `notHeld`, a toy `notCarried`, `flat`); `Fit` (`noMachine`, `noCrate`, `noSlot`, `empty`, `notModule`, `fitted`,
 `noTool`); `Unfit` (`notFitted`, `noTool`, `noSlot`, `full`); `Wield` (`notHotbar`); `SetCreative`; `Stash`, never refused; `Spawn` (`notCreative`, `full`). A negative
 cost throws.
@@ -90,13 +90,13 @@ cost throws.
 - Stacks hold 1 to their limit; equipment only its kind (`EquipmentTests`). A machine has an entry only while it holds.
 - Take and give change totals by the cost or not at all; move, drop, pick-up, sort, stash change none (`StashTests`), the trash's
   aside (`TrashTests`); a sort is idempotent (`SortTests`). Charge stays in capacity (`ChargeTests`); a run draws its `Draw`
-  or stops (`RunTests`). Fits, spills, deaths, a tool's module lose nothing, the trash aside (`ArcModuleTests`, `DrillArcTests`,
+  or stops (`RunTests`). Fits, spills, deaths, a tool's module lose nothing, the trash and floating loot aside (`ArcModuleTests`, `DrillArcTests`,
   `DeathTests`, `MachineBreakTests`).
 
 ## Deliberately not handled
 
 - An inventory or body is a peer id's: after a load, whoever joins gets it; a body outlasts its owner.
-- Reach is the client's, a stash's `Cell` too. A stale pick or a drone after a sort takes what is there.
+- Reach is the client's, a stash's `At` too. A stale pick or a drone after a sort takes what is there.
 - A stack pushed out of a wall in space, no room in reach, drifts away.
 - A module in a machine gone not by `Building` stays in `Fitted`: none goes so.
 - A fit shows once its tick runs (0014). Short of a tick's draw, charge waits (0053).

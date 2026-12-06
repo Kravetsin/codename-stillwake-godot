@@ -78,7 +78,7 @@ public class PlanetRulesTests
     {
         var w = Down(("scrap", 3));
         var m = w.On(1);
-        w.Do(new Drop(new Items.Place(0), 3, On(20, 5), 0)).Run();
+        w.Do(new Drop(new Items.Place(0), 3, w.SpotOf(On(20, 5), 1), 0)).Run();
         var s = Assert.Single(m.Items.Floor);
         int x = s.X;
         var speeds = new List<int>();

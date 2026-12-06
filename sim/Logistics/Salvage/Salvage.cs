@@ -126,7 +126,7 @@ public sealed partial class LogisticsModule
         foreach (var piece in _debris.Pieces)
             if (Catchable(piece, zone) is int cell && InLastFlood(cell) && !Claimed(piece.Id, 0)) Consider(cell, 0, piece.Id);
         foreach (var stack in _items.Floor)
-            if (Fetchable(stack, zone, fresh: true) && InLastFlood(stack.Cell) && !Claimed(0, stack.Id)) Consider(stack.Cell, 1, stack.Id);
+            if (Fetchable(stack, zone, fresh: true) && InLastFlood(stack.Cell!.Value) && !Claimed(0, stack.Id)) Consider(stack.Cell.Value, 1, stack.Id);
         @short = shortOf && best == null;
         return best == null ? null : found;
     }
@@ -135,8 +135,8 @@ public sealed partial class LogisticsModule
     private int? Catchable(Piece p, Box zone)
     {
         if (_debris.LineOn(p.Id) != null || !Content.Debris.NetCatches.Contains(p.Item, StringComparer.Ordinal)) return null;
-        int cell = DebrisModule.CellOf(p.X, p.Y, _grid.Width);
-        return _rooms.RoomAt(cell) == RoomsModule.Space && zone.Contains(cell % _grid.Width, cell / _grid.Width) ? cell : null;
+        var at = Spot.Under(p.X, p.Y);
+        return _grid.CellOf(at) is int cell && _rooms.RoomAt(cell) == RoomsModule.Space && zone.Contains(at.X, at.Y) ? cell : null;
     }
 
     /// <summary>
@@ -144,7 +144,7 @@ public sealed partial class LogisticsModule
     /// and, <paramref name="fresh"/>, lying at least <c>OwnPickupDelay</c>, so a stack just put down or thrown is not snatched.
     /// </summary>
     private bool Fetchable(FloorStack s, Box zone, bool fresh) =>
-        s.Body == null && _rooms.Afloat(s.Cell) && zone.Contains(s.Cell % _grid.Width, s.Cell / _grid.Width)
+        s.Body == null && s.Cell is int cell && _rooms.Afloat(cell) && zone.Contains(s.Spot.X, s.Spot.Y)
         && (!fresh || _items.Ticks - s.At >= Content.Floor.OwnPickupDelay);
 
     /// <summary>Whether a drone goes for piece <paramref name="piece"/> or floor stack <paramref name="floor"/> (0 for neither): claims are read off the drones, never stored.</summary>

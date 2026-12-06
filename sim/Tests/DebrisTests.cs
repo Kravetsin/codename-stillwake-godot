@@ -165,10 +165,11 @@ public class DebrisTests
     }
 
     [Fact]
-    public void KeepsWhereAPieceSpawnsAndIsGoneOnTheGrid()
+    public void KeepsWhereAPieceSpawnsAndIsGonePastTheGrid()
     {
+        // The lead right of the hull's right edge, column 5, and left of its left, column 1: off the grid, in open space (space-layers).
         var piece = Pieces(Spawned())[0];
-        Assert.Equal((19500, 0, 19500), (piece.Start, piece.End, piece.X));
+        Assert.Equal(((5 + DebrisSpec.Lead) * 1000 + 500, (1 - DebrisSpec.Lead) * 1000, (5 + DebrisSpec.Lead) * 1000 + 500), (piece.Start, piece.End, piece.X));
     }
 
     [Fact]
@@ -186,7 +187,7 @@ public class DebrisTests
         var w = new Scenario(Roomy);
         w.Do(new Place(110 * 320 + 144, Placement.Wall("scrap"))).Run();
         var rows = Watch(w, 80000).Select(p => p.Y / 1000).ToList();
-        Assert.Equal(119, rows.Max());
+        Assert.Equal(110 + DebrisSpec.Margin, rows.Max());
         Assert.Equal(50 - DebrisSpec.Margin, rows.Min());
     }
 
@@ -221,15 +222,18 @@ public class DebrisTests
         // A hull so wide that pieces stay out long enough to reach the cap, doubled for the doubled lead and drift.
         var w = new Scenario(Layout.Parse(
             Enumerable.Range(0, 8).Select(y => y == 4 ? new string(' ', 75) + new string('#', 151) : "").ToArray()), doubled: true);
-        int last = 0, spawns = 0, gap = DebrisSpec.Every, peak = 0;
+        int last = 0, newest = 0, spawns = 0, gap = DebrisSpec.Every, peak = 0;
         var gaps = new HashSet<int>();
         for (int tick = 1; tick <= 8000; tick++)
         {
             w.Run();
-            var out_ = Pieces(w);
+            var all = Pieces(w);
+            Assert.Equal(all.Select(p => p.Id).Order(), all.Select(p => p.Id));
+            Assert.All(all.Where(p => p.Id > newest), p => Assert.Equal(++newest, p.Id));
+            // The stream's own: the asteroids' bands, past the grid's edges, spawn too (space-layers).
+            var out_ = all.Where(p => p.Zone == DebrisSpec.Ship.Id).ToList();
             if (out_.Count > 0 && out_[^1].Id > last)
             {
-                Assert.Equal(last + 1, out_[^1].Id);
                 if (spawns > 0) Assert.True(gap >= DebrisSpec.Every);
                 if (spawns > 0 && peak < DebrisSpec.Max) Assert.True(gap <= DebrisSpec.Every + DebrisSpec.Jitter);
                 last = out_[^1].Id;
@@ -241,8 +245,7 @@ public class DebrisTests
             gap += 1;
             peak = Math.Max(peak, out_.Count);
             Assert.True(out_.Count <= DebrisSpec.Max);
-            Assert.Equal(out_.Select(p => p.Id).Order(), out_.Select(p => p.Id));
-            Assert.All(out_, p => Assert.True(p.X >= p.End && p.X <= p.Start && p.Y < 16000));
+            Assert.All(out_, p => Assert.True(p.X >= p.End && p.X <= p.Start && p.Y >= (8 - DebrisSpec.Margin) * 1000 && p.Y < (10 + DebrisSpec.Margin) * 1000));
         }
         Assert.Equal(DebrisSpec.Max, peak);
         // The jitter at work: beats of more than one length.
@@ -411,15 +414,15 @@ public class DebrisTests
     }
 
     [Fact]
-    public void FindsTheCellUnderAPieceAndThePieceInACell()
+    public void FindsTheSpotUnderAPieceAndThePieceInASpot()
     {
-        Assert.Equal(At(2, 1), DebrisModule.CellOf(2999, 1500, Width));
-        Assert.Equal(0, DebrisModule.CellOf(0, 0, Width));
+        Assert.Equal(new Spot(2, 1), Spot.Under(2999, 1500));
+        Assert.Equal(new Spot(-1, -1), Spot.Under(-1, -1));
         var w = Spawned();
         var piece = Pieces(w)[0];
-        int cell = DebrisModule.CellOf(piece.X, piece.Y, Width);
-        Assert.Same(piece, w.M.Debris.PieceAt(cell));
-        Assert.Null(w.M.Debris.PieceAt(cell - 1));
+        var at = Spot.Under(piece.X, piece.Y);
+        Assert.Same(piece, w.M.Debris.PieceAt(at));
+        Assert.Null(w.M.Debris.PieceAt(at with { X = at.X - 1 }));
     }
 
     // Wreckage and the axe (0034).
@@ -641,7 +644,7 @@ public class DebrisTests
     private sealed record Step(string Type, int Cell = 0, int Peer = 0, int Ticks = 0, int ToX = 0, int ToY = 0);
 
     [Property(MaxTest = 60)]
-    public Property KeepsIdsInSpawnOrderNoMoreThanTheCapAndEveryPieceOnTheGridItsPathAndItsHullsBand()
+    public Property KeepsIdsInSpawnOrderNoMoreThanTheCapAndEveryPieceInReachOnItsPathAndInItsHullsBand()
     {
         // Mostly small grids, now and then one wide enough for the cap; hulls from none to the whole grid.
         var size = Gen.Frequency(
@@ -728,16 +731,22 @@ public class DebrisTests
         int stream = pieces.Count(p => p.Zone == DebrisSpec.Ship.Id);
         if (stream > DebrisSpec.Max) return $"{stream} pieces of the stream out";
         int width = w.M.Grid.Width, height = w.M.Grid.Height;
-        var heroes = w.M.Crew.Heroes.Where(h => h.At.X >= 0 && h.At.Y >= 0 && h.At.X < width && h.At.Y < height).Select(h => (h.At.X, h.At.Y)).ToList();
+        var heroes = w.M.Crew.Heroes.Select(h => (h.At.X, h.At.Y)).ToList();
+        var hull = HullOf(w.M.Grid);
         bool Seen(int x, int y) => heroes.Any(h => Math.Abs(x - h.X) <= DebrisSpec.View.X && Math.Abs(y - h.Y) <= DebrisSpec.View.Y);
         if (LinesTests.Broken(w) is { } lines) return lines;
         for (int i = 0; i < pieces.Count; i++)
         {
             var p = pieces[i];
             if (i > 0 && p.Id <= pieces[i - 1].Id) return "ids out of spawn order";
-            if (p.X < 0 || p.X >= width * 1000 || p.Y < 0 || p.Y >= height * 1000) return $"piece {p.Id} off the grid";
-            // Past its end only while a hero sees it.
-            if ((p.X < p.End && !Seen(p.X / 1000, p.Y / 1000)) || (p.X > p.Start && !moved.Contains(p.Id))) return $"piece {p.Id} off its path";
+            var cell = Spot.Under(p.X, p.Y);
+            if (cell.Reached(width, height) != cell) return $"piece {p.Id} past the reach";
+            // The stream's out of its box by the hull left or above or below, or with no hull past its end, only while a hero sees it.
+            bool outOfBox = hull is var (l, r, t, b)
+                ? cell.X < l - DebrisSpec.Lead || cell.X <= r + DebrisSpec.Lead && (cell.Y < t - DebrisSpec.Margin || cell.Y > b + DebrisSpec.Margin)
+                : p.X < p.End;
+            if (p.Zone == DebrisSpec.Ship.Id && outOfBox && !Seen(cell.X, cell.Y) && w.M.Debris.LineOn(p.Id) == null) return $"piece {p.Id} out of the stream's box";
+            if (p.X > p.Start && !moved.Contains(p.Id)) return $"piece {p.Id} off its path";
             int hp = WreckageSpec.HpOf(p.Item) ?? 0;
             if (hp == 0 ? p.Damage != 0 : p.Damage < 0 || p.Damage >= hp) return $"piece {p.Id}, a {p.Item}, at damage {p.Damage}";
             if (p.Id <= last) continue;
@@ -745,15 +754,14 @@ public class DebrisTests
             if (p.Id != last + 1) return $"piece {p.Id} after {last}: an id skipped or reused";
             last = p.Id;
             if (p.Zone != DebrisSpec.Ship.Id) continue;
-            var hull = HullOf(w.M.Grid);
             if (hull is not var (left, right, top, bottom)) return $"piece {p.Id} spawned with no hull";
-            int row = p.Y / 1000;
-            if (row < Math.Max(0, top - DebrisSpec.Margin) || row > Math.Min(height - 1, bottom + DebrisSpec.Margin))
+            int row = cell.Y;
+            if (row < top - DebrisSpec.Margin || row > bottom + DebrisSpec.Margin)
                 return $"piece {p.Id} in row {row}, out of the hull's band";
-            // On its lead, or farther right where no hero sees it start but at the grid's last column.
-            int lead = Math.Min(width - 1, right + DebrisSpec.Lead), start = p.Start / 1000;
-            bool onLead = Seen(lead, row) && lead < width - 1 ? start > lead && (!Seen(start, row) || start == width - 1) : start == lead;
-            if (!onLead || p.Start % 1000 != 500 || p.End != Math.Max(0, left - DebrisSpec.Lead) * 1000)
+            // On its lead, or farther right where no hero sees it start, on the grid or off it (space-layers).
+            int lead = right + DebrisSpec.Lead, start = Spot.Down(p.Start, 1000);
+            bool onLead = Seen(lead, row) ? start > lead && !Seen(start, row) : start == lead;
+            if (!onLead || p.Start - start * 1000 != 500 || p.End != (left - DebrisSpec.Lead) * 1000)
                 return $"piece {p.Id} not on its lead";
         }
         return null;

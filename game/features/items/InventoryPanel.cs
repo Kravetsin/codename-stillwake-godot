@@ -542,7 +542,7 @@ public partial class InventoryPanel : CanvasLayer
     {
         if (_client == null || _items == null || _hero is not { Out: false } spot) return;
         (_picked, _dragFrom) = (null, null);
-        var stash = new Stash(spot.Cell, _ui.Favourites.Get().Kept);
+        var stash = new Stash(spot.At, _ui.Favourites.Get().Kept);
         var parts = _items.StashPlan(_client.Id, stash, Reading.Moves(_client.InFlight));
         if (parts.Count == 0)
         {

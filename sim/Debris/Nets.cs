@@ -78,7 +78,7 @@ public sealed partial class DebrisModule
     private bool CatchInNet(Piece piece)
     {
         if (LineOn(piece.Id) != null || !Content.Debris.NetCatches.Contains(piece.Item, StringComparer.Ordinal)) return false;
-        int cell = CellOf(piece.X, piece.Y, _grid.Width);
+        if (_grid.CellOf(Spot.Under(piece.X, piece.Y)) is not int cell) return false;
         if (_grid.MachineAt(cell) is not { } net || !Machines.Is(net.Kind, MachineTrait.Catches)) return false;
         int count = 0;
         foreach (var entry in State.Held)
@@ -113,7 +113,7 @@ public sealed partial class DebrisModule
             var entry = held[i];
             if (!IsNet(entry.Net))
             {
-                _items.DropAt(FloorStack.Nobody, [.. entry.Stacks.Select(s => (s.Item, s.Count))], entry.Cell);
+                _items.DropAt(FloorStack.Nobody, [.. entry.Stacks.Select(s => (s.Item, s.Count))], _grid.SpotOf(entry.Cell));
                 continue;
             }
             held[kept++] = entry;

@@ -575,7 +575,7 @@ public class LogisticsTests
 
         // Thrown out whole: the same.
         var v = TwoRooms().FillCrate(Left, ("scrapChunk", 10)).Put(0, new Stack("scrapChunk", 4), crate: Furnace);
-        v.Do(new Drop(new Slot(0, Furnace), 4, v.At(14, 3), 1)).Run();
+        v.Do(new Drop(new Slot(0, Furnace), 4, v.SpotOf(v.At(14, 3)), 1)).Run();
         Assert.Null(v.M.Items.KeptAt(Furnace, 0));
         for (int i = 0; i < 300; i++) Assert.Empty(v.Run().M.Logistics.Drones);
 
@@ -784,7 +784,7 @@ public class LogisticsTests
         Assert.True(RunUntil(v, () => v.M.Logistics.Drones.Count == 0, 400));
         var left = v.M.Items.Floor.Single(s => s.Item == "scrapChunk");
         Assert.Equal(7, left.Count);
-        Assert.True(Column(v, left.Cell) is 14 or 15, $"lying at {Column(v, left.Cell)}");
+        Assert.True(Column(v, left.Cell!.Value) is 14 or 15, $"lying at {Column(v, left.Cell!.Value)}");
     }
 
     [Fact]
@@ -811,7 +811,7 @@ public class LogisticsTests
             foreach (int cell in Block(v, 12, y)) v.Do(new Place(cell, Placement.Wall()));
         Assert.True(RunUntil(v, () => v.M.Logistics.Drones.Count == 0, 400));
         Assert.Equal((1, 0, 6, 4), (Docked(v, Bay), OnFloor(v, Tune.Drone), OnFloor(v, "scrapChunk"), v.M.Items.HeldFor(Furnace, "scrapChunk")));
-        Assert.All(v.M.Items.Floor, f => Assert.True(Column(v, f.Cell) is 1 or 2, $"lying at {Column(v, f.Cell)}"));
+        Assert.All(v.M.Items.Floor, f => Assert.True(Column(v, f.Cell!.Value) is 1 or 2, $"lying at {Column(v, f.Cell!.Value)}"));
 
         // Walled off from home, the furnace still in reach: no way home, so it drops where it is, its cargo with it.
         var h = TwoRooms(drones: 1).FillCrate(Left, ("scrapChunk", 6)).Put(0, new Stack("scrapChunk", 4), crate: Furnace);

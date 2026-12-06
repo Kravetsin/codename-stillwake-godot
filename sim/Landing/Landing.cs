@@ -594,7 +594,7 @@ public sealed class LandingModule : Module<LandingState>, ICarries, IOutlives, I
         if (_grid.PlacementProblem(home, Craft) == null) return Refit(rider, home, load, fuel);
         Lay(rider, Content.Machines.Get(Craft.Kind).Cost, home);
         Lay(rider, Cans(fuel), home);
-        if (load != null) _itemsOps.LayDown(load, home);
+        if (load != null) _itemsOps.LayDown(load, _grid.SpotOf(home));
         return null;
     }
 
@@ -618,8 +618,8 @@ public sealed class LandingModule : Module<LandingState>, ICarries, IOutlives, I
     /// <summary><paramref name="what"/> laid at <paramref name="cell"/>: as <paramref name="rider"/> dropped it; for none, by nobody, counting nothing obtained.</summary>
     private void Lay(int? rider, IReadOnlyList<(string Item, int Count)> what, int cell)
     {
-        if (rider is int peer) _itemsOps.DropAt(peer, what, cell);
-        else foreach (var (item, count) in what) _itemsOps.LayDown(new Stack(item, count), cell);
+        if (rider is int peer) _itemsOps.DropAt(peer, what, _grid.SpotOf(cell));
+        else foreach (var (item, count) in what) _itemsOps.LayDown(new Stack(item, count), _grid.SpotOf(cell));
     }
 
     /// <summary>
@@ -719,16 +719,16 @@ public sealed class LandingModule : Module<LandingState>, ICarries, IOutlives, I
             LayCans(peer, fuel - _fuelOps.Fill(pod, fuel), FloorOf(cell, _grid.Width));
             return pod;
         }
-        _itemsOps.DropAt(peer, Content.Machines.Get(Pod.Kind).Cost, lay);
+        _itemsOps.DropAt(peer, Content.Machines.Get(Pod.Kind).Cost, _grid.SpotOf(lay));
         LayCans(peer, fuel, lay);
-        if (load != null) _itemsOps.LayDown(load, lay);
+        if (load != null) _itemsOps.LayDown(load, _grid.SpotOf(lay));
         return null;
     }
 
     /// <summary>Lays <paramref name="fuel"/> at <paramref name="cell"/> as the whole cans it fills, as peer <paramref name="peer"/> dropped them.</summary>
     private void LayCans(int peer, int fuel, int cell)
     {
-        if (fuel / Content.Fuel.Can is int cans and > 0) _itemsOps.DropAt(peer, [(Content.Fuel.Item, cans)], cell);
+        if (fuel / Content.Fuel.Can is int cans and > 0) _itemsOps.DropAt(peer, [(Content.Fuel.Item, cans)], _grid.SpotOf(cell));
     }
 
     /// <summary>What crosses with a peer: its pod's home aboard, load and fuel, and whether it rides in it (a flight) or it follows (arriving empty).</summary>

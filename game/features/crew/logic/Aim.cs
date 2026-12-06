@@ -275,15 +275,15 @@ public static class Aiming
             && AimAt(m, peer, hero, (point.X, top / grid.Width + 0.5), passOver, armed, shown) is ({ Work: not null } or { Crate: not null } or { Press: not null }) and var under)
             return under;
         var piece = PieceNear(m, hero, point, passOver);
-        // Aimed at where the piece is, which may be a cell beside the pointer's.
+        // Aimed at where the piece is, which may be a cell beside the pointer's; off the grid, at the pointer's cell (the client opens in space-layers A-5).
         if (piece != null && HalfOf(piece.Item) == null)
         {
-            int at = DebrisModule.CellOf(piece.X, piece.Y, grid.Width);
+            int at = grid.CellOf(Spot.Under(piece.X, piece.Y)) ?? cell;
             return new Aim(at, Reaches(hero, at, grid.Width), new Use(new Grab(piece.Id), m.Debris.GrabProblem(peer, piece.Id)), Piece: piece.Id);
         }
         if (armed || piece is null || HalfOf(piece.Item) is not var (halfW, halfH)) return new Aim(cell, inReach);
         var grab = new Use(new Grab(piece.Id), m.Debris.GrabProblem(peer, piece.Id));
-        return new Aim(DebrisModule.CellOf(piece.X, piece.Y, grid.Width), ReachesBox(hero, TurnedBox.Of(piece.Id, piece.X, piece.Y, halfW, halfH, piece.Angle)), grab, Piece: piece.Id);
+        return new Aim(grid.CellOf(Spot.Under(piece.X, piece.Y)) ?? cell, ReachesBox(hero, TurnedBox.Of(piece.Id, piece.X, piece.Y, halfW, halfH, piece.Angle)), grab, Piece: piece.Id);
     }
 
     /// <summary>

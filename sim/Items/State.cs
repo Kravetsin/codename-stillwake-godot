@@ -53,8 +53,8 @@ public sealed class FloorStack
     [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Charge { get; internal set; }
     /// <summary>The module fitted into its tool, as <see cref="Stack.Module"/>, kept as its charge is; none for most, and unwritten in a save.</summary>
     [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Module { get; internal set; }
-    /// <summary>The cell it is in, kept with its position.</summary>
-    [JsonInclude] public int Cell { get; internal set; }
+    /// <summary>The grid's cell it is in, kept with its position; null off the grid, floating in open space (space-layers), and unwritten then.</summary>
+    [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? Cell { get; internal set; }
     /// <summary>Its bottom middle, and its speed, in thousandths of a cell and per tick.</summary>
     [JsonInclude] public int X { get; internal set; }
     [JsonInclude] public int Y { get; internal set; }
@@ -65,6 +65,9 @@ public sealed class FloorStack
     [JsonInclude] public int At { get; internal set; }
     /// <summary>Whose body it is part of, when a hero left it where it died (0061); none for anything else, and unwritten in a save.</summary>
     [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Body? Body { get; internal set; }
+
+    /// <summary>The spot it is in, on the grid or off it: the one its bottom middle point lies just above.</summary>
+    [JsonIgnore] public Spot Spot => new(Spot.Down(X, Rays.Cell), Spot.Down(Y - 1, Rays.Cell));
 
     /// <summary>What it holds as a slot would hold it, every value of its own with it.</summary>
     internal Stack AsStack() => new(Item, Count, Charge, Module);

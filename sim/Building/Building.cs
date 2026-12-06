@@ -259,7 +259,7 @@ public sealed partial class BuildingModule : Module<BuildingState>, IBuildingQue
     {
         var plan = State.Plans.Find(p => p.Id == c.Id)!;
         // What was delivered falls where the blueprint was, for whoever comes to pick it up.
-        if (plan.Place != null) _itemsOps.DropAt(c.From, plan.Delivered.Select(s => (s.Item, s.Count)).ToList(), plan.Cell);
+        if (plan.Place != null) _itemsOps.DropAt(c.From, plan.Delivered.Select(s => (s.Item, s.Count)).ToList(), _grid.SpotOf(plan.Cell));
         State.Plans.Remove(plan);
     }
 

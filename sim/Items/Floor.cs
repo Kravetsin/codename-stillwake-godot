@@ -18,28 +18,26 @@ internal static class FloorRules
     private static bool Built(IGridQueries grid, int cell) =>
         Structures.Solid(grid.StructureAt(cell));
 
-    /// <summary>Built, or past the grid's edge: what stops a stack inside the ship.</summary>
+    /// <summary>Built, or off the grid where its edge is closed (<see cref="IGridQueries.Solid(Spot)"/>): what stops a stack. Open space off the ship's grid stops none.</summary>
     private static bool Blocks(IGridQueries grid, int x, int y) =>
-        x < 0 || y < 0 || x >= grid.Width || y >= grid.Height || Built(grid, y * grid.Width + x);
+        grid.CellOf(new Spot(x, y)) is int cell ? Built(grid, cell) : grid.Solid(new Spot(x, y));
 
-    /// <summary>Whether the point (<paramref name="x"/>, <paramref name="y"/>), in thousandths, is in what stops a stack: past the grid's edge, or in a built cell.</summary>
+    /// <summary>Whether the point (<paramref name="x"/>, <paramref name="y"/>), in thousandths, is in what stops a stack: a closed edge, or a built cell.</summary>
     private static bool InSolid(IGridQueries grid, int x, int y) => Blocks(grid, Spot.Down(x, Unit), Spot.Down(y, Unit));
 
-    /// <summary>The cell a stack is in: the one its bottom middle point lies just above.</summary>
-    public static int CellOf(int x, int y, int width) => Spot.Down(y - 1, Unit) * width + Spot.Down(x, Unit);
-
-    /// <summary>The bottom middle point of <paramref name="cell"/>: where a stack laid on it lies.</summary>
-    private static (int X, int Y) BottomMiddle(int cell, int width) => (cell % width * Unit + Unit / 2, (cell / width + 1) * Unit);
+    /// <summary>The bottom middle point of <paramref name="at"/>: where a stack laid on it lies.</summary>
+    private static (int X, int Y) BottomMiddle(Spot at) => (at.X * Unit + Unit / 2, (at.Y + 1) * Unit);
 
     /// <summary>
-    /// Lays <paramref name="stack"/> on cell <paramref name="cell"/>, dropped by peer <paramref name="by"/>
+    /// Lays <paramref name="stack"/> on spot <paramref name="at"/>, on the grid or off it, dropped by peer <paramref name="by"/>
     /// and thrown at <paramref name="vx"/>: as new stacks of at most the stack limit each, every one holding
-    /// what its item holds of its own, from the cell's bottom middle, rising a little as they go (<paramref name="vy"/>
+    /// what its item holds of its own, from the spot's bottom middle, rising a little as they go (<paramref name="vy"/>
     /// given, at that); each part of <paramref name="body"/> when a hero left it where it died.
     /// </summary>
-    public static void LayDown(ItemsState state, Stack stack, int cell, int vx, int width, int by, Body? body = null, int? vy = null)
+    public static void LayDown(ItemsState state, Stack stack, Spot at, int vx, IGridQueries grid, int by, Body? body = null, int? vy = null)
     {
-        var (x, y) = BottomMiddle(cell, width);
+        var (x, y) = BottomMiddle(at);
+        int? cell = grid.CellOf(at);
         int limit = Content.Items.Get(stack.Item).Stack;
         for (int left = stack.Count; left > 0;)
         {
@@ -103,23 +101,24 @@ internal static class FloorRules
     /// <see cref="PushedTo"/> finds, or rises a cell with nothing open in reach. Afloat in space it flies on as
     /// it was thrown, and out past the hull (no back wall behind it) drifts back past the moving ship. Elsewhere it falls by
     /// <paramref name="gravity"/> a tick, its surface's (0076), bounces off what is built by what it is made of, and slides to a stop on what it lands on. Whether it is
-    /// still on the grid: past the edge it is gone.
+    /// still in the world: on the grid, or off it in open space; past a closed edge (a planet's, a vessel's) it is gone.
     /// </summary>
     private static bool Move(FloorStack s, IGridQueries grid, IRoomsQueries rooms, int gravity)
     {
-        int width = grid.Width, height = grid.Height;
         int row = Spot.Down(s.Y - 1, Unit);
+        var at = s.Spot;
         if (InSolid(grid, s.X, s.Y - 1))
         {
-            if (PushedTo(s.Cell, grid, rooms) is int to) (s.X, s.Y) = BottomMiddle(to, width);
+            // Pushed out only on the grid: in a closed edge it is gone below.
+            if (s.Cell is int cell && PushedTo(cell, grid, rooms) is int to) (s.X, s.Y) = BottomMiddle(grid.SpotOf(to));
             else if (row > 0) s.Y -= Unit;
             s.Vx = 0;
             s.Vy = 0;
         }
-        else if (rooms.Afloat(s.Cell))
+        else if (rooms.Afloat(at))
         {
             // Before a back wall, or in a room, it is inside the ship, moving with it: it drifts only out past the hull.
-            bool outside = grid.BackLayer[s.Cell] != Back.Wall && rooms.RoomAt(s.Cell) == Rooms.RoomsModule.Space;
+            bool outside = (s.Cell is not int cell || grid.BackLayer[cell] != Back.Wall) && rooms.RoomAt(at) == Rooms.RoomsModule.Space;
             s.X += s.Vx - (outside ? Tune.SpaceDrift : 0);
             s.Y += s.Vy;
         }
@@ -154,9 +153,10 @@ internal static class FloorRules
             if (s.Vy == 0 && Blocks(grid, x, Spot.Down(s.Y - 1, Unit) + 1))
                 s.Vx = Math.Sign(s.Vx) * Math.Max(0, Math.Abs(s.Vx) - Tune.Friction);
         }
-        if (s.X < 0 || s.Y <= 0 || s.X >= width * Unit || s.Y > height * Unit) return false;
-        s.Cell = CellOf(s.X, s.Y, width);
-        return true;
+        // Off the grid it floats on where space is open (the ship's); past a closed edge, a planet's or a vessel's, it is gone.
+        var now = s.Spot;
+        s.Cell = grid.CellOf(now);
+        return s.Cell != null || !grid.Solid(now);
     }
 
     /// <summary>
@@ -170,10 +170,10 @@ internal static class FloorRules
     }
 
     /// <summary>
-    /// A tick of the floor: each stack moves, in id order, and one that left the grid is gone for good:
-    /// thrown out into space; so is a body's stack <see cref="Tune.BodyLasts"/> ticks after its death, wherever it
+    /// A tick of the floor: each stack moves, in id order, and one past a closed edge is gone for good; off the ship's grid it
+    /// floats on (Debris lets floating loot go, space-layers). A body's stack is gone <see cref="Tune.BodyLasts"/> ticks after its death, wherever it
     /// is, and any other <see cref="Tune.Lasts"/> ticks after it was dropped. Then stacks of one item at rest in a
-    /// cell merge into the oldest, up to its limit, only within one body or outside any; the one merged into lies on
+    /// cell of the grid merge into the oldest, up to its limit, only within one body or outside any; the one merged into lies on
     /// from the later drop.
     /// </summary>
     public static void Settle(ItemsState state, IGridQueries grid, IRoomsQueries rooms, int gravity)
@@ -186,7 +186,7 @@ internal static class FloorRules
             bool resting = s.Vx == 0 && s.Vy == 0;
             foreach (var into in kept)
             {
-                if (!resting || into.Cell != s.Cell || into.Item != s.Item || into.Body != s.Body) continue;
+                if (!resting || s.Cell == null || into.Cell != s.Cell || into.Item != s.Item || into.Body != s.Body) continue;
                 if (into.Vx != 0 || into.Vy != 0 || !Stacks.Alike(into.AsStack(), s.AsStack())) continue;
                 int n = Math.Min(s.Count, Content.Items.Get(s.Item).Stack - into.Count);
                 into.Count += n;

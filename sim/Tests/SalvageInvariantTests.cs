@@ -168,23 +168,24 @@ public class SalvageInvariantTests
             });
         });
 
-    /// <summary>A floor stack as a tick starts: its claiming drone, if any, and whether the tick's move may take it past the grid's edge.</summary>
+    /// <summary>A floor stack as a tick starts: its claiming drone, if any, and whether the tick's move may take it where it goes.</summary>
     private sealed record Lying(int Id, string Item, int Count, int? Drone);
 
     /// <summary>
-    /// The floor stacks this tick's move may take past the grid's edge, where Items' own rule has them gone: afloat they fly on
-    /// and drift, elsewhere they fall at most <c>MaxFall</c>. A wall built on a stack in space can send it so; no drone is needed.
+    /// The floor stacks this tick's move may take where they are let go: past a closed edge, Items' own rule, or out of the box near
+    /// the ship, where Debris lets floating loot go unseen (space-layers). Afloat they fly on and drift, elsewhere they fall at most
+    /// <c>MaxFall</c>. A wall built on a stack in space can send it so; no drone is needed.
     /// </summary>
     private static List<Lying> Edge(Scenario w)
     {
-        int width = w.M.Grid.Width, height = w.M.Grid.Height;
+        var near = w.M.Debris.NearShip;
         var by = w.M.Logistics.Drones.Where(d => d.Floor != 0).ToDictionary(d => d.Floor, d => d.Id);
         return [.. w.M.Items.Floor.Where(f =>
         {
-            bool afloat = w.M.Rooms.Afloat(f.Cell);
-            int x = f.X + f.Vx - (afloat && w.M.Grid.BackLayer[f.Cell] != Back.Wall ? Content.Floor.SpaceDrift : 0);
-            int y = f.Y + (afloat ? f.Vy : Content.Floor.MaxFall);
-            return x < 0 || y <= 0 || x >= width * 1000 || y > height * 1000;
+            bool afloat = w.M.Rooms.Afloat(f.Spot);
+            bool drifts = afloat && (f.Cell is not int cell || w.M.Grid.BackLayer[cell] != Back.Wall);
+            var to = Sim.Spot.Under(f.X + f.Vx - (drifts ? Content.Floor.SpaceDrift : 0), f.Y + (afloat ? f.Vy : Content.Floor.MaxFall) - 1);
+            return w.M.Grid.CellOf(to) == null && w.M.Grid.Solid(to) || !near.Contains(to.X, to.Y);
         }).Select(f => new Lying(f.Id, f.Item, f.Count, by.TryGetValue(f.Id, out int d) ? d : null))];
     }
 

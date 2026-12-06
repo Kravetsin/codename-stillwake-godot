@@ -7,7 +7,7 @@ namespace Stillwake.Game.Tests;
 /// <summary>This peer's new gains in each surface's items journal, once each (2026-11-06-head-tally).</summary>
 public class OwnGainsTests
 {
-    private static Gain G(long seq, int peer = 0, string item = "soil") => new(seq, peer, item, 1, 3);
+    private static Gain G(long seq, int peer = 0, string item = "soil") => new(seq, peer, item, 1, new Sim.Spot(3, 0));
 
     [Fact]
     public void GivesEachOfItsOwnGainsOnceAcrossReadsAndSkipsOtherPeers()

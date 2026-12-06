@@ -215,7 +215,7 @@ public sealed partial class LogisticsModule
                         (d.Cargo, d.Target) = (rest, to.Crate);
                         return true;
                     }
-                    _itemsOps.LayDown(rest, d.Cell);
+                    _itemsOps.LayDown(rest, _grid.SpotOf(d.Cell));
                 }
                 d.Cargo = null;
                 Next(d, bay);
@@ -233,7 +233,7 @@ public sealed partial class LogisticsModule
     private void Dock(Drone d, Machine bay)
     {
         if (d.Air > 0) Keep(bay.Id, KeptBy(bay.Id) + d.Air);
-        if (_itemsOps.PutIn(bay.Id, d.Stack) > 0) _itemsOps.LayDown(d.Stack, d.Cell);
+        if (_itemsOps.PutIn(bay.Id, d.Stack) > 0) _itemsOps.LayDown(d.Stack, _grid.SpotOf(d.Cell));
         LayCarried(d, d.Cell);
         State.Drones.Remove(d);
     }
@@ -241,8 +241,8 @@ public sealed partial class LogisticsModule
     /// <summary>What drone <paramref name="d"/> carries, its cargo and a salvage drone's load, laid on <paramref name="cell"/>: its net emptied.</summary>
     private void LayCarried(Drone d, int cell)
     {
-        if (d.Cargo is { } cargo) _itemsOps.LayDown(cargo, cell);
-        foreach (var stack in d.Loaded) _itemsOps.LayDown(stack, cell);
+        if (d.Cargo is { } cargo) _itemsOps.LayDown(cargo, _grid.SpotOf(cell));
+        foreach (var stack in d.Loaded) _itemsOps.LayDown(stack, _grid.SpotOf(cell));
         (d.Cargo, d.Load, d.Net) = (null, null, null);
     }
 
@@ -268,7 +268,7 @@ public sealed partial class LogisticsModule
     private void Drop(Drone d)
     {
         int cell = Spot.Down(d.Y, Unit) * _grid.Width + Spot.Down(d.X, Unit);
-        _itemsOps.LayDown(d.Stack, cell);
+        _itemsOps.LayDown(d.Stack, _grid.SpotOf(cell));
         LayCarried(d, cell);
         State.Drones.Remove(d);
     }

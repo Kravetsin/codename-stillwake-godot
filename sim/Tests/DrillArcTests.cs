@@ -274,7 +274,7 @@ public class DrillArcTests
     public void ThrownPickedUpAndSavedItKeepsItsModuleOnTheFloorAndInTheSlot()
     {
         var w = new Scenario(Layout.Parse(["#######", "#S....#", "#######"]), doubled: true).Put(0, Fitted).Put(1, new Stack(Drill, 1));
-        w.Do(new Drop(new Slot(0), 1, w.At(3, 1), 1)).Do(new Drop(new Slot(1), 1, w.At(3, 1), 1)).Run(60);
+        w.Do(new Drop(new Slot(0), 1, w.SpotOf(w.At(3, 1)), 1)).Do(new Drop(new Slot(1), 1, w.SpotOf(w.At(3, 1)), 1)).Run(60);
         Assert.Equal([Arc, null], w.M.Items.Floor.Select(s => s.Module));
         w.Reload();
         Assert.Equal([Arc, null], w.M.Items.Floor.Select(s => s.Module));
@@ -331,8 +331,8 @@ public class DrillArcTests
             .Concat(w.M.Items.Floor.Select(s => new Stack(s.Item, s.Count, s.Charge, s.Module)));
 
     /// <summary>
-    /// Every arc module is in exactly one place, whatever the items fuzz draws but spawns and moves into the trash (which lose what it
-    /// held, TrashTests) by three peers carrying modules, fitted drills
+    /// Every arc module is in exactly one place, whatever the items fuzz draws but spawns and what
+    /// <see cref="ArcModuleTests.Loses"/> by three peers carrying modules, fitted drills
     /// and plain ones: as an item, fitted into a machine, or on a drill's stack, a stack of one of an item it fits; never made
     /// or lost, never on two stacks.
     /// </summary>
@@ -353,7 +353,7 @@ public class DrillArcTests
         var rng = new Rng(new RngState { S = (uint)seed.Get });
         for (int i = 0; i < 300; i++)
         {
-            if (w.M.Items.Fuzz(rng, i % 3) is { } c and not Spawn && !ArcModuleTests.IntoTrash(c)) w.Do(c).Run();
+            if (w.M.Items.Fuzz(rng, i % 3) is { } c and not Spawn && !ArcModuleTests.Loses(w, c)) w.Do(c).Run();
             Assert.All(Everywhere(w).Where(s => s.Module != null), s => Assert.True(s.Count == 1 && Spec.Modules.Fits(s.Module, s.Item), $"{s}"));
         }
         var after = Count(w);

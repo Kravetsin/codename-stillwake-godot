@@ -22,11 +22,14 @@ public class ItemsFloorTests
     private static Items.Place Own(int slot) => new(slot);
 
     private static IReadOnlyList<FloorStack> Floor(Scenario w) => w.M.Items.Floor;
-    private static int Column(Scenario w, int i = 0) => (i < Floor(w).Count ? Floor(w)[i].Cell : -1) % Width;
+    private static int Column(Scenario w, int i = 0) => (i < Floor(w).Count ? Floor(w)[i].Cell ?? -1 : -1) % Width;
     private static string[] Reasons(Scenario w) => w.Refusals.Select(r => r.Reason).ToArray();
 
     private static Scenario Drop(Scenario w, Items.Place src, int count, int cell, int from = 0, int facing = 0) =>
-        w.Do(new Drop(src, count, cell, facing) { From = from }).Run();
+        Drop(w, src, count, w.SpotOf(cell), from, facing);
+
+    private static Scenario Drop(Scenario w, Items.Place src, int count, Spot at, int from = 0, int facing = 0) =>
+        w.Do(new Drop(src, count, at, facing) { From = from }).Run();
 
     [Fact]
     public void TakesAStackLetGoWhichFallsUntilSomethingHoldsItAndComesToRest()
@@ -47,8 +50,8 @@ public class ItemsFloorTests
     public void LiftTakesAFloorStackWholeAndAGoneOneIsNull()
     {
         var w = Room();
-        w.M.Items.LayDown(new Stack("battery", 1, 7), At(2, 3));
-        w.M.Items.LayDown(new Stack("scrap", 30), At(5, 3));
+        w.M.Items.LayDown(new Stack("battery", 1, 7), w.SpotOf(At(2, 3)));
+        w.M.Items.LayDown(new Stack("scrap", 30), w.SpotOf(At(5, 3)));
         int battery = Floor(w)[0].Id, scrap = Floor(w)[1].Id;
         Assert.Equal(new Stack("battery", 1, 7), w.M.Items.Lift(battery));
         Assert.Equal([scrap], Floor(w).Select(s => s.Id));
@@ -112,7 +115,7 @@ public class ItemsFloorTests
     }
 
     [Fact]
-    public void LetsAStackThrownIntoSpaceFlyOnAndDriftAwayAndPastTheEdgeItIsGone()
+    public void LetsAStackThrownIntoSpaceFlyOnAndDriftAwayAndPastTheEdgeFloatOn()
     {
         var w = Room().GiveItems(0, ("scrap", 2));
         // From the room's lowest row: from row 1 its lift, doubled (0104), carries it off the top of the six-row map.
@@ -122,11 +125,14 @@ public class ItemsFloorTests
         Assert.True(Column(w) > 14);
         Assert.True(Floor(w)[0].Cell / Width <= 3);
         w.Run(200);
-        Assert.Empty(Floor(w));
+        // Past the grid's edge it floats on in open space (space-layers), near the ship and so kept.
+        var off = Assert.Single(Floor(w));
+        Assert.Null(off.Cell);
+        Assert.True(off.Spot.X >= Width || off.Spot.Y < 0, $"{off.Spot}");
         // One let go out there, not thrown, drifts back the other way.
         Drop(w, Own(0), 1, At(20, 2));
         w.Run(30);
-        Assert.True(Column(w) < 20);
+        Assert.True(Column(w, 1) < 20);
     }
 
     [Fact]
@@ -162,7 +168,7 @@ public class ItemsFloorTests
 
     /// <summary>The cell (<paramref name="x"/>, <paramref name="y"/>) of <paramref name="map"/> doubled.</summary>
     private static int Doubled(string[] map, int x, int y) => y * 2 * map[0].Length + x;
-    private static (string, int, int)[] Lying(Scenario w) => Floor(w).Select(s => (s.Item, s.Count, s.Cell)).ToArray();
+    private static (string, int, int)[] Lying(Scenario w) => Floor(w).Select(s => (s.Item, s.Count, s.Cell ?? -1)).ToArray();
 
     /// <summary>A room whose hull has space to its left and above.</summary>
     private static readonly string[] HullInSpace = ["          ", "   #######", "   #.....#", "   #.....#", "   #######"];
@@ -190,14 +196,16 @@ public class ItemsFloorTests
     }
 
     [Fact]
-    public void PushesAStackInAWallWithNoRoomWithinReachIntoTheNearestSpaceWhereItDriftsAway()
+    public void PushesAStackInAWallWithNoRoomWithinReachIntoTheNearestSpaceWhereItDriftsAwayOffTheGrid()
     {
         string[] map = ["      #####", "  #   #...#", "  #   #####"];
         var w = DroppedInto(map, (2, 2));
         Assert.Equal(CellOf(map, 1, 2), Floor(w)[0].Cell);
         Assert.Equal(RoomsModule.Space, w.M.Rooms.RoomAt(CellOf(map, 1, 2)));
         w.Run(2 * 1000 / Content.Floor.SpaceDrift);
-        Assert.Empty(Floor(w));
+        // Past the grid's edge it floats on in open space (space-layers).
+        Assert.Equal(new Spot(-1, 2), Assert.Single(Floor(w)).Spot);
+        Assert.Null(Floor(w)[0].Cell);
     }
 
     [Fact]
@@ -277,7 +285,7 @@ public class ItemsFloorTests
         Drop(w, Own(0), 4, At(2, 1));
         Drop(w, Own(1), canisters, At(2, 1));
         w.Run(40);
-        Assert.Equal(new[] { ("scrap", 7, At(2, 3)), ("canister", canisters, At(2, 3)) }, Floor(w).Select(s => (s.Item, s.Count, s.Cell)));
+        Assert.Equal(new[] { ("scrap", 7, At(2, 3)), ("canister", canisters, At(2, 3)) }, Floor(w).Select(s => (s.Item, s.Count, s.Cell ?? -1)));
         var more = w.GiveItems(1, ("canister", 5));
         Drop(more, Own(0), 2, At(2, 1), 1);
         more.Run(40);
@@ -293,8 +301,9 @@ public class ItemsFloorTests
         Drop(w, Own(5), 1, At(2, 1));
         Drop(w, Own(0), 0, At(2, 1));
         Drop(w, new Items.Place(0, Crate: 7), 1, At(2, 1));
-        Drop(w, Own(0), 1, -1);
-        Drop(w, Own(0), 1, Width * Map.Length);
+        // Off the ship's grid is open space as far as the reach (space-layers), and nothing past it.
+        Drop(w, Own(0), 1, new Spot(-Content.Space.Reach - 1, 2));
+        Drop(w, Own(0), 1, new Spot(2, Map.Length + Content.Space.Reach));
         Assert.Equal(
             new[] { "items.noSlot", "items.empty", "items.empty", "items.noCrate", "items.noCell", "items.noCell" },
             Reasons(w));
@@ -350,18 +359,18 @@ public class ItemsFloorTests
     [Property(MaxTest = 150)]
     public Property NeverMakesOrLosesAnItemInsideTheShipWhateverIsMovedDroppedOrPickedUp()
     {
-        // Anywhere inside the room, or off the grid: only space throws things away.
-        var cell = Gen.OneOf(
-            from x in Gen.Choose(1, 10) from y in Gen.Choose(1, 3) select At(x, y),
-            Gen.Constant(-1));
+        // Anywhere inside the room, thrown any way; or let go still off the grid, where it floats on near the ship (space-layers),
+        // drifting slower than these steps can take it out of that box: only space throws things away.
+        var place = Gen.OneOf(
+            from x in Gen.Choose(1, 10) from y in Gen.Choose(1, 3) from facing in Gen.Choose(-1, 1) select (At: new Spot(x, y), Facing: facing),
+            from y in Gen.Choose(-3, 8) select (At: new Spot(-1, y), Facing: 0));
         var step = Gen.OneOf(
             from slot in ItemsTests.Slots(37)
             from count in Gen.Choose(0, 600)
-            from at in cell
+            from at in place
             from peer in Gen.Choose(0, 1)
-            from facing in Gen.Choose(-1, 1)
             from wait in Gen.Choose(0, 20)
-            select new Step(new Drop(Own(slot), count, at, facing) { From = peer }, wait),
+            select new Step(new Drop(Own(slot), count, at.At, at.Facing) { From = peer }, wait),
             from id in Gen.Choose(0, 12)
             from peer in Gen.Choose(0, 1)
             from wait in Gen.Choose(0, Content.Floor.OwnPickupDelay)

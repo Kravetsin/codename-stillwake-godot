@@ -96,10 +96,10 @@ public partial class ItemsView : Node2D
             }
             for (int i = 0; i < gained.Count; i++)
             {
-                var cell = new Vector2(gained[i].Cell % grid.Width + 0.5f, gained[i].Cell / grid.Width + 0.5f) * ShipCamera.Cell;
+                var cell = new Vector2(gained[i].At.X + 0.5f, gained[i].At.Y + 0.5f) * ShipCamera.Cell;
                 Gain(gained[i].Item, gained[i].Item, cell, caught.Count + i, gained[i].Count);
             }
-            IReadOnlyList<int> walkedOver = spot.Out ? [] : Reach.PickUpsOf(items, grid.Width, client.Id, spot.X, spot.Y, taking);
+            IReadOnlyList<int> walkedOver = spot.Out ? [] : Reach.PickUpsOf(items, client.Id, spot.X, spot.Y, taking);
             // A body gives all it holds at once (2026-10-29-body-bag): one line for it all, its things streaming out of its chest.
             int streamed = 0;
             foreach (int id in walkedOver)

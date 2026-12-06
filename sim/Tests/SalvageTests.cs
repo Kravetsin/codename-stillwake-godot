@@ -90,7 +90,7 @@ public class SalvageTests
     /// </summary>
     internal static FloorStack Float(Scenario w, string item, int count, int x, int y, bool still = false)
     {
-        w.M.Items.LayDown(new Stack(item, count), Cell(x, y));
+        w.M.Items.LayDown(new Stack(item, count), w.SpotOf(Cell(x, y)));
         var s = w.M.Items.Floor[^1];
         if (still) s.Vx = Content.Floor.SpaceDrift;
         return s;
@@ -259,7 +259,7 @@ public class SalvageTests
         var outside = Float(w, "plate", 12, 34, 6, still: true);
         Float(w, "gear", 5, 20, 6);
         w.Run(Content.Floor.OwnPickupDelay);
-        Assert.True(w.M.Rooms.Afloat(w.M.Items.Floor.Single(s => s.Item == "plate").Cell));
+        Assert.True(w.M.Rooms.Afloat(w.M.Items.Floor.Single(s => s.Item == "plate").Spot));
         Assert.True(RunUntil(w, () => Salvaging(w).Any(), 20));
         Assert.Equal((0, outside.Id), (Salvaging(w).Single().Piece, Salvaging(w).Single().Floor));
         Assert.True(RunUntil(w, () => Home(w), 600));
@@ -279,11 +279,11 @@ public class SalvageTests
         Assert.All(w.M.Items.Floor, s => Assert.NotNull(s.Body));
         foreach (var s in w.M.Items.Floor) s.Vx = Content.Floor.SpaceDrift;
         for (int i = 0; i < 200; i++) Assert.Empty(w.Run().M.Logistics.Drones);
-        Assert.All(w.M.Items.Floor, s => Assert.True(w.M.Rooms.Afloat(s.Cell)));
+        Assert.All(w.M.Items.Floor, s => Assert.True(w.M.Rooms.Afloat(s.Spot)));
 
         // A stack thrown out there, caught still: left until it has lain OwnPickupDelay, then fetched.
         var v = Out().GiveItems(0, ("plate", 7));
-        v.Do(new Items.Drop(new Slot(Slots(v, "plate")), 7, Cell(34, 6), 1)).Run();
+        v.Do(new Items.Drop(new Slot(Slots(v, "plate")), 7, v.SpotOf(Cell(34, 6)), 1)).Run();
         int thrown = v.M.Items.Ticks;
         var stack = Assert.Single(v.M.Items.Floor);
         (stack.Vx, stack.Vy) = (Content.Floor.SpaceDrift, 0);
@@ -660,7 +660,7 @@ public class SalvageTests
         var rest = w.M.Items.Floor.Single();
         Assert.Equal(("plate", 15), (rest.Item, rest.Count));
         var far = w.M.Grid.MachineById(Far(w))!;
-        Assert.InRange(rest.Cell % Width, far.Cell % Width, far.Cell % Width + 3);
+        Assert.InRange(rest.Cell!.Value % Width, far.Cell % Width, far.Cell % Width + 3);
     }
 
     [Fact]
@@ -675,7 +675,7 @@ public class SalvageTests
         var chunk = w.M.Items.Floor.Single();
         var near = w.M.Grid.MachineById(Near(w))!;
         Assert.Equal("scrapChunk", chunk.Item);
-        Assert.InRange(chunk.Cell % Width, near.Cell % Width, near.Cell % Width + 3);
+        Assert.InRange(chunk.Cell!.Value % Width, near.Cell % Width, near.Cell % Width + 3);
         // Another piece waits: no crate has an empty slot.
         Drift(w, "scrapChunk", 34, 8);
         for (int i = 0; i < 200; i++) Assert.Empty(w.Run().M.Logistics.Drones);
@@ -714,7 +714,7 @@ public class SalvageTests
         Assert.Equal(1, Docked(w));
         var chunk = w.M.Items.Floor.Single();
         Assert.Equal("scrapChunk", chunk.Item);
-        Assert.InRange(chunk.Cell % Width, bay.Cell % Width, bay.Cell % Width + 3);
+        Assert.InRange(chunk.Cell!.Value % Width, bay.Cell % Width, bay.Cell % Width + 3);
         Assert.Equal(0, Held(w, Near(w), "scrapChunk") + Held(w, Far(w), "scrapChunk"));
     }
 
@@ -819,8 +819,8 @@ public class SalvageTests
         Assert.True(RunUntil(w, () => Home(w), 10));
         Assert.Equal(0, Docked(w));
         Assert.Equal([Tune.SalvageDrone, "scrapChunk"], w.M.Items.Floor.Select(s => s.Item).Order(StringComparer.Ordinal));
-        Assert.All(w.M.Items.Floor, s => Assert.True(w.M.Rooms.Afloat(s.Cell)));
-        Assert.All(w.M.Items.Floor, s => Assert.True(s.Cell % Width >= 28));
+        Assert.All(w.M.Items.Floor, s => Assert.True(w.M.Rooms.Afloat(s.Spot)));
+        Assert.All(w.M.Items.Floor, s => Assert.True(s.Cell!.Value % Width >= 28));
     }
 
     [Fact]
@@ -855,7 +855,7 @@ public class SalvageTests
         int bay = m.Grid.MachinesOf(Tune.Bay).Single().Id;
         var items = (ItemsState)m.Items.Slice;
         Stacks.SetCrate(items, bay, [Salvager(), null, null, null, new Stack(Content.Crew.Canister, 3)]);
-        for (int x = 30; x < 50; x += 4) m.Items.LayDown(new Stack("plate", 5), ground - 20 * width + x);
+        for (int x = 30; x < 50; x += 4) m.Items.LayDown(new Stack("plate", 5), m.Grid.SpotOf(ground - 20 * width + x));
         for (int i = 0; i < 400; i++)
         {
             w.Run();

@@ -127,7 +127,7 @@ public class TrashTests
         Move(w, In(1, 0), new Target());
         Assert.Equal(5, Count(w, "scrap"));
         w.Do(new Sort(null)).Run();
-        w.Do(new Stash(0, [])).Run();
+        w.Do(new Stash(new Spot(0, 0), [])).Run();
         Assert.Empty(w.Refusals);
         Assert.Equal(new Stack("scrap", 30), Slots(w)[Inventory.Trash]);
         Assert.False(w.M.Items.Equipped(0, "scrap"));

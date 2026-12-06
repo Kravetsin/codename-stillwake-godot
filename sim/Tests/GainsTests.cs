@@ -27,7 +27,7 @@ public class GainsTests
     private static Scenario World() => new(Layout.Parse(Map).WithMaterials(Ground) with { Kind = Content.Surfaces.TestStrip.Id });
     private static int At(int x, int y) => y * 8 + x;
     private static (int Peer, string Item, int Count, int Cell)[] Noted(Scenario w) =>
-        w.M.Items.Gains.Select(g => (g.Peer, g.Item, g.Count, g.Cell)).ToArray();
+        w.M.Items.Gains.Select(g => (g.Peer, g.Item, g.Count, w.M.Grid.CellOf(g.At)!.Value)).ToArray();
 
     [Fact]
     public void ADugCellIsNotedForItsDiggerAtItsCellAnotherPeersForThatPeer()

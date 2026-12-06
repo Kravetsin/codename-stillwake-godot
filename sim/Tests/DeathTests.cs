@@ -67,7 +67,7 @@ public class DeathTests
     }
 
     [Fact]
-    public void LetsTheBodyLieStillIndoorsAndDriftInSpaceTillItLeavesTheWorld()
+    public void LetsTheBodyLieStillIndoorsAndDriftInSpaceOnPastTheGrid()
     {
         var indoors = DieAt(Laden(Room()), Inside).Run(60);
         var lying = Floor(indoors).Select(s => (s.Id, s.Cell, s.X, s.Y)).ToList();
@@ -79,9 +79,11 @@ public class DeathTests
         int x = Floor(outside)[0].X;
         outside.Run(10);
         Assert.All(Floor(outside), s => Assert.Equal(x - 10 * Content.Floor.SpaceDrift, s.X));
-        Assert.Equal(RoomsModule.Space, outside.M.Rooms.RoomAt(Floor(outside)[0].Cell));
-        outside.Run(x / Content.Floor.SpaceDrift);
-        Assert.Empty(Floor(outside));
+        Assert.Equal(RoomsModule.Space, outside.M.Rooms.RoomAt(Floor(outside)[0].Spot));
+        // Space has no edge (space-layers): past the grid it floats on, a body still, kept till its time is up.
+        outside.Run(x / Content.Floor.SpaceDrift + 10);
+        Assert.Equal(4, Floor(outside).Count);
+        Assert.All(Floor(outside), s => Assert.True(s.Cell == null && s.X < 0 && s.Body != null, $"{s}"));
     }
 
     [Fact]
@@ -92,7 +94,7 @@ public class DeathTests
         w.Run(Content.Floor.BodyLasts - 1);
         Assert.Equal(4, Floor(w).Count);
         // Its own drop beside it is no body's and stays.
-        w.GiveItems(1, ("scrap", 5)).Do(new Drop(new Items.Place(0), 5, Inside, 0) { From = 1 }).Run();
+        w.GiveItems(1, ("scrap", 5)).Do(new Drop(new Items.Place(0), 5, w.SpotOf(Inside), 0) { From = 1 }).Run();
         Assert.Equal(died + Content.Floor.BodyLasts, Ticks(w));
         Assert.Equal([("scrap", 5)], Floor(w).Select(s => (s.Item, s.Count)));
         Assert.Null(Floor(w)[0].Body);
@@ -116,14 +118,14 @@ public class DeathTests
     }
 
     [Fact]
-    public void LeavesTheBodyAtTheSpawnWhenTheHeroDiedOffTheGrid()
+    public void LeavesTheBodyWhereTheHeroDiedOffTheGrid()
     {
-        // Off the grid a breath costs a full suit (0050): dead at the first.
+        // Off the grid a breath costs a full suit (0050): dead at the first, the body left there, in open space (space-layers).
         var w = DieAt(Room().GiveItems(0, ("scrap", 7)), -5);
         var s = Assert.Single(Floor(w));
-        Assert.Equal(("scrap", 7, Spawn, new Body(0, Ticks(w))), (s.Item, s.Count, s.Cell, s.Body));
+        Assert.Equal(("scrap", 7, (int?)null, HeroOf(w).At, new Body(0, Ticks(w))), (s.Item, s.Count, s.Cell, s.Spot, s.Body));
         w.Run(40);
-        Assert.Equal(At(11, 2), Assert.Single(Floor(w)).Cell);
+        Assert.Equal((int?)null, Assert.Single(Floor(w)).Cell);
     }
 
     [Fact]
@@ -196,7 +198,7 @@ public class DeathTests
     {
         int next = Ticks(w) + 1;
         var leaving = Floor(w)
-            .Where(s => w.M.Rooms.RoomAt(s.Cell) == RoomsModule.Space || s.Body is { } b && next - b.Died >= Content.Floor.BodyLasts)
+            .Where(s => w.M.Rooms.RoomAt(s.Spot) == RoomsModule.Space || s.Body is { } b && next - b.Died >= Content.Floor.BodyLasts)
             .Select(s => (s.Id, s.Item, s.Count)).ToList();
         // Counted only around a tick when something may leave, and after each step: every tick is slow.
         if (leaving.Count == 0)

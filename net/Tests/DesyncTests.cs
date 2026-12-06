@@ -212,7 +212,7 @@ public class DesyncTests(ITestOutputHelper output)
                 if (sentries.Count == 0)
                 {
                     if (m.Debris.Pieces.FirstOrDefault(p => Content.Wreckage.SizeOf(p.Item) != null) is { } wreck)
-                        first.Send(new Sim.Creatures.Release(sentry, DebrisModule.CellOf(wreck.X, wreck.Y, width)));
+                        first.Send(new Sim.Creatures.Release(sentry, m.Grid.CellOf(Sim.Spot.Under(wreck.X, wreck.Y))!.Value));
                     return;
                 }
                 var s = sentries[0];

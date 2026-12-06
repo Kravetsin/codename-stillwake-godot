@@ -189,10 +189,10 @@ public class LaunchPlatformTests
     {
         var w = Decked(ToDeck).GiveItems(0, ("plate", 3));
         // Dropped on the deck's left piece, from the cell over it.
-        w.Do(new Stillwake.Sim.Items.Drop(new Stillwake.Sim.Items.Place(0), 3, Char(7, 5) - Wide, 0) { From = 0 }).Run(60);
+        w.Do(new Stillwake.Sim.Items.Drop(new Stillwake.Sim.Items.Place(0), 3, w.SpotOf(Char(7, 5) - Wide), 0) { From = 0 }).Run(60);
         var before = Assert.Single(w.M.Items.Floor);
         w.Do(new SetPlatform(Char(7, 5), true)).Run(600);
-        Assert.True(w.M.Rooms.Afloat(before.Cell));
+        Assert.True(w.M.Rooms.Afloat(before.Spot));
         // Afloat before a back wall, inside the ship, it does not drift back as a stack out in space does.
         var after = Assert.Single(w.M.Items.Floor);
         Assert.Equal((before.Item, before.Count, before.X, before.Y), (after.Item, after.Count, after.X, after.Y));

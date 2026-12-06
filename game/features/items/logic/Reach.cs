@@ -9,12 +9,12 @@ namespace Stillwake.Game.Features.Items;
 
 /// <summary>
 /// Where this player's hero stands, as crew last moved it: its feet (<paramref name="X"/>,
-/// <paramref name="Y"/>) in thousandths of a cell, the way it faces, its body's cell and whether it floats
+/// <paramref name="Y"/>) in thousandths of a cell, the way it faces, its body's spot (<paramref name="At"/>, on the grid or off it) and whether it floats
 /// out in space, where a pick-up is heard as the glove's thump; whether it is passed out, when it picks up
 /// nothing, so it never takes back the body it has just left (0061). What a drop is thrown from, and what it
 /// walks over and picks up.
 /// </summary>
-public sealed record HeroSpot(int X, int Y, int Facing, int Cell, bool Floats, bool Out = false);
+public sealed record HeroSpot(int X, int Y, int Facing, Sim.Spot At, bool Floats, bool Out = false);
 
 /// <summary>What the hero picks up of items: stacks on the floor it walks over.</summary>
 public static class Reach
@@ -40,14 +40,14 @@ public static class Reach
     /// <paramref name="taking"/>, picked up already with the pick-up still in flight, or the sim would refuse it (its own,
     /// dropped a moment ago; no room for any).
     /// </summary>
-    public static IReadOnlyList<int> PickUpsOf(IItemsQueries items, int width, int peer, int x, int y, IReadOnlySet<int> taking)
+    public static IReadOnlyList<int> PickUpsOf(IItemsQueries items, int peer, int x, int y, IReadOnlySet<int> taking)
     {
         int half = Hero.Width / 2;
-        int left = FloorDiv(x - half, Unit), right = FloorDiv(x + half - 1, Unit);
-        int top = FloorDiv(y - Hero.Height, Unit), bottom = FloorDiv(y - 1, Unit);
+        int left = Sim.Spot.Down(x - half, Unit), right = Sim.Spot.Down(x + half - 1, Unit);
+        int top = Sim.Spot.Down(y - Hero.Height, Unit), bottom = Sim.Spot.Down(y - 1, Unit);
         int reach = Floor.PickUpReach;
         bool Within(FloorStack s, int by) =>
-            s.Cell % width >= left - by && s.Cell % width <= right + by && s.Cell / width >= top - by && s.Cell / width <= bottom + by;
+            s.Spot.X >= left - by && s.Spot.X <= right + by && s.Spot.Y >= top - by && s.Spot.Y <= bottom + by;
         return items.Floor
             .Where(s => Within(s, 0) || Pulled(s) && Within(s, reach) || s.Body != null && Within(s, Floor.BodyReach))
             .Where(s => !Hidden(s, items.Ticks) && !taking.Contains(s.Id) && items.PickUpProblem(peer, s.Id) == null)
@@ -66,6 +66,4 @@ public static class Reach
     /// nobody's, younger than <see cref="PopTicks"/>, drawn and taken only once its creature has burst (2026-10-29-kill-feel).
     /// </summary>
     public static bool Hidden(FloorStack s, int ticks) => Pulled(s) && ticks - s.At < PopTicks;
-
-    private static int FloorDiv(int a, int b) => (int)Math.Floor((double)a / b);
 }

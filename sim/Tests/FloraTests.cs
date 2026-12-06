@@ -121,7 +121,7 @@ public class FloraTests
         Assert.Empty(w.M.Building.Cracks);
         Assert.Equal(Flora.Get("acacia").Yields, w.M.Items.Totals(0));
         // Noted for the feller at the plant's own cell, to be shown (2026-11-06-head-tally).
-        Assert.Equal(Flora.Get("acacia").Yields.Select(y => (0, y.Item, y.Count, own)), w.M.Items.Gains.Select(g => (g.Peer, g.Item, g.Count, g.Cell)));
+        Assert.Equal(Flora.Get("acacia").Yields.Select(y => (0, y.Item, y.Count, w.SpotOf(own))), w.M.Items.Gains.Select(g => (g.Peer, g.Item, g.Count, g.At)));
     }
 
     [Fact]

@@ -56,13 +56,7 @@ public sealed partial class ItemsModule
         // Whole stacks, halves and single items, and now and then none.
         int count = rng.Below(5) switch { 0 => 999, 1 => 1, 2 => 3, 3 => (int)rng.Below(40), _ => 0 };
         uint roll = rng.Below(8);
-        if (roll == 0)
-        {
-            // Mostly within the grid; now and then off it.
-            int size = Math.Max(1, _grid.Width * _grid.Height);
-            int cell = rng.Below(10) == 0 ? -1 : (int)rng.Below((uint)size);
-            return new Drop(src, count, cell, rng.Below(2) == 0 ? -1 : 1) { From = from };
-        }
+        if (roll == 0) return new Drop(src, count, SpotIn(rng), rng.Below(2) == 0 ? -1 : 1) { From = from };
         if (roll == 2 && rng.Below(2) == 0) return ToStationOrBelt(rng, from, own, src, count);
         if (roll == 1)
         {
@@ -180,16 +174,33 @@ public sealed partial class ItemsModule
     }
 
     /// <summary>
-    /// A stash mostly beside a crate's footprint, so it moves things, now and then at any cell or off the grid; keeping mostly
+    /// A spot mostly on the grid, now and then off it every way as far as the reach, or a spot past it (space-layers): where a drop
+    /// or a stash is sent from.
+    /// </summary>
+    private Spot SpotIn(Rng rng)
+    {
+        if (rng.Below(10) != 0) return _grid.SpotOf((int)rng.Below((uint)Math.Max(1, _grid.Width * _grid.Height)));
+        uint past = Content.Space.Reach + 1;
+        int Off(int length) => rng.Below(2) == 0 ? -1 - (int)rng.Below(past) : length + (int)rng.Below(past);
+        return rng.Below(2) == 0
+            ? new Spot(Off(_grid.Width), (int)rng.Below((uint)_grid.Height))
+            : new Spot((int)rng.Below((uint)_grid.Width), Off(_grid.Height));
+    }
+
+    /// <summary>
+    /// A stash mostly beside a crate's footprint, so it moves things, now and then at any spot on the grid or off it; keeping mostly
     /// nothing or an item of the bag, now and then two out of order or one that is no item.
     /// </summary>
     private Stash StashNear(Rng rng, int from, Stack?[]? own)
     {
         var crates = _grid.MachinesWith(MachineTrait.Container);
-        int size = Math.Max(1, _grid.Width * _grid.Height);
-        int cell = crates.Count > 0 && rng.Below(4) != 0
-            ? crates[(int)rng.Below((uint)crates.Count)].Cell + (int)rng.Below(5) - 2 + ((int)rng.Below(5) - 2) * _grid.Width
-            : rng.Below(8) == 0 ? -1 : (int)rng.Below((uint)size);
+        Spot at;
+        if (crates.Count > 0 && rng.Below(4) != 0)
+        {
+            var crate = _grid.SpotOf(crates[(int)rng.Below((uint)crates.Count)].Cell);
+            at = new Spot(crate.X + (int)rng.Below(5) - 2, crate.Y + (int)rng.Below(5) - 2);
+        }
+        else at = SpotIn(rng);
         var held = own?.Where(s => s != null).Select(s => s!.Item).ToList() ?? [];
         IReadOnlyList<string> keep = rng.Below(4) switch
         {
@@ -197,6 +208,6 @@ public sealed partial class ItemsModule
             1 => ["zz", "aa"],
             _ => [],
         };
-        return new Stash(cell, keep) { From = from };
+        return new Stash(at, keep) { From = from };
     }
 }

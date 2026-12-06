@@ -523,7 +523,7 @@ public class ItemsTests
         Assert.Equal(("scrap", 7, w.At(2, 0), 0, 0, 0), (lying.Item, lying.Count, lying.Cell, lying.Vx, lying.Vy, lying.By));
         // A stack of the limit at most each, and none of nothing.
         int canisters = StackOf("canister");
-        w.M.Items.DropAt(3, [("canister", 2 * canisters + 2), ("iron", 0)], w.At(4, 0));
+        w.M.Items.DropAt(3, [("canister", 2 * canisters + 2), ("iron", 0)], w.SpotOf(w.At(4, 0)));
         Assert.Equal(new[] { 7, canisters, canisters, 2 }, w.M.Items.Floor.Select(s => s.Count));
         Assert.All(w.M.Items.Floor.Skip(1), s => Assert.Equal(3, s.By));
         // A dropper of its own stack may not take it back at once.
@@ -535,8 +535,8 @@ public class ItemsTests
     public void SavesAndLoadsEveryKindOfStack()
     {
         var w = Crates().GiveItems(2, ("iron", 9)).Do(new SetCreative(true)).Run();
-        w.M.Items.DropAt(2, [("scrap", 3)], w.At(3, 0));
-        w.Do(new Drop(Own(0), 4, w.At(3, 0), 1) { From = 2 }).Run();
+        w.M.Items.DropAt(2, [("scrap", 3)], w.SpotOf(w.At(3, 0)));
+        w.Do(new Drop(Own(0), 4, w.SpotOf(w.At(3, 0)), 1) { From = 2 }).Run();
         var before = w.World.Save();
         w.Reload();
         Assert.Equal(before, w.World.Save());

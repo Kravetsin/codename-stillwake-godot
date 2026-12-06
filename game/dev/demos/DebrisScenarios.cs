@@ -101,7 +101,7 @@ public sealed class SentryScenario : DevScenario
         if (!_let && client.World.Tick >= 5 && PerchOf(client, m) is { } block)
         {
             _let = true;
-            client.Send(new Sim.Creatures.Release(Content.Creatures.Sentry.Id, Sim.Debris.DebrisModule.CellOf(block.X, block.Y, m.Grid.Width)));
+            if (m.Grid.CellOf(Sim.Spot.Under(block.X, block.Y)) is int perch) client.Send(new Sim.Creatures.Release(Content.Creatures.Sentry.Id, perch));
         }
         if (client.World.Tick >= 8 && m.Creatures.Creatures.Count > 0) _sentry ??= m.Creatures.Creatures.Max(c => c.Id);
         if (Args.Given("--sentry") == "fight" && m.Creatures.Creatures.FirstOrDefault(c => c.Id == _sentry) is { } sentry

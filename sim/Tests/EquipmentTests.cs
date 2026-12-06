@@ -106,7 +106,7 @@ public class EquipmentTests
         // From the crate onto the inventory as a whole: its own slots are full, and the back takes nothing so.
         Move(w, new Items.Place(0, 1), new Target());
         Assert.Equal(["items.full"], Reasons(w));
-        w.M.Items.DropAt(FloorStack.Nobody, [(Jetpack, 1)], w.At(4, 0));
+        w.M.Items.DropAt(FloorStack.Nobody, [(Jetpack, 1)], w.SpotOf(w.At(4, 0)));
         int id = w.M.Items.Floor[0].Id;
         Assert.Equal("items.full", w.M.Items.PickUpProblem(0, id));
         w.Do(new PickUp(id) { From = 0 }).Run();

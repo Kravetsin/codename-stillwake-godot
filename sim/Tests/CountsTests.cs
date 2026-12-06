@@ -292,7 +292,7 @@ public class CountsTests
         int from = w.M.Items.Inventory(0).ToList().FindIndex(s => s?.Item == "scrap");
         w.Do(new Move(new Slot(from), new Target(Inventory.Hotbar + 3), 4)).Run();
         w.Do(new Sort()).Run();
-        w.Do(new Drop(new Slot(w.M.Items.Inventory(0).ToList().FindIndex(s => s?.Item == "scrap")), 4, w.At(3, 3), 0)).Run();
+        w.Do(new Drop(new Slot(w.M.Items.Inventory(0).ToList().FindIndex(s => s?.Item == "scrap")), 4, w.SpotOf(w.At(3, 3)), 0)).Run();
         w.Do(new PickUp(w.M.Items.Floor[0].Id) { From = 1 }).Run();
         Assert.Empty(w.Refusals);
         Assert.Equal(4, Carried(w, "scrap", peer: 1));

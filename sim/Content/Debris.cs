@@ -8,7 +8,7 @@ namespace Stillwake.Content;
 /// <see cref="Lead"/> cells right of the hull, or farther right past every hero's <see cref="View"/> that
 /// holds that point, in a row of the hull's own and <see cref="Margin"/> more above and below; it drifts
 /// left at a speed of its own between <see cref="DriftMin"/> and <see cref="DriftMax"/> a tick, and is gone
-/// <see cref="Lead"/> cells left of the hull once no hero sees it. Its kind is drawn by weight from
+/// <see cref="Lead"/> cells left of the hull, or once out of its box, when no hero sees it. Its kind is drawn by weight from
 /// <see cref="Kinds"/>. The wreck's world begins with <see cref="AtStart"/> out, each already somewhere
 /// along its way, so a player waits for none. The far field (<see cref="Far"/>) spawns round every hero
 /// out past the stream.
@@ -26,7 +26,7 @@ public static class Debris
 
     /// <summary>
     /// A hero's view round their reported cell, in cells either way: more than the farthest zoom shows on any
-    /// screen (the client's 192×108 cells), with room for a report's lag. No zone spawns a piece in any hero's, nor takes one away in it but at the grid's edge.
+    /// screen (the client's 192×108 cells), with room for a report's lag. No zone spawns a piece in any hero's, nor takes one away in it.
     /// </summary>
     public static readonly HalfBox View = new(120, 68);
 

@@ -127,7 +127,7 @@ public class ToysTests
     public void DroppedFromTheBagItGoesOff()
     {
         var w = Carrying(Full, Lamp).Do(new Run(Lamp, true)).Run(2);
-        w.Do(new Drop(new Slot(Bag), 1, w.At(6, 1), 1)).Run(5);
+        w.Do(new Drop(new Slot(Bag), 1, w.SpotOf(w.At(6, 1)), 1)).Run(5);
         Assert.Empty(w.Refusals);
         Assert.Empty(On(w));
         Assert.Equal(Full - 2 * LampDraw, BeltOf(w));
@@ -252,11 +252,11 @@ public class ToysTests
     private sealed record Sending(Command Sent) : Step;
     private sealed record Waiting(int Ticks) : Step;
 
-    /// <summary>The crate of <see cref="Stocked"/> and a cell of its floor.</summary>
-    private static readonly (int Crate, int Floor) Spots = Stocked() is var s ? (CrateOf(s), s.At(6, 1)) : default;
+    /// <summary>The crate of <see cref="Stocked"/> and a spot of its floor.</summary>
+    private static readonly (int Crate, Spot Floor) Spots = Stocked() is var s ? (CrateOf(s), s.SpotOf(s.At(6, 1))) : default;
 
     /// <summary>Where a toy goes: its own bag slots, the belt (refused), the crate, or the floor.</summary>
-    private static Gen<Step> StepOf(int crate, int floor)
+    private static Gen<Step> StepOf(int crate, Spot floor)
     {
         var peer = Gen.Choose(0, 1);
         var item = Gen.Frequency((3, Gen.Elements(Toys.All.ToArray())), (1, Gen.Constant(Drill)));

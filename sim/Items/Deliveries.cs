@@ -58,18 +58,18 @@ public sealed partial class ItemsModule
     {
         var held = Crate(id);
         for (int slot = 0; slot < held.Count; slot++)
-            if (held[slot] is { } stack) LayDown(stack, cell);
+            if (held[slot] is { } stack) LayDown(stack, _grid.SpotOf(cell));
         Stacks.SetCrate(State, id, []);
         int from = FittedFrom(id), to = from;
-        for (; to < State.Fitted.Count && State.Fitted[to].Machine == id; to++) LayDown(new Stack(State.Fitted[to].Module, 1), cell);
+        for (; to < State.Fitted.Count && State.Fitted[to].Machine == id; to++) LayDown(new Stack(State.Fitted[to].Module, 1), _grid.SpotOf(cell));
         State.Fitted.RemoveRange(from, to - from);
         State.Kept.RemoveAll(k => k.Machine == id);
     }
 
-    /// <summary>Lays <paramref name="stack"/> on cell <paramref name="cell"/>, still, with all it holds of its own, for anyone to pick up at once.</summary>
-    public void LayDown(Stack stack, int cell)
+    /// <summary>Lays <paramref name="stack"/> on spot <paramref name="at"/>, on the grid or off it, still, with all it holds of its own, for anyone to pick up at once.</summary>
+    public void LayDown(Stack stack, Spot at)
     {
-        if (stack.Count > 0) FloorRules.LayDown(State, stack, cell, 0, _grid.Width, FloorStack.Nobody);
+        if (stack.Count > 0) FloorRules.LayDown(State, stack, at, 0, _grid, FloorStack.Nobody);
     }
 
     /// <summary>

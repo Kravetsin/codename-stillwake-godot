@@ -153,7 +153,7 @@ public class BuildingDeliveryTests
         Assert.Equal(ScrapPatch.Count, Count(w, ScrapPatch.Item));
         // The refund is a gain at the cell taken apart, to be shown (2026-11-06-head-tally).
         var gain = Assert.Single(w.M.Items.Gains);
-        Assert.Equal((0, ScrapPatch.Item, ScrapPatch.Count, At(1, 1)), (gain.Peer, gain.Item, gain.Count, gain.Cell));
+        Assert.Equal((0, ScrapPatch.Item, ScrapPatch.Count, w.SpotOf(At(1, 1))), (gain.Peer, gain.Item, gain.Count, gain.At));
         PlacePlan(w, At(1, 1), Placement.BackWall("iron"));
         Assert.Equal<(string, int)>(Iron.Cost, w.M.Building.CostOf(2)!);
         Hold(w, 2, IronWallTicks - 1);
@@ -534,7 +534,7 @@ public class BuildingDeliveryTests
     /// </summary>
     private static bool Conserves(Scenario w, Command c, ref int[] total)
     {
-        var inSpace = w.M.Items.Floor.Where(s => w.M.Rooms.RoomAt(s.Cell) == RoomsModule.Space).Select(s => (s.Id, s.Item, s.Count)).ToList();
+        var inSpace = w.M.Items.Floor.Where(s => w.M.Rooms.RoomAt(s.Spot) == RoomsModule.Space).Select(s => (s.Id, s.Item, s.Count)).ToList();
         // Counted only around a tick when something may leave, and after each step: every tick is slow.
         if (inSpace.Count > 0 && !Total(w).SequenceEqual(total)) return false;
         w.Do(c).Run();

@@ -592,7 +592,7 @@ public class SentryInvariantTests
                 debris.Pieces.Add(new Piece { Id = debris.NextId++, Zone = Spec.Debris.Far.Id, Item = kinds[rng.Below(4)], X = x, Y = y, Speed = speed, Vx = -speed, Start = x });
             }
             SentryTests.Guarded(w);
-            foreach (var p in debris.Pieces.ToList()) w.Do(new Release(Sentry.Id, Debris.DebrisModule.CellOf(p.X, p.Y, Width)));
+            foreach (var p in debris.Pieces.ToList()) w.Do(new Release(Sentry.Id, w.M.Grid.CellOf(Spot.Under(p.X, p.Y))!.Value));
             w.Run();
             string? broken = null;
             var hits = new Dictionary<(int Creature, int Peer), int>();

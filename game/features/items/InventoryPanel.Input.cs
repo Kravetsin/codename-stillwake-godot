@@ -142,7 +142,7 @@ public partial class InventoryPanel
     private void DropFrom(Place src, int count)
     {
         if (_hero is not { } spot) return;
-        Send(new Drop(src, count, spot.Cell, spot.Facing));
+        Send(new Drop(src, count, spot.At, spot.Facing));
     }
 
     /// <summary>

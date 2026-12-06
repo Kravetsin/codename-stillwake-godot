@@ -100,9 +100,9 @@ public sealed partial class BuildingModule
                 if (peer != FloorStack.Nobody && Kinds[plant.Kind].Yields is { Count: > 0 } yields) _crewOps.Loot(peer, yields);
             }
         if (shocked && peer != FloorStack.Nobody) _crewOps.Shock(peer, Ruins.CradleShock, Harm.Shock);
-        // All it broke thrown at once from where it burst, a few pieces rather than a stack a cell carpeting the crater; from past
-        // the grid, from the lowest cell it broke, as floating loot waits for space-layers A-3.
-        if (_burstSpoils.Count > 0) _itemsOps.Spray([.. _burstSpoils], _grid.CellOf(from) ?? _burstBroken[0], 0, Content.Floor.BurstPieces);
+        // All it broke thrown at once from where it burst, a few pieces rather than a stack a cell carpeting the crater, on the grid or
+        // floating off it (space-layers).
+        if (_burstSpoils.Count > 0) _itemsOps.Spray([.. _burstSpoils], from, 0, Content.Floor.BurstPieces);
         _burstBacks.Sort();
         foreach (int at in _burstBacks)
         {
@@ -216,7 +216,7 @@ public sealed partial class BuildingModule
         var machine = _grid.MachineAt(head)!;
         if (CrackIndex(head) is >= 0 and var at) State.Cracks.RemoveAt(at);
         _itemsOps.Spill(machine.Id, head);
-        _itemsOps.DropAt(FloorStack.Nobody, _craftingOps.Scrap(machine.Id), head);
+        _itemsOps.DropAt(FloorStack.Nobody, _craftingOps.Scrap(machine.Id), _grid.SpotOf(head));
         var cost = Costs.BuiltAt(_grid, head, "machine")!.Cost;
         _powerOps.Unplug(machine.Id);
         _gridOps.Clear(head, "machine");
@@ -231,7 +231,7 @@ public sealed partial class BuildingModule
     {
         if (CrackIndex(net.Cell) is >= 0 and var at) State.Cracks.RemoveAt(at);
         _gridOps.Clear(net.Cell, "machine");
-        foreach (var (item, count) in Machines.Get(net.Kind).Cost) _itemsOps.LayDown(new Stack(item, count), net.Cell);
+        foreach (var (item, count) in Machines.Get(net.Kind).Cost) _itemsOps.LayDown(new Stack(item, count), _grid.SpotOf(net.Cell));
     }
 
     /// <summary>The built piece kept by <paramref name="head"/> broken by a burst, whole: what it cost fallen there or lost. The growths its cells held, to be felled.</summary>

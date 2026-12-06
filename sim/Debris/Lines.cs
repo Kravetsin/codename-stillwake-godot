@@ -59,37 +59,26 @@ public sealed partial class DebrisModule
     private void Apply(LetGo c) => DropLineOf(c.From);
 
     /// <summary>
-    /// Each body, in id order, set as fed and carried on its own motion from <c>ForTick</c> to this tick; one carried off the grid is
-    /// gone, as the drift would have it. Then each line's length, where that hero's line is still on that piece.
+    /// Each body, in id order, set as fed and carried on its own motion from <c>ForTick</c> to this tick, on the grid or off it, held
+    /// within <c>Space.Reach</c> (space-layers): its sum in a <c>long</c>, clamped, so it fits an <c>int</c>. Then each line's length,
+    /// where that hero's line is still on that piece.
     /// </summary>
     private void Apply(Moved c)
     {
         long ticks = Math.Max(0, State.Clock - c.ForTick);
-        long width = (long)_grid.Width * Unit, height = (long)_grid.Height * Unit;
+        const long reach = (long)Content.Space.Reach * Unit;
+        long right = (long)_grid.Width * Unit + reach - 1, bottom = (long)_grid.Height * Unit + reach - 1;
         foreach (var body in c.Bodies.OrderBy(b => b.Id))
         {
             int at = IndexOf(body.Id);
             if (at < 0) continue;
             var piece = State.Pieces[at];
-            long x = body.X + body.Vx * ticks, y = body.Y + body.Vy * ticks;
-            if (x < 0 || y < 0 || x >= width || y >= height)
-            {
-                Lost(at);
-                continue;
-            }
+            long x = Math.Clamp(body.X + body.Vx * ticks, -reach, right), y = Math.Clamp(body.Y + body.Vy * ticks, -reach, bottom);
             (piece.X, piece.Y, piece.Vx, piece.Vy) = ((int)x, (int)y, body.Vx, body.Vy);
             (piece.Angle, piece.Spin) = ((int)((body.Angle + body.Spin * ticks) & 0xFFFF), body.Spin);
         }
         foreach (var fed in c.Lines)
             if (LineOn(fed.Piece) is { } line && line.By == fed.By) line.Length = Math.Max(0, fed.Length);
-    }
-
-    /// <summary>The piece at index <paramref name="at"/> gone with no catch: off the grid or past its end. A delivery is lost with its credits, and its good may be bought again (2026-11-08-mafia-deliveries).</summary>
-    private void Lost(int at)
-    {
-        var piece = State.Pieces[at];
-        if (piece.Delivery != 0) _knowledgeOps.Delivered(piece.Delivery, lost: true);
-        RemoveAt(at);
     }
 
     /// <summary>The piece at index <paramref name="at"/> gone, for any reason, and the line on it with it.</summary>

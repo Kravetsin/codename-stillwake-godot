@@ -6,10 +6,10 @@ namespace Stillwake.Sim.Items;
 
 /// <summary>
 /// Puts every bag stack (own slots past the hotbar) whose item is not in <c>Keep</c> into the crates within
-/// <see cref="Content.Inventory.StashReach"/> of <c>Cell</c> that already hold its item, nearest first (2026-11-06-quick-stash).
-/// <c>Cell</c> is the sender's hero's, as its client reports it; <c>Keep</c> its favourites. Never refused: nothing to stash moves nothing.
+/// <see cref="Content.Inventory.StashReach"/> of <c>At</c> that already hold its item, nearest first (2026-11-06-quick-stash).
+/// <c>At</c> is the spot of the sender's hero's body, on the grid or off it, as its client reports it; <c>Keep</c> its favourites. Never refused: nothing to stash moves nothing.
 /// </summary>
-public sealed record Stash(int Cell, IReadOnlyList<string> Keep) : Command;
+public sealed record Stash(Spot At, IReadOnlyList<string> Keep) : Command;
 
 /// <summary>One part of a stash: <paramref name="Count"/> of <paramref name="Item"/> from bag slot <paramref name="Slot"/> into crate <paramref name="Crate"/>.</summary>
 public sealed record Stashed(int Slot, int Crate, string Item, int Count);
@@ -36,7 +36,7 @@ public sealed partial class ItemsModule
     private List<Stashed> Stashes(int peer, Stash stash, Func<Target, IReadOnlyList<Stack?>> slotsOf, Action<Target, Stack?[]> set)
     {
         var parts = new List<Stashed>();
-        var crates = CratesNear(stash.Cell);
+        var crates = CratesNear(stash.At);
         if (crates.Count == 0) return parts;
         var bag = new Target();
         for (int slot = Content.Inventory.Hotbar; slot < Own(peer); slot++)
@@ -64,20 +64,21 @@ public sealed partial class ItemsModule
         return false;
     }
 
-    /// <summary>The crates whose nearest cell lies within <see cref="Content.Inventory.StashReach"/> of <paramref name="cell"/>, through walls: nearest first, then by id.</summary>
-    private List<int> CratesNear(int cell)
+    /// <summary>
+    /// The crates whose nearest cell lies within <see cref="Content.Inventory.StashReach"/> of spot <paramref name="at"/>, on the grid or off
+    /// it, through walls: nearest first, then by id.
+    /// </summary>
+    private List<int> CratesNear(Spot at)
     {
         var near = new List<(long Distance, int Id)>();
         int width = _grid.Width;
-        if (cell < 0 || cell >= width * _grid.Height) return [];
-        int x = cell % width, y = cell / width;
         long reach = (long)Content.Inventory.StashReach * Content.Inventory.StashReach;
         foreach (var crate in _grid.MachinesWith(MachineTrait.Container))
         {
             long best = long.MaxValue;
             foreach (int c in _grid.Footprint(crate.Kind, crate.Cell) ?? [crate.Cell])
             {
-                long dx = c % width - x, dy = c / width - y;
+                long dx = (long)(c % width) - at.X, dy = (long)(c / width) - at.Y;
                 best = Math.Min(best, dx * dx + dy * dy);
             }
             if (best <= reach) near.Add((best, crate.Id));
