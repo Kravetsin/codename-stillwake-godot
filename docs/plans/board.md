@@ -109,7 +109,8 @@ core back.
 - **Hunger [mine]:** the satiety drain's interval (`IntervalOf`) becomes `max(Diet.ShortestDrain, interval × 100 /
   (100 + Hunger))`, rounded down; a negative total counts as 0. No new saved field; a share that changes mid-interval
   makes one lumpy step.
-- **Organs:** lungs dark: every air part 0 and the last breath runs, helmet or not (the toy's); `Refill` refused
+- **Organs:** lungs dark: every air part 0 and the last breath runs everywhere, helmet or not, in an aired room and by
+  the pod too (user, 2026-12-06, as in the toy): no breath, the room's or the pod's, ends it; `Refill` refused
   `crew.noLungs`. Stomach dark: `Eat` refused `crew.noStomach`, the bar keeps draining (user, 2026-12-06; the toy emptied
   the meals). Battery dark: Items' `Drain` and `CanDrain` fail as with flat batteries: tools and toys stop, refused
   `items.flat` as today [mine: the belt still looks charged; the processor shows why].
@@ -167,7 +168,8 @@ the last breath too. Text in `logic/Chips.En.cs` and `.Ru.cs`.
 - Chips reorder only by pulling and reseating, the subtree coming out too: a fixed order reads easily.
 - A seated chip shows a few ticks after the drag; no prediction (0002).
 - Storage has no cap [mine]; until merge ships it only grows.
-- Pulling the lungs in vacuum kills the hero: the player's choice.
+- Dark lungs kill anywhere, a reborn hero too: the board survives death, so the player puts a core back in the last
+  breath (the window opens then). The player's choice.
 - Seals cannot break until their source is designed: the toy's seal-break moment waits.
 - Boards are keyed by peer id, as heroes are: after a load, whoever joins a slot gets its board (Crew's README).
 - A dark battery refuses with the flat batteries' words; the processor, not the refusal, says why.
