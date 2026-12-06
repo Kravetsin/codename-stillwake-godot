@@ -31,6 +31,9 @@ public sealed partial class CreaturesModule
 
     internal int GridHeight => _grid.Height;
 
+    /// <summary>Whether <paramref name="piece"/>'s middle is on the grid: creatures ride and guard only such wrecks till they go out (space-layers, A-4).</summary>
+    internal bool OnGrid(Piece piece) => _grid.CellOf(Spot.Under(piece.X, piece.Y)) != null;
+
     /// <summary>Ticks this module has run: what a rule stamps what it did with.</summary>
     internal int Clock => State.Clock;
 
