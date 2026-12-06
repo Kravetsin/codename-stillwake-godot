@@ -168,7 +168,7 @@ the last breath too. Text in `logic/Chips.En.cs` and `.Ru.cs`.
 ## Trade-offs accepted
 - Chips reorder only by pulling and reseating, the subtree coming out too: a fixed order reads easily.
 - A seated chip shows a few ticks after the drag; no prediction (0002).
-- Storage has no cap [mine]; until merge ships it only grows.
+- Storage has no cap [mine]; merging thins it.
 - Dark lungs kill anywhere, a reborn hero too: the board survives death, so the player puts a core back in the last
   breath (the window opens then). The player's choice.
 - Seals cannot break until their source is designed: the toy's seal-break moment waits.
@@ -208,12 +208,9 @@ Stage 1 needs [`chips.md`](chips.md) on `main` first (branch `docs/chips-list`):
 
 Shipped 2026-12-06: what holds is in [chip-board](../decisions/2026-12-06-chip-board.md) and `sim/Chips/README.md`.
 
-### Stage 2: merge four into one (`feat/chips-merge`)
+### Stage 2: merge four into one (shipped)
 
-`Merge(a, b, c, d)` with `chips.gone` and `chips.cannotMerge`; the roll as in Rules; a merge place in the tray, no odds shown
-(user, 2026-12-06: a surprise); living chips only with living chips (user). Keystones do not exist yet, so
-`chips.cannotMerge` refuses only a mix. Tests: tier rounding (2,2,3,3 → 2 or 3; 1,1,1,2 → 1 or 2), the branch odds over many seeds, four in, one
-out. Try, then ship with a README line.
+Shipped 2026-12-06: the rules are in `sim/Chips/README.md` and [chip-board](../decisions/2026-12-06-chip-board.md).
 
 ### Stage 3: the processor's socket
 
