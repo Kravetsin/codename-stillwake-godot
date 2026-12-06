@@ -18,7 +18,7 @@ public class SkinLookupTests
 
     [Fact]
     public void DrawsTheItemsOwnWithNoSkin() =>
-        Assert.Equal(new Dressed("heavyHelmet", "regenSuit", "cape", null), Dress("heavyHelmet", "regenSuit", "cape"));
+        Assert.Equal(new Dressed("heatedHelmet", "heatSuit", "cape", null), Dress("heatedHelmet", "heatSuit", "cape"));
 
     [Fact]
     public void DrawsEachSkinOverTheItemInItsSlot() =>

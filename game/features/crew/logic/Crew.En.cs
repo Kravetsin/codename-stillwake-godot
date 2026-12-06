@@ -32,7 +32,6 @@ public static partial class En
         ["crew.withstands"] = "Withstands down to {n}°",
         ["crew.withstandsHeat"] = "Withstands heat up to {n}°",
         ["crew.here"] = "Here {n}",
-        ["crew.noSuitMode"] = "Your suit has no mode",
         ["markers.home"] = "Lifepod",
         ["markers.friend"] = "Crewmate",
         ["markers.ping"] = "A marked spot",

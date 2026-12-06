@@ -235,8 +235,6 @@ public partial class HeroView : Node2D
     private bool _breathe;
     /// <summary>A food asked to be eaten from the inventory this frame (food-and-the-body); eaten in the next frame.</summary>
     private string? _eat;
-    /// <summary>Whether the player asked to switch its suit's mode, by V or its edge key, since the last frame.</summary>
-    private bool _switchSuit;
     /// <summary>The gesture key and its wheel (gestures-for-words), the wheel drawn, and the gesture this hero plays.</summary>
     private readonly Wheel<Gesture> _wheel = new(Gestures.WheelSides);
     private readonly WheelView _wheelView = new();
@@ -554,7 +552,8 @@ public partial class HeroView : Node2D
                     Jetpack = jetpack,
                     Thrust = thrust,
                     Slowed = 1000 - m.Crew.PaceAt(_current.BodyCell(ship.Width)),
-                    Move = BodyHeat.SpeedOf(Body),
+                    // The chips speed the body up or slow it down (chip-board).
+                    Move = BodyHeat.SpeedOf(Body) * m.Crew.RunOf(client.Id) / 1000,
                 };
             // Rammed, the hero is thrown, not walked: no keys, no ladder, a held Up or Space taken by nothing (0103).
             if (_reel > 0)
@@ -599,12 +598,6 @@ public partial class HeroView : Node2D
         _breathe = false;
         if (_eat is { } food && !passedOut) Eat(client, m, food);
         _eat = null;
-        if (_switchSuit && Report.SuitModeOf(m.Crew.HeroOf(client.Id)?.SuitOn ?? false, m.Crew.SuitModeProblem(client.Id), client.InFlight) is { } mode)
-        {
-            client.Send(mode);
-            _ui.Click();
-        }
-        _switchSuit = false;
 
         // Others' heroes in, this one out once its hands are known: through the host, never through the simulation.
         bool holdsPlan = HoldsPlan && !passedOut;
@@ -647,7 +640,6 @@ public partial class HeroView : Node2D
         int colour = Suits.Of(m.Players, client.Id);
         _figure.Wear(colour, helmet, body, m.Players.LookOf(client.Id));
         EmberArt.Mine = Salts.Of(colour);
-        _figure.Suit = SuitGlow.Of(m.Crew, m.Items, client.Id, client.World.Tick);
         _figure.Signal = m.Crew.SignalOf(client.Id);
         _figure.Jetpack = jetpack;
         _figure.LampAim = pointer is { } aim ? new Vector2((float)(aim.X * Rig.Cell), (float)(aim.Y * Rig.Cell)) : null;
@@ -790,9 +782,8 @@ public partial class HeroView : Node2D
         if (e is not InputEventKey { Pressed: true, Echo: false } key) return;
         if (key.Is(Bind.Jump)) _jump = true;
         if (key.Is(Bind.Use)) _use = true;
-        // Breathe (R) takes a canister as a right click on one does; Suit (V) switches the suit's mode (2026-11-03-the-regen-suit).
+        // Breathe (R) takes a canister as a right click on one does.
         if (key.Is(Bind.Breathe)) _breathe = true;
-        if (key.Is(Bind.Suit)) _switchSuit = true;
     }
 
     /// <summary>The input for the next controller step, by the keys' places on the keyboard; a jump counts for one step only.</summary>

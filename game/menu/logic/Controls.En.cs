@@ -19,7 +19,7 @@ public static partial class En
         ["bind.sprint"] = "Sprint, jetpack, haul in",
         ["bind.use"] = "Use, open",
         ["bind.breathe"] = "Breathe a canister",
-        ["bind.suit"] = "Suit mode",
+        ["bind.chips"] = "Chip board",
         ["bind.inventory"] = "Inventory",
         ["bind.drop"] = "Drop; pick while building",
         ["bind.stash"] = "Into nearby crates",

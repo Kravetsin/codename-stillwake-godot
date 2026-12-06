@@ -10,8 +10,8 @@ namespace Stillwake.Game.Tests;
 public class AirCuesTests
 {
     private const double Read = 0.25;
-    /// <summary>The basic suit's tank: a suited hero's capacity.</summary>
-    private static readonly int Full = Stillwake.Content.Crew.Lungs + Stillwake.Content.Items.Get(Stillwake.Content.Helmet.Basic).Tank;
+    /// <summary>A new hero's capacity: the lungs less the seals' air (chip-board).</summary>
+    private static readonly int Full = Features.Chips.ChipBoard.NewHeroAir;
 
     [Fact]
     public void BreathesACanisterOnceUntilTheFirstHasLanded()
@@ -33,20 +33,6 @@ public class AirCuesTests
         Assert.Null(Report.EatOf("cannedMeat", null, [eat!]));
         Assert.Null(Report.EatOf("ration", "items.notEnough", []));
         Assert.NotNull(Report.EatOf("ration", null, [new Exert(true)]));
-    }
-
-    /// <summary>V flips the suit's mode from the last one sent and not yet applied, else the sim's (2026-11-03-the-regen-suit).</summary>
-    [Fact]
-    public void SwitchesTheSuitsModeFromWhatWasLastSent()
-    {
-        Assert.Equal(new SuitMode(true), Report.SuitModeOf(false, null, []));
-        Assert.Equal(new SuitMode(false), Report.SuitModeOf(true, null, []));
-        // Pressed twice before the host runs the first: the second takes it back.
-        Assert.Equal(new SuitMode(false), Report.SuitModeOf(false, null, [new SuitMode(true), new Exert(true)]));
-        Assert.Equal(new SuitMode(true), Report.SuitModeOf(true, null, [new SuitMode(true), new SuitMode(false)]));
-        // On is never sent where the sim would refuse it; off always is.
-        Assert.Null(Report.SuitModeOf(false, "crew.noSuitMode", []));
-        Assert.Equal(new SuitMode(false), Report.SuitModeOf(true, "crew.noSuitMode", []));
     }
 
     /// <summary>After a breath the wave reaches the boots first and the collar last, and rests between (2026-11-03-the-regen-suit).</summary>

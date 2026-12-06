@@ -30,7 +30,7 @@ public partial class ItemCardsDemo : CanvasLayer
             Add(cards, reading.TipOf(new Stack(food.Id, 1)).Card!);
         string[] gear =
         [
-            Content.Helmet.Basic, Content.Helmet.Heated, Content.Helmet.HeatProof, Content.Helmet.Heavy, Content.Suit.Basic, Content.Suit.Regen, Content.Suit.Heat, Content.Cape.Item,
+            Content.Helmet.Basic, Content.Helmet.Heated, Content.Helmet.HeatProof, Content.Suit.Basic, Content.Suit.Heat, Content.Cape.Item,
             Content.Jetpack.Item, "battery", Content.Weapons.Axe.Item,
         ];
         foreach (var item in gear) Add(cards, reading.TipOf(new Stack(item, 1)).Card!);

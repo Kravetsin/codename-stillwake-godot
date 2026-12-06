@@ -16,7 +16,6 @@ public static class ScannerInk
     public static readonly IReadOnlyDictionary<string, (string Picture, double X, double Y)> On = new Dictionary<string, (string Picture, double X, double Y)>
     {
         ["helmet"] = ("hero_scanner", 6.5, 4),
-        ["heavyHelmet"] = ("hero_scanner", 6.75, 2.75),
         ["heatedHelmet"] = ("hero_scanner", 5.75, 4.25),
         ["heatHelmet"] = ("hero_scanner", 6.25, 4.75),
         ["dustHelmet"] = ("hero_scanner", 5.75, 3.5),

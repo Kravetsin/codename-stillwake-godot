@@ -1,6 +1,4 @@
 using System;
-using Stillwake.Sim.Crew;
-using Stillwake.Sim.Items;
 
 namespace Stillwake.Game.Features.Crew;
 
@@ -18,11 +16,6 @@ public static class SuitGlow
     public const double Spread = 0.25;
     /// <summary>How long the arcs hold one strength, and how long the empty belt's pip is lit and then dark.</summary>
     public const double ArcMs = 70, PipMs = 500;
-
-    /// <summary>A shown hero's suit: its mode working (the sim's <c>SuitOn</c>), its belt able to pay a breath, and how far the world is from one breath to the next.</summary>
-    public static (bool On, bool Charged, double Phase) Of(ICrewQueries crew, IItemsQueries items, int peer, long tick) =>
-        (crew.SuitOn(peer), items.CanDrain(peer, Stillwake.Content.Suit.RegenCost * Stillwake.Content.Charge.Scale),
-            tick % Stillwake.Content.Crew.BreathEvery / (double)Stillwake.Content.Crew.BreathEvery);
 
     /// <summary>How far up the body a part's bands sit, 0 at the boots to 1 at the collar; none for a part with none.</summary>
     public static double? UpOf(string part) => part switch
