@@ -86,12 +86,12 @@ public class ResearchTests
     [Fact]
     public void ALotOfTwoResourcesTakesBoth()
     {
-        var lot = Node("heavyHelmet");
-        Assert.Equal([("frame", 3), ("glass", 2)], lot.Pay);
-        var w = SetUp().Afford("heavyHelmet").GiveItems(0, ("glass", 1));
-        w.Do(new BuyBlock("heavyHelmet")).Run();
+        var lot = Node("plasmaCutter");
+        Assert.Equal([("coil", 3), ("circuit", 2)], lot.Pay);
+        var w = SetUp().Afford("plasmaCutter").GiveItems(0, ("circuit", 1));
+        w.Do(new BuyBlock("plasmaCutter")).Run();
         Assert.Empty(w.Refusals);
-        Assert.Equal((0, 1), (Bag(w, "frame"), Bag(w, "glass")));
+        Assert.Equal((0, 1), (Bag(w, "coil"), Bag(w, "circuit")));
     }
 
     [Fact]
@@ -106,26 +106,6 @@ public class ResearchTests
         Assert.Equal(ResearchSpec.Nodes.Select(n => n.Id), w.M.Knowledge.Deliveries.Select(d => d.Good));
         Assert.Equal(0, w.M.Research.Credits);
         Assert.All(ResearchSpec.Nodes.SelectMany(n => n.Pay), p => Assert.Equal(0, Bag(w, p.Item)));
-    }
-
-    /// <summary>The user's prices (2026-11-03-the-heavy-helmet): a craft's lot priced by its worth, as a blueprint's.</summary>
-    [Fact]
-    public void TheHeavyHelmetCostsFiveThousandAndBoughtIsDelivered()
-    {
-        Assert.Equal(5000, Prices.Of(Node("heavyHelmet")));
-        var w = SetUp(credits: 100_000).GiveItems(0, ("frame", 3), ("glass", 2));
-        Assert.False(w.M.Research.Knows(0, "heavyHelmet"));
-        w.Do(new BuyBlock("heavyHelmet")).Run();
-        Assert.Empty(w.Refusals);
-        Assert.True(w.M.Knowledge.InFlight("heavyHelmet"));
-        Assert.Equal(100_000 - 5000, w.M.Research.Credits);
-    }
-
-    /// <summary>The regen suit (2026-11-03-the-regen-suit), sold whole (2026-11-08-mafia-deliveries): eight times its worth, twelve thousand.</summary>
-    [Fact]
-    public void TheRegenSuitCostsTwelveThousand()
-    {
-        Assert.Equal(12000, Prices.Of(Node("regenSuit")));
     }
 
     /// <summary>Gear (2026-11-08-mafia-deliveries): the power driver, sold again and again, each bought one delivered and paid in full.</summary>

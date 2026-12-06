@@ -20,7 +20,7 @@ public class CapeTests
         ###########
         """;
 
-    private static readonly int Lungs = Content.Crew.Lungs, Full = Scenario.Full;
+    private static readonly int Lungs = Scenario.Full, Full = Scenario.Full;
     private static readonly int CapeSlot = SlotOf(Content.Cape.Slot), BackSlot = SlotOf("back");
     private static int SlotOf(string kind) => Content.Inventory.Slots + Content.Inventory.Equipment.ToList().IndexOf(kind);
     private static string Cape => Content.Cape.Item;

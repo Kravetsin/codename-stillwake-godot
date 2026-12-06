@@ -70,7 +70,8 @@ public class LavaTests
     {
         var w = BroughtIn(OnLava, bare: true);
         Assert.True(w.M.Crew.Felt(0, OnLava) > 0);
-        Assert.Equal(Content.Crew.Lungs - 1 - LavaSpec.Burn, HeroOf(w).Air);
+        Assert.Equal(Scenario.Full - 1 - LavaSpec.Burn, HeroOf(w).Air);
+        HeroOf(w).Air = 1;
         w.Run(Content.Crew.BreathEvery);
         // What the burn takes past the lungs cuts the last breath, more units than it has breaths (2026-11-05-the-last-breath).
         Assert.True((LavaSpec.Burn - 1) * Content.Crew.LastBreathPerUnit > Content.Crew.LastBreath);

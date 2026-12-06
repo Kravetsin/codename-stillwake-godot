@@ -372,6 +372,19 @@ public sealed partial class ChipsModule : Module<ChipsState>, IChipsQueries, ICh
         Changed(board);
     }
 
+    /// <summary>For tests: <paramref name="chip"/> into peer <paramref name="peer"/>'s storage with the next id, as a drop would put it.</summary>
+    internal Chip Give(int peer, Chip chip)
+    {
+        chip.Id = State.NextChip++;
+        var board = Write(peer);
+        Stored(board, chip);
+        Changed(board);
+        return chip;
+    }
+
+    /// <summary>The world's next chip id.</summary>
+    internal int NextChip => State.NextChip;
+
     /// <summary>One tier roll: I half the time, IV one in twenty.</summary>
     private int RollTier()
     {

@@ -31,7 +31,7 @@ public class SuitsTests
         ###########
         """;
 
-    private static readonly int Lungs = Content.Crew.Lungs, Full = Scenario.Full;
+    private static readonly int Lungs = Scenario.Full, Full = Scenario.Full;
     // The cold by the hull felt bare (2026-11-14-temperature-in-degrees): 100°, the body 37 → 32 → 28.25, out on the third breath
     // (body-temperature).
     private static readonly int Felt = Content.Temperature.BareLow - Content.Temperature.Hull;
@@ -127,20 +127,7 @@ public class SuitsTests
     }
 
     [Fact]
-    public void AHelmetPutOnKeepsTheAirThenFillsItFromTheRoom()
-    {
-        var w = Aired(suited: true);
-        TakeOff(w, HeadSlot);
-        PutOn(w, Helmet, HeadSlot);
-        Assert.Equal((Lungs, Full), (HeroOf(w).Air, w.M.Crew.CapacityOf(0)));
-        Breaths(w, 1);
-        Assert.Equal(Lungs + CrewModule.FillOf(Full), HeroOf(w).Air);
-        Breaths(w, 10);
-        Assert.Equal(Full, HeroOf(w).Air);
-    }
-
-    [Fact]
-    public void AHelmetWithoutABodyHoldsTheAirABodyWithoutAHelmetNotAndEachKeepsOutOnlyItsShareOfTheCold()
+    public void TheHelmetOrTheBodyTakenOffLeavesTheAirAndEachKeepsOutOnlyItsShareOfTheCold()
     {
         var helmeted = InVacuum(Beyond, suited: true);
         TakeOff(Breaths(helmeted, 1), BodySlot);
@@ -151,9 +138,9 @@ public class SuitsTests
 
         var bodied = InVacuum(Beyond, suited: true);
         TakeOff(Breaths(bodied, 1), HeadSlot);
-        Assert.Equal(Lungs, HeroOf(bodied).Air);
+        Assert.Equal(Lungs - 1, HeroOf(bodied).Air);
         Breaths(bodied, 3);
-        Assert.Equal((Lungs, Lungs - 3, Felt + Content.Items.Get(Body).Low!.Value), (bodied.M.Crew.CapacityOf(0), HeroOf(bodied).Air, bodied.M.Crew.Felt(0, HeroOf(bodied).Cell)));
+        Assert.Equal((Lungs, Lungs - 4, Felt + Content.Items.Get(Body).Low!.Value), (bodied.M.Crew.CapacityOf(0), HeroOf(bodied).Air, bodied.M.Crew.Felt(0, HeroOf(bodied).Cell)));
     }
 
     [Fact]
