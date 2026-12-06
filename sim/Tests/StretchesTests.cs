@@ -137,7 +137,7 @@ public class StretchesTests
     public void AHelmetSpawnedInCreativeModeOpensNothing()
     {
         var w = Ship();
-        w.Do(new Enter(Beyond)).Do(new SetCreative(true)).Run();
+        w.Do(new EnterCell(Beyond)).Do(new SetCreative(true)).Run();
         w.Do(new Spawn(Content.Helmet.Heated, 1)).Do(new Spawn(Content.Shots.Railgun.Item, 1)).Run(20);
         Assert.Empty(w.Refusals);
         Assert.Contains(w.M.Items.Inventory(0), s => s?.Item == Content.Helmet.Heated);
@@ -172,7 +172,7 @@ public class StretchesTests
         Assert.Empty(S(w).Opened);
 
         w.Refusals.Clear();
-        w.Do(new Enter(Beyond)).Do(new OpenSurface(Content.Surfaces.TestStrip.Id)).Run().Do(new Transfer(1)).Run();
+        w.Do(new EnterCell(Beyond)).Do(new OpenSurface(Content.Surfaces.TestStrip.Id)).Run().Do(new Transfer(1)).Run();
         Assert.Empty(w.Refusals);
         w.Do(new StretchNow(Belt.Id)).Run();
         Assert.Equal("sky.noStretch", Assert.Single(w.Refusals).Reason);
@@ -216,9 +216,9 @@ public class StretchesTests
         // The hero's temperature as Crew reads it, the hero reported at Beyond again: afloat, it drifts.
         int Reading()
         {
-            w.Do(new Enter(Beyond)).Run();
-            Assert.Equal(Beyond, w.M.Crew.HeroOf(0)!.Cell);
-            return w.M.Crew.TemperatureAt(Beyond);
+            w.Do(new EnterCell(Beyond)).Run();
+            Assert.Equal(w.SpotOf(Beyond), w.M.Crew.HeroOf(0)!.At);
+            return w.M.Crew.TemperatureAt(w.SpotOf(Beyond));
         }
         Assert.Null(w.M.Grid.BackAt(Beyond));
         Assert.False(w.M.Atmosphere.AiredAt(Beyond));
@@ -232,7 +232,7 @@ public class StretchesTests
         room.Run(60).Do(new StretchNow(Belt.Id)).Run(Belt.Warning);
         Assert.Equal(Belt.Id, Now(room).Stretch);
         Assert.True(room.M.Atmosphere.AiredAt(aired));
-        Assert.Equal(Content.Temperature.Room, room.M.Crew.TemperatureAt(aired));
+        Assert.Equal(Content.Temperature.Room, room.M.Crew.TemperatureAt(room.SpotOf(aired)));
         // Off on the tick it ends.
         w.Run(S(w).Left - 1);
         Assert.Equal(before, Reading());
@@ -335,7 +335,7 @@ public class StretchesTests
     {
         if (!planet) return (Ship(), 0);
         var w = Ship();
-        w.Do(new Enter(Beyond)).Do(new OpenSurface(Content.Surfaces.TestStrip.Id)).Run();
+        w.Do(new EnterCell(Beyond)).Do(new OpenSurface(Content.Surfaces.TestStrip.Id)).Run();
         return (w.Do(new Transfer(1)).Run(), 1);
     }
 

@@ -24,10 +24,10 @@ public class ScrewdriverTests
     {
         var w = new Scenario(Room);
         int cell = w.M.Grid.Width * (w.M.Grid.Height / 2) + w.M.Grid.Width / 2;
-        w.Do(new Enter(cell)).Run();
+        w.Do(new EnterCell(cell)).Run();
         Assert.Equal(new Stack(Screwdrivers.Basic.Item, 1), w.M.Items.Inventory(0)[0]);
         Assert.Null(w.M.Items.Inventory(0)[1]);
-        w.Do(new Leave()).Run().Do(new Enter(cell)).Run().Fed();
+        w.Do(new Leave()).Run().Do(new EnterCell(cell)).Run().Fed();
         Assert.Equal(1, Count(w, Screwdrivers.Basic.Item));
 
         // Beside the hero, clear of its body (building.heroInside).

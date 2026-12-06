@@ -34,7 +34,7 @@ public class LinesTests
     {
         var w = new Scenario(Map);
         foreach (var beat in State(w).Beats) beat.Next = int.MaxValue;
-        return w.Do(new Enter(At(25, 20))).Run();
+        return w.Do(new EnterCell(At(25, 20))).Run();
     }
 
     private static DebrisState State(Scenario w) => (DebrisState)w.M.Debris.Slice;
@@ -122,7 +122,7 @@ public class LinesTests
         var w = Out();
         var piece = Put(w, 20, 20);
         w.Do(new Hook(piece.Id + 7, 0, 0)).Run();
-        w.Do(new Enter(Room)).Run().Do(new Hook(piece.Id, 0, 0)).Run();
+        w.Do(new EnterCell(Room)).Run().Do(new Hook(piece.Id, 0, 0)).Run();
         Assert.Equal(["debris.gone", "debris.notOutside"], w.Refusals.Select(r => r.Reason));
         Assert.Empty(w.M.Debris.Lines);
     }
@@ -140,7 +140,7 @@ public class LinesTests
     [Fact]
     public void TheLastHookOnAPieceWinsAndTheOtherHeroesLineDrops()
     {
-        var w = Out().Do(new Enter(At(30, 20)) { From = 1 }).Run();
+        var w = Out().Do(new EnterCell(At(30, 20)) { From = 1 }).Run();
         var piece = Put(w, 20, 20);
         Hooked(Hooked(w, piece), piece, peer: 1);
         Assert.Equal(1, Assert.Single(w.M.Debris.Lines).By);
@@ -209,7 +209,7 @@ public class LinesTests
     public void ALineDropsWhenItsHolderIsReportedInARoom()
     {
         var w = Out();
-        Hooked(w, Put(w, 20, 20)).Do(new Enter(Room)).Run();
+        Hooked(w, Put(w, 20, 20)).Do(new EnterCell(Room)).Run();
         Assert.Empty(w.M.Debris.Lines);
     }
 
@@ -279,7 +279,7 @@ public class LinesTests
         var around = (Content.AroundHeroes)DebrisSpec.Far.Anchor;
         // Space wide enough to leave a piece out of the hero's keep box but inside its hard one.
         int wide = around.Keep.X + 20;
-        var w = new Scenario(Layout.Parse([.. Enumerable.Repeat(new string(' ', wide), 30)])).Do(new Enter(5 + 15 * wide)).Run();
+        var w = new Scenario(Layout.Parse([.. Enumerable.Repeat(new string(' ', wide), 30)])).Do(new EnterCell(5 + 15 * wide)).Run();
         // Out of every hero's keep box: the line holds one, the other lingers and goes.
         var held = Put(w, around.Keep.X + 10, 15, zone: DebrisSpec.Far.Id);
         var loose = Put(w, around.Keep.X + 12, 15, zone: DebrisSpec.Far.Id);
@@ -309,7 +309,7 @@ public class LinesTests
     [Fact]
     public void AFeedSkipsAPieceGoneAndALineNoLongerThere()
     {
-        var w = Out().Do(new Enter(At(30, 20)) { From = 1 }).Run();
+        var w = Out().Do(new EnterCell(At(30, 20)) { From = 1 }).Run();
         var piece = Put(w, 20, 20);
         Hooked(w, piece);
         int length = w.M.Debris.LineOf(0)!.Length;
@@ -351,7 +351,7 @@ public class LinesTests
     [Fact]
     public void AFeedFromAGuestIsRefused()
     {
-        var w = Out().Do(new Enter(At(30, 20)) { From = 1 }).Run();
+        var w = Out().Do(new EnterCell(At(30, 20)) { From = 1 }).Run();
         var piece = Put(w, 20, 20);
         w.Do(new Moved(w.M.Debris.Clock, [new Body(piece.Id, 30_000, 12_000, 0, 0, 0, 0)], []) { From = 1 }).Run();
         Assert.Equal(["debris.notHost"], w.Refusals.Select(r => r.Reason));
@@ -417,7 +417,7 @@ public class LinesTests
                 int id = pieces.Count > 0 ? pieces[Math.Abs(s.A) % pieces.Count].Id : s.A % 5;
                 switch (s.Kind)
                 {
-                    case 0: w.Do(new Enter(Math.Abs(s.A) % (Width * Height)) { From = s.Peer }); break;
+                    case 0: w.Do(new EnterCell(Math.Abs(s.A) % (Width * Height)) { From = s.Peer }); break;
                     case 1: w.Do(new Leave { From = s.Peer }); break;
                     case 2: case 3: w.Do(new Hook(id, s.A % 4_000, s.B % 4_000) { From = s.Peer }); break;
                     case 4: w.Do(new Wind(s.B % 2 == 0) { From = s.Peer }); break;

@@ -118,7 +118,7 @@ public static class Rays
     {
         int sx = Math.Sign(run), sy = Math.Sign(rise);
         long ax = Math.Abs(run), ay = Math.Abs(rise);
-        int cx = FloorCell(x), cy = FloorCell(y);
+        int cx = Spot.Down(x, Cell), cy = Spot.Down(y, Cell);
         // How far along each axis the ray goes to its next column and row line: compared across, as fractions of the ray.
         long nx = sx > 0 ? (cx + 1L) * Cell - x : (long)x - (long)cx * Cell;
         long ny = sy > 0 ? (cy + 1L) * Cell - y : (long)y - (long)cy * Cell;
@@ -153,7 +153,4 @@ public static class Rays
             if (Stops(cx, cy)) return;
         }
     }
-
-    /// <summary>The cell column or row of <paramref name="at"/> thousandths, rounded down past zero too.</summary>
-    private static int FloorCell(int at) => at >= 0 ? at / Cell : -((Cell - 1 - at) / Cell);
 }

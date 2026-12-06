@@ -92,7 +92,7 @@ public sealed class SentryScenario : DevScenario
     {
         if (Args.Given("--sentry") != "arc") return m.Debris.Pieces.FirstOrDefault(p => p.Item == "engineBlock");
         if (m.Crew.HeroOf(client.Id) is not { } hero) return null;
-        int hx = hero.Cell % m.Grid.Width, hy = hero.Cell / m.Grid.Width;
+        var (hx, hy) = hero.At;
         return m.Debris.Pieces.OrderBy(p => Math.Abs(Math.Max(Math.Abs(p.X / 1000 - hx), Math.Abs(p.Y / 1000 - hy)) - 30)).FirstOrDefault();
     }
 

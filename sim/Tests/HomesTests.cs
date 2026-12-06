@@ -212,7 +212,7 @@ public class HomesTests
     {
         var w = Room((At(5, 3), Ruins.Resonator));
         while (w.Crew().Clock % Content.Crew.BreathEvery != Content.Crew.BreathEvery - 1) w.Run();
-        w.Do(new Enter(w.At(near.X, near.Y)) { From = 0 }).Do(new Enter(w.At(far.X, far.Y)) { From = 1 }).Run();
+        w.Do(new EnterCell(w.At(near.X, near.Y)) { From = 0 }).Do(new EnterCell(w.At(far.X, far.Y)) { From = 1 }).Run();
         return w;
     }
 
@@ -246,7 +246,7 @@ public class HomesTests
         w.Run(3 * Content.Crew.BreathEvery);
         Assert.Equal(gap, w.M.Crew.HeroOf(1)!.Air - w.M.Crew.HeroOf(0)!.Air);
         var creative = Room((At(5, 3), Ruins.Resonator));
-        creative.Do(new SetCreative(true)).Do(new Enter(creative.At(6, 2))).Run(3 * Content.Crew.BreathEvery);
+        creative.Do(new SetCreative(true)).Do(new EnterCell(creative.At(6, 2))).Run(3 * Content.Crew.BreathEvery);
         Assert.Equal(Scenario.Full, creative.M.Crew.HeroOf(0)!.Air);
     }
 
@@ -266,7 +266,7 @@ public class HomesTests
         {
             // Hero 0 beamed down to a small planet, its one home grown with it.
             var w = new Scenario(".S..\n####", seed);
-            w.Do(new Enter(w.M.Crew.Spawn)).Run();
+            w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
             w.Do(new OpenSurface(Content.PlanetTypes.Small.Id)).Run();
             w.Do(new Transfer(1)).Run(2);
             var m = w.On(1);

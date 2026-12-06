@@ -74,10 +74,10 @@ public sealed class CreaturesDemo(bool drill = false, bool course = false, strin
         {
             if (surface == 0 && _beamed && !_down)
             {
-                client.Send(new Transfer(1, BeamCell));
+                client.Send(new Transfer(1, Registry.On(world, 1).Grid.SpotOf(BeamCell)));
                 _down = true;
             }
-            else if (surface == 1 && !_beamed && Registry.On(world, 1).Crew.HeroOf(client.Id) is { } first && first.Cell != BeamCell)
+            else if (surface == 1 && !_beamed && Registry.On(world, 1) is var strip && strip.Crew.HeroOf(client.Id) is { } first && first.At != strip.Grid.SpotOf(BeamCell))
             {
                 client.Send(new Transfer(0));
                 _beamed = true;
@@ -87,7 +87,7 @@ public sealed class CreaturesDemo(bool drill = false, bool course = false, strin
         if (surface == 0) return;
         var m = Registry.On(world, surface);
         if (m.Crew.HeroOf(client.Id) is not { } hero || Beams && !_beamed) return;
-        int w = m.Grid.Width, x0 = hero.Cell % w, y0 = hero.Cell / w;
+        int w = m.Grid.Width, x0 = hero.At.X, y0 = hero.At.Y;
         var offsets = Offsets;
         for (int i = 0; i < offsets.Length; i++)
         {
@@ -126,7 +126,7 @@ public sealed class CreaturesDemo(bool drill = false, bool course = false, strin
         if (_outAt < 0) _outAt = tick;
         if (tick != _outAt + KillAfter && tick != _outAt + KillAfter + LastAfter || m.Crew.HeroOf(client.Id) is not { } hero) return;
         string axe = Spec.Weapons.Axe.Item;
-        int w = m.Grid.Width, x0 = hero.Cell % w, hit = m.Items.Damage(client.Id, axe);
+        int x0 = hero.At.X, hit = m.Items.Damage(client.Id, axe);
         foreach (var c in m.Creatures.Creatures)
         {
             if (Math.Abs(c.X / CreaturesModule.Unit - x0) > 20) continue;
@@ -148,7 +148,7 @@ public sealed class CreaturesDemo(bool drill = false, bool course = false, strin
         if (_rammedOut < 0) _rammedOut = tick;
         if (m.Creatures.Creatures.Count == 0 || m.Crew.HeroOf(client.Id) is not { } hero) return;
         var c = m.Creatures.Creatures[0];
-        int heroX = hero.Cell % m.Grid.Width * CreaturesModule.Unit + CreaturesModule.Unit / 2;
+        int heroX = hero.At.X * CreaturesModule.Unit + CreaturesModule.Unit / 2;
         if (c.Posture != _ramWas) log($"creatures ram: tick {tick}, {c.Species} {c.Id} {c.Posture} at {c.X}, hero at {heroX}, air {hero.Air}");
         _ramWas = c.Posture;
         _wound |= c.Posture == Posture.WindUp;

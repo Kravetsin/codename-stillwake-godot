@@ -97,8 +97,8 @@ public class CreativeTests
     public void ACreativePeerLeavesNoBodyAndAnotherLeavesItsItems()
     {
         var w = Started().GiveItems(A, ("iron", 5)).GiveItems(B, ("iron", 7));
-        w.M.Items.LeaveBody(A, At(2, 2));
-        w.M.Items.LeaveBody(B, At(3, 2));
+        w.M.Items.LeaveBody(A, w.SpotOf(At(2, 2)));
+        w.M.Items.LeaveBody(B, w.SpotOf(At(3, 2)));
         Assert.Equal(7, w.M.Items.Floor.Sum(s => s.Item == "iron" ? s.Count : 0));
         Assert.Equal(5, Carried(w, "iron", A));
     }
@@ -106,7 +106,7 @@ public class CreativeTests
     [Fact]
     public void ACreativePeersHeroKeepsItsAirAndAnothersBreathesAsEver()
     {
-        var w = Started().Do(new Crew.Enter(At(2, 3)) { From = A }).Do(new Crew.Enter(At(5, 3)) { From = B }).Run();
+        var w = Started().Do(new EnterCell(At(2, 3)) { From = A }).Do(new EnterCell(At(5, 3)) { From = B }).Run();
         int a = w.M.Crew.HeroOf(A)!.Air, b = w.M.Crew.HeroOf(B)!.Air;
         w.Run(200);
         Assert.Equal(a, w.M.Crew.HeroOf(A)!.Air);

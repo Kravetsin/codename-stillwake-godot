@@ -177,7 +177,7 @@ public sealed partial class CreaturesModule
     /// <summary>The squared distance in cells from <paramref name="c"/>'s cell to cell <paramref name="at"/>: how a guard ranks its quarry.</summary>
     internal static long Far(Creature c, (int X, int Y) at)
     {
-        long dx = at.X - Down(c.X, Unit), dy = at.Y - Down(c.Y - 1, Unit);
+        long dx = at.X - Spot.Down(c.X, Unit), dy = at.Y - Spot.Down(c.Y - 1, Unit);
         return dx * dx + dy * dy;
     }
 
@@ -205,7 +205,7 @@ public sealed partial class CreaturesModule
             return new(side < 0 ? b.Left : b.Right, b.Bottom, side, highest + (int)Rand.Below((uint)(lowest - highest + 1)));
         }
         bool other = draw >= p.UpAWall && draw < p.UpAWall + p.OtherDeck;
-        int level = Level(Down(c.Y - 1, Unit));
+        int level = Level(Spot.Down(c.Y - 1, Unit));
         var rooms = new List<int>();
         for (int i = 0; i < _compartments.Length; i++)
             if ((Level(_compartments[i].Bottom) != level) == other) rooms.Add(i);
@@ -245,8 +245,8 @@ public sealed partial class CreaturesModule
     internal bool Floored(Spec.Shape s, int x, int y)
     {
         int half = s.Width * Unit / 2;
-        for (int row = Down(y - 1, Unit) + 1; row <= _hull.Bottom; row++)
-            for (int column = Down(x - half, Unit); column <= Down(x + half - 1, Unit); column++)
+        for (int row = Spot.Down(y - 1, Unit) + 1; row <= _hull.Bottom; row++)
+            for (int column = Spot.Down(x - half, Unit); column <= Spot.Down(x + half - 1, Unit); column++)
                 if (Solid(column, row)) return true;
         return false;
     }
@@ -255,7 +255,7 @@ public sealed partial class CreaturesModule
     internal bool InHull(Spec.Shape s, int x, int y)
     {
         int half = s.Width * Unit / 2;
-        return _hull.Contains(Down(x - half, Unit), Down(y - s.Height * Unit, Unit)) && _hull.Contains(Down(x + half - 1, Unit), Down(y - 1, Unit));
+        return _hull.Contains(Spot.Down(x - half, Unit), Spot.Down(y - s.Height * Unit, Unit)) && _hull.Contains(Spot.Down(x + half - 1, Unit), Spot.Down(y - 1, Unit));
     }
 
     /// <summary>The deck row <paramref name="row"/> is on: how many of the vessel's floors lie above it, so a raised bridge is above the first deck.</summary>
@@ -365,7 +365,7 @@ public sealed partial class CreaturesModule
     internal bool InShutDoorway(Spec.Shape s, int x, int y)
     {
         int half = s.Width * Unit / 2;
-        int left = Down(x - half, Unit), right = Down(x + half - 1, Unit), top = Down(y - s.Height * Unit, Unit), bottom = Down(y - 1, Unit);
+        int left = Spot.Down(x - half, Unit), right = Spot.Down(x + half - 1, Unit), top = Spot.Down(y - s.Height * Unit, Unit), bottom = Spot.Down(y - 1, Unit);
         bool any = false;
         for (int row = top; row <= bottom; row++)
             for (int column = left; column <= right; column++)

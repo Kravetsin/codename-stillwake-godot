@@ -87,7 +87,7 @@ public class FogBandsTests
             .S....
             ######
             """) { Bare = true };
-        w.Do(new Enter(w.M.Crew.Spawn)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
         w.Do(new OpenSurface(PlanetTypes.Small.Id)).Run();
         return w.Do(new Transfer(1)).Run();
     }
@@ -133,14 +133,14 @@ public class FogBandsTests
                 .S....
                 ######
                 """);
-            w.Do(new Enter(w.M.Crew.Spawn)).Run();
+            w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
             w.Do(new OpenSurface(type.Id)).Run();
             var m = w.On(1);
             int width = m.Grid.Width, height = m.Grid.Height;
             // Afloat space cools toward the field's line; a planet's outermost cells read their rows' degrees, by day no chill (body-temperature).
             var ring = Enumerable.Range(0, width).SelectMany(x => new[] { x, (height - 1) * width + x })
                 .Concat(Enumerable.Range(0, height).SelectMany(y => new[] { y * width, y * width + width - 1 }));
-            Assert.All(ring, cell => Assert.Equal(Terrain.TemperatureOf(type, cell / width), m.Crew.TemperatureAt(cell)));
+            Assert.All(ring, cell => Assert.Equal(Terrain.TemperatureOf(type, cell / width), m.Crew.TemperatureAt(m.Grid.SpotOf(cell))));
         }
     }
 

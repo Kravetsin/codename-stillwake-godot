@@ -4,6 +4,7 @@ using Godot;
 using Stillwake.Game.Features.Hazards.Logic;
 using Stillwake.Game.Render;
 using Stillwake.Game.Shared;
+using Stillwake.Sim;
 using Stillwake.Sim.Grid;
 using Stillwake.Sim.Hazards;
 using S = Stillwake.Game.Sound;
@@ -233,8 +234,8 @@ public partial class BoltView : Node2D
         if (!_soot.Contains(was.Cell)) _soot.Add(was.Cell);
         _marks.QueueRedraw();
         // This player's hero in the zone, under the open sky, as the sim shocked it: the channel burns into its view.
-        if (_crew.HeroOf(_peer()) is { } hero && _crew.OpenSky(hero.Cell)
-            && Math.Abs(hero.Cell % _grid.Width - was.Cell % _grid.Width) <= was.Spread)
+        if (_crew.HeroOf(_peer()) is { } hero && _crew.OpenSky(hero.At)
+            && Math.Abs(hero.At.X - was.Cell % _grid.Width) <= was.Spread)
         {
             var screen = GetCanvasTransform();
             _burnZoom = screen.X.Length();
@@ -297,8 +298,8 @@ public partial class BoltView : Node2D
             if (helmet > 0)
                 foreach (var (feet, _) in _heroes())
                 {
-                    int cell = (int)(feet.Y - 1) / Cell * _grid.Width + (int)feet.X / Cell;
-                    if (Math.Abs((int)feet.X / Cell - glowing.Cell % _grid.Width) <= glowing.Spread && _crew.OpenSky(cell))
+                    var spot = new Spot(Spot.Down(Mathf.FloorToInt(feet.X), Cell), Spot.Down(Mathf.FloorToInt(feet.Y - 1), Cell));
+                    if (Math.Abs(spot.X - glowing.Cell % _grid.Width) <= glowing.Spread && _crew.OpenSky(spot))
                         Burning(new Vector2(feet.X, feet.Y - 5 * Cell - 0.5f), helmet, 77);
                 }
         }

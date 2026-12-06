@@ -121,7 +121,7 @@ public class AsteroidTests
         Pieces(w)[0].Item = kind;
         w.GiveItems(0, (Drill, 1)).Wields(Drill);
         for (int i = 0; i < batteries.Length; i++) w.Put(Belt + i, Battery(batteries[i]));
-        return w.Do(new Enter(1 * 20 + 12)).Run();
+        return w.Do(new EnterCell(1 * 20 + 12)).Run();
     }
 
     /// <summary><paramref name="times"/> hits with <paramref name="tool"/> by <paramref name="peer"/>, an electric one run first, as the client sends them.</summary>
@@ -177,7 +177,7 @@ public class AsteroidTests
         {
             var w = new Scenario(DebrisZonesTests.Open(20, 8, 1, 1, w: 1, h: 1), seed).Run(DebrisSpec.Every);
             Pieces(w)[0].Item = "asteroid";
-            w.GiveItems(0, (Drill, 1)).Wields(Drill).Do(new SetCreative(true)).Do(new Enter(1 * 20 + 12)).Run();
+            w.GiveItems(0, (Drill, 1)).Wields(Drill).Do(new SetCreative(true)).Do(new EnterCell(1 * 20 + 12)).Run();
             Hits(w, 119, Drill).Run();
             Assert.Equal(119, Pieces(w)[0].Damage);
             Assert.Empty(w.M.Items.Floor);
@@ -299,7 +299,7 @@ public class AsteroidTests
     [Fact]
     public void LetsTwoHeroesDrillOneRockEachFromItsOwnBelt()
     {
-        var w = Facing("asteroid", Full).GiveItems(1, (Drill, 1)).Wields(Drill, 1).Put(Belt, Battery(Full), peer: 1).Do(new Enter(1 * 20 + 13) { From = 1 }).Run();
+        var w = Facing("asteroid", Full).GiveItems(1, (Drill, 1)).Wields(Drill, 1).Put(Belt, Battery(Full), peer: 1).Do(new EnterCell(1 * 20 + 13) { From = 1 }).Run();
         Hits(w, 1, Drill);
         Hits(w, 1, Drill, peer: 1).Do(HewTesting.Hit(w, 1, Axe) with { From = 1 }).Run(2);
         Assert.Empty(w.Refusals);
@@ -340,7 +340,7 @@ public class AsteroidTests
                 switch (s.Type)
                 {
                     case "enter":
-                        w.Do(new Enter(s.Cell % cells) { From = s.Peer });
+                        w.Do(new EnterCell(s.Cell % cells) { From = s.Peer });
                         break;
                     case "strike":
                         if (Pieces(w).FirstOrDefault(p => WreckageSpec.HpOf(p.Item) != null) is { } wreck)
@@ -373,7 +373,7 @@ public class AsteroidTests
         foreach (var zone in DebrisSpec.Zones)
             if (pieces.Count(p => p.Zone == zone.Id) is var n && n > zone.Max) return $"{n} pieces of {zone.Id} out";
         int width = w.M.Grid.Width, height = w.M.Grid.Height;
-        var heroes = w.M.Crew.Heroes.Where(h => h.Cell >= 0 && h.Cell < width * height).Select(h => (X: h.Cell % width, Y: h.Cell / width)).ToList();
+        var heroes = w.M.Crew.Heroes.Where(h => h.At.X >= 0 && h.At.Y >= 0 && h.At.X < width && h.At.Y < height).Select(h => (h.At.X, h.At.Y)).ToList();
         bool Seen(int x, int y) => heroes.Any(h => Math.Abs(x - h.X) <= DebrisSpec.View.X && Math.Abs(y - h.Y) <= DebrisSpec.View.Y);
         foreach (var p in pieces)
         {

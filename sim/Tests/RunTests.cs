@@ -33,7 +33,7 @@ public class RunTests
     {
         var w = new Scenario(Vacuum).GiveItems(0, (Drill, 1)).Wields(Drill);
         for (int i = 0; i < batteries.Length; i++) w.Put(Belt + i, Battery(batteries[i]));
-        return w.Do(new Enter(1)).Run();
+        return w.Do(new EnterCell(1)).Run();
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public class RunTests
     [Fact]
     public void RunsOneThingAHeroAndTwoHeroesEachFromItsOwnBelt()
     {
-        var w = Holding(Full).GiveItems(1, (Drill, 1)).Wields(Drill, 1).Put(Belt, Battery(Full), peer: 1).Do(new Enter(1) { From = 1 });
+        var w = Holding(Full).GiveItems(1, (Drill, 1)).Wields(Drill, 1).Put(Belt, Battery(Full), peer: 1).Do(new EnterCell(1) { From = 1 });
         w.Do(new Run(Drill, true)).Do(new Run(Drill, true)).Do(new Run(Drill, true) { From = 1 }).Run(4);
         Assert.Equal((Drill, Drill), (w.M.Items.Running(0), w.M.Items.Running(1)));
         Assert.Equal(Full - 4 * Tick, BeltOf(w, 0)[0]);
@@ -112,7 +112,7 @@ public class RunTests
     [Fact]
     public void StopsOnceItsToolLeavesTheHandAndRunsFromAnyHotbarSlotWielded()
     {
-        var w = new Scenario(Vacuum).Put(6, new Stack(Drill, 1)).Put(Belt, Battery(Full)).Do(new Enter(1)).Run();
+        var w = new Scenario(Vacuum).Put(6, new Stack(Drill, 1)).Put(Belt, Battery(Full)).Do(new EnterCell(1)).Run();
         w.Do(new Wield(6)).Do(new Run(Drill, true)).Run(3);
         Assert.Equal(Drill, w.M.Items.Running(0));
         w.Do(new Drop(new Slot(6), 1, 4, 1)).Run();
@@ -184,7 +184,7 @@ public class RunTests
         new Scenario(Vacuum).Put(0, new Stack(Drill, 1)).Put(0, new Stack(Drill, 1), peer: 1)
             .Put(Belt, Battery(10 * Tick + 1)).Put(Belt + 1, Battery(Full / 20)).Put(1, Battery(Tick + 2)).Put(2, Battery(Full))
             .Put(Belt, Battery(5 * Tick), peer: 1).Put(1, Battery(Tick - 1), peer: 1)
-            .Do(new Enter(1)).Do(new Enter(2) { From = 1 }).Run();
+            .Do(new EnterCell(1)).Do(new EnterCell(2) { From = 1 }).Run();
 
     private static bool Carries(Scenario w, int peer, string item) => w.M.Items.Inventory(peer).Any(s => s?.Item == item);
 

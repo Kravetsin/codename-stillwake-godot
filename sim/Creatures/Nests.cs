@@ -66,7 +66,7 @@ public sealed partial class CreaturesModule
     /// </summary>
     private bool Woke(Nest nest, Piece piece, Spec.Nest kind)
     {
-        int x = Down(piece.X, Unit), y = Down(piece.Y, Unit);
+        int x = Spot.Down(piece.X, Unit), y = Spot.Down(piece.Y, Unit);
         (int X, int Y) hero;
         if (piece.Struck is { } blow && OutAt(blow.By) is { } striker) hero = striker;
         else if (NearestOut(x, y) is { } near && (piece.Struck != null || near.Distance <= kind.Wake)) hero = near.At;
@@ -76,7 +76,7 @@ public sealed partial class CreaturesModule
         {
             if (c.Dead) continue;
             alive += 1;
-            if (c.Species == kind.Species && Within(Down(c.X, Unit), Down(c.Y - 1, Unit), hero, Spec.Keep)) round += 1;
+            if (c.Species == kind.Species && Within(Spot.Down(c.X, Unit), Spot.Down(c.Y - 1, Unit), hero, Spec.Keep)) round += 1;
         }
         if (alive + nest.Size > Spec.Max || round + nest.Size > kind.PerKeep) return false;
         var spec = Spec.Get(kind.Species);

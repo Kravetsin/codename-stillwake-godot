@@ -86,7 +86,7 @@ public class ArcTests
         Assert.Equal(Shoot.Reach * Unit, arc.X0 - arc.X1);
 
         var walled = new Scenario(string.Join('\n', Enumerable.Range(0, 80).Select(y => new string('.', 60) + "#" + new string('.', 99))), cells: true)
-            .Do(new Crew.Enter(40 * 160 + 4)).Run();
+            .Do(new EnterCell(40 * 160 + 4)).Run();
         var debris = (DebrisState)walled.M.Debris.Slice;
         debris.Pieces.Add(new Piece { Id = debris.NextId++, Zone = Spec.Debris.Far.Id, Item = "engineBlock", X = 80_000, Y = 40_000, Start = 80_000, SeenAt = debris.Clock });
         SentryTests.Guarded(walled);
@@ -154,7 +154,7 @@ public class ArcTests
         Assert.Equal("creatures.gone", w.Refusals.Single().Reason);
 
         var armed = new Scenario(string.Join('\n', Enumerable.Repeat(new string('.', 60), 20)), cells: true)
-            .Do(new Crew.Enter(10 * 60 + 2)).GiveItems(0, (Spec.Shots.Nailer.Item, 1), (Spec.Shots.Nail.Id, 1)).Wields(Spec.Shots.Nailer.Item).Run();
+            .Do(new EnterCell(10 * 60 + 2)).GiveItems(0, (Spec.Shots.Nailer.Item, 1), (Spec.Shots.Nail.Id, 1)).Wields(Spec.Shots.Nailer.Item).Run();
         armed.Do(new Fire(Spec.Shots.Nailer.Item, 10_500, 10_500, 0)).Run();
         armed.Do(new Bolted(armed.M.Creatures.Shots.Single().Id)).Run();
         Assert.Equal("creatures.gone", armed.Refusals.Single().Reason);

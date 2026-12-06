@@ -31,7 +31,7 @@ internal sealed class PatrolDrive : DriveRule
         var patrol = (Spec.Patrol)d;
         var w = (Spec.Walker)spec.Body;
         int half = w.Width * Unit / 2;
-        int left = Down(c.X - half, Unit), right = Down(c.X + half - 1, Unit), top = Down(c.Y - w.Height * Unit, Unit), feet = Down(c.Y - 1, Unit);
+        int left = Spot.Down(c.X - half, Unit), right = Spot.Down(c.X + half - 1, Unit), top = Spot.Down(c.Y - w.Height * Unit, Unit), feet = Spot.Down(c.Y - 1, Unit);
         // A door shut on it (0006): it pries it where it stands.
         if (m.Overlaps(w, c.X, c.Y))
         {
@@ -48,8 +48,8 @@ internal sealed class PatrolDrive : DriveRule
         }
         bool level = m.Level(q.Y) == m.Level(floor - 1);
         // Its claw first: a lunge begun takes the place of a shot it was charging, so it never fires while it claws.
-        if (level && Math.Abs(q.X - Down(c.X, Unit)) <= patrol.Strike && Lunge(m, c, spec)) return true;
-        int far = Math.Max(Math.Abs(q.X - Down(c.X, Unit)), Math.Abs(q.Y - feet));
+        if (level && Math.Abs(q.X - Spot.Down(c.X, Unit)) <= patrol.Strike && Lunge(m, c, spec)) return true;
+        int far = Math.Max(Math.Abs(q.X - Spot.Down(c.X, Unit)), Math.Abs(q.Y - feet));
         bool ready = c.Act == null && spec.Moves.Count > 1 && RuleBook.Move(spec.Moves[1]).Ready(m, c, spec.Moves[1]);
         bool seen = (ready || !level) && far <= patrol.Notice && Sees(m, c, spec, q);
         if (ready && seen)

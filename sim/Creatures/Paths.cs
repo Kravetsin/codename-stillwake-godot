@@ -48,8 +48,8 @@ internal sealed class PathFinder
     {
         (_m, _flies) = (m, flies);
         int width = m.GridWidth;
-        _lo = Down(Unit / 2 - f.Width * Unit / 2, Unit);
-        _hi = Down(Unit / 2 + f.Width * Unit / 2 - 1, Unit);
+        _lo = Spot.Down(Unit / 2 - f.Width * Unit / 2, Unit);
+        _hi = Spot.Down(Unit / 2 + f.Width * Unit / 2 - 1, Unit);
         _height = f.Height;
         _run = f.Run > 0 ? Up(100_000, f.Run) : 0;
         int margin = flies ? Spec.Paths.FlownMargin : Spec.Paths.Margin;

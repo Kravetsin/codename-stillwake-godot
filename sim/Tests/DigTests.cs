@@ -235,7 +235,7 @@ public class DigTests
         var w = Aboard();
         int cell = At(3, 1);
         // The hero's body round the cell: its middle reported a cell above, the body under three cells tall.
-        w.Do(new Crew.Enter(At(3, 0))).Do(new SetCreative(true)).Run();
+        w.Do(new EnterCell(At(3, 0))).Do(new SetCreative(true)).Run();
         w.Do(new PlacePlan(cell, Placement.Wall("scrap"))).Run();
         int plan = w.M.Building.Plans.Single().Id, ticks = Materials.Get("scrap").BuildTicks;
         for (int i = 0; i < ticks; i++) w.Do(new Work(plan)).Run();
@@ -244,7 +244,7 @@ public class DigTests
         Assert.Equal("building.heroInside", w.M.Building.WorkProblem(plan, 0));
         Assert.Null(w.M.Grid.WallAt(cell));
         // A friend standing elsewhere changes nothing; the hero stepping out lets it finish.
-        w.Do(new Crew.Enter(At(6, 0))).Do(new Work(plan) { From = 1 }).Run();
+        w.Do(new EnterCell(At(6, 0))).Do(new Work(plan) { From = 1 }).Run();
         Assert.Equal("scrap", w.M.Grid.WallAt(cell)?.Id);
         Assert.Empty(w.M.Building.Plans);
     }

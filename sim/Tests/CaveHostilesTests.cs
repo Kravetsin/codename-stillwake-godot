@@ -112,7 +112,7 @@ public class CaveHostilesTests
         Assert.Equal((0, ActPhase.Active), (c.Act!.Move, c.Act.Phase));
         var gas = w.M.Creatures.Patches.Single();
         Assert.Equal((Tune.Gas.Id, Tune.Gas.Width, Tune.Gas.Height), (gas.Kind, gas.Width, gas.Height));
-        int middle = CreaturesModule.Down(c.Y - Capback.Body.Height * Unit / 2, Unit);
+        int middle = Spot.Down(c.Y - Capback.Body.Height * Unit / 2, Unit);
         Assert.Equal((6 - (Tune.Gas.Width - 1) / 2, middle - (Tune.Gas.Height - 1) / 2), (gas.Left, gas.Top));
         Assert.True(Provoked(w, c));
     }
@@ -197,7 +197,7 @@ public class CaveHostilesTests
         // Laid as the tick began, it is one of that tick's.
         Assert.Equal((Tune.Slime.Width, Tune.Slime.Height, Tune.Slime.Lasts - 1), (slime.Width, slime.Height, slime.Ticks));
         Assert.Equal(7, slime.Top + slime.Height - 1);
-        Assert.True(slime.Holds(CreaturesModule.Down(arc.X1, Unit), 7));
+        Assert.True(slime.Holds(Spot.Down(arc.X1, Unit), 7));
     }
 
     [Fact]

@@ -33,7 +33,7 @@ public sealed record Surface(int Id, string Kind, uint Seed)
 public sealed record OpenSurface(string Kind) : Command;
 
 /// <summary>
-/// Moves the sender's hero and what it carries to surface <c>To</c>, at <c>Cell</c> or that surface's spawn:
+/// Moves the sender's hero and what it carries to surface <c>To</c>, at the spot <c>At</c> or that surface's spawn:
 /// refused <c>world.noSurface</c> for a surface there is not, <c>world.there</c> for the one it is on.
 /// </summary>
-public sealed record Transfer(int To, int? Cell = null) : Command;
+public sealed record Transfer(int To, Spot? At = null) : Command;

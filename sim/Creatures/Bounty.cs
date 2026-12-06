@@ -69,7 +69,7 @@ public sealed partial class CreaturesModule
     private bool Gone(Creature c, Spec.Species spec)
     {
         if (!HuntDrive.Leaving(c)) return false;
-        int left = Down(c.X, Unit) - spec.Body.Width / 2, top = Down(c.Y - spec.Body.Height * Unit, Unit);
+        int left = Spot.Down(c.X, Unit) - spec.Body.Width / 2, top = Spot.Down(c.Y - spec.Body.Height * Unit, Unit);
         return top <= 0 || !Seen(left, top, spec);
     }
 
@@ -129,7 +129,7 @@ public sealed partial class CreaturesModule
         if (c.Act == null && c.Path is [var step, ..] && step % 4 == (int)StepKind.Run) return true;
         if (c.VY < 0 || c.Y % Unit != 0) return false;
         int half = s.Width * Unit / 2, row = c.Y / Unit;
-        for (int column = Down(c.X - half, Unit); column <= Down(c.X + half - 1, Unit); column++)
+        for (int column = Spot.Down(c.X - half, Unit); column <= Spot.Down(c.X + half - 1, Unit); column++)
             if (Solid(column, row)) return true;
         return false;
     }

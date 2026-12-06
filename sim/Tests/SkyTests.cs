@@ -41,7 +41,7 @@ public class SkyTests
     /// </summary>
     private static int NightFelt(int warmth = 0) => Content.Temperature.BareLow - warmth - (Strip.Temperatures[0] - Day.Chill);
 
-    private static int FeltOf(Scenario w) => w.On(1).Crew.Felt(0, w.On(1).Crew.HeroOf(0)!.Cell);
+    private static int FeltOf(Scenario w) => w.On(1).Crew.Felt(0, w.On(1).Crew.HeroOf(0)!.At);
 
     /// <summary>
     /// The ship with the strip opened and hero 0 beamed down to it bare, wearing the cape when <paramref name="caped"/>: the strip's
@@ -50,7 +50,7 @@ public class SkyTests
     private static Scenario Down(bool caped = false)
     {
         var w = new Scenario(Ship) { Bare = true };
-        w.Do(new Enter(w.M.Crew.Spawn)).Do(new OpenSurface(Strip.Id)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Do(new OpenSurface(Strip.Id)).Run();
         if (caped) w.Wear(0, Content.Cape.Item);
         return w.Do(new Transfer(1)).Run();
     }
@@ -59,7 +59,7 @@ public class SkyTests
     private static int Lost(Scenario w, int cell, int time, int beats = 1)
     {
         var m = w.On(1);
-        w.Do(new Enter(cell)).Do(new SetTime(time)).Run();
+        w.Do(new EnterCell(cell)).Do(new SetTime(time)).Run();
         // Any span of a beat holds exactly one paying breath, wherever it starts.
         int before = m.Crew.HeroOf(0)!.Air;
         w.Run(beats * Beat);
@@ -113,7 +113,7 @@ public class SkyTests
     public void TheShipHasNoDaySetTimeIsRefusedThereAndItsSkyIsCalm()
     {
         var w = new Scenario(Ship);
-        w.Do(new Enter(w.M.Crew.Spawn)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
         string before = w.World.Save();
         w.Do(new SetTime(NightAt)).Run();
         Assert.Equal("sky.noDay", Assert.Single(w.Refusals).Reason);
@@ -153,10 +153,10 @@ public class SkyTests
     public void ABasicSuitFeelsNothingOfTheMildNight()
     {
         var w = new Scenario(Ship);
-        w.Do(new Enter(w.M.Crew.Spawn)).Do(new OpenSurface(Strip.Id)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Do(new OpenSurface(Strip.Id)).Run();
         w.Do(new Transfer(1)).Run();
         Assert.Equal(5, Lost(w, Open, NightAt, beats: 5));
-        Assert.Equal(0, w.On(1).Crew.Felt(0, Open));
+        Assert.Equal(0, w.On(1).Crew.Felt(0, w.SpotOf(Open, 1)));
     }
 
     [Fact]
@@ -164,10 +164,10 @@ public class SkyTests
     {
         var w = Down();
         var crew = w.On(1).Crew;
-        w.Do(new Enter(Open)).Do(new SetTime(NightAt)).Run();
-        Assert.Equal((Strip.Temperatures[0] - Day.Chill, 8), (crew.TemperatureAt(Open), crew.Felt(0, Open)));
+        w.Do(new EnterCell(Open)).Do(new SetTime(NightAt)).Run();
+        Assert.Equal((Strip.Temperatures[0] - Day.Chill, 8), (crew.TemperatureAt(w.SpotOf(Open, 1)), crew.Felt(0, w.SpotOf(Open, 1))));
         w.Do(new SetTime(0)).Run();
-        Assert.Equal((Strip.Temperatures[0], 0), (crew.TemperatureAt(Open), crew.Felt(0, Open)));
+        Assert.Equal((Strip.Temperatures[0], 0), (crew.TemperatureAt(w.SpotOf(Open, 1)), crew.Felt(0, w.SpotOf(Open, 1))));
     }
 
     [Fact]
@@ -213,8 +213,8 @@ public class SkyTests
     public void AboardTheShipThereIsNoChill()
     {
         var w = new Scenario(Ship);
-        w.Do(new Enter(w.M.Crew.Spawn)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
         Assert.Equal(0, w.M.Sky.Now.Chill);
-        Assert.Equal(0, w.M.Crew.Felt(0, w.M.Crew.Spawn));
+        Assert.Equal(0, w.M.Crew.Felt(0, w.SpotOf(w.M.Crew.Spawn)));
     }
 }

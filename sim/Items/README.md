@@ -43,7 +43,7 @@ Every item stack (0008).
   are never taken or counted (`Totals`). `WornIn(peer, kind)`: what is worn.
 - **Obtained** (the-board): `Output`, `Smelt`, `GiveOrDrop`, `Spray`, `Caught`, `DropAt` for `Nobody` count, `GiveWhatFits`
   what it gave; the rest moves or refunds.
-- **Gains** (head-tally): `GiveOrDrop` notes at its cell in unsaved `Gains`, a grab not; `NoteDelivered` a good.
+- **Gains** (head-tally): `GiveOrDrop` notes at its spot in unsaved `Gains`, a grab not; lost off the grid; `NoteDelivered` a good.
 - **Give and take** all of a cost or none (0008): giving fills stacks of the item in slot order, then empty
   own slots; taking empties own slots from the last, the hotbar last. `Spawn` (creative) gives what
   fits, batteries full. `TakeStock`/`GiveStock`: the same over own slots, then each crate (craft-from-crates). `TakeHeld`: up to a count held.
@@ -53,7 +53,7 @@ Every item stack (0008).
   items with a `Capacity` (`items.notBattery`, 0053); an arc bench's vise only a tool a module fits (`items.notTool`,
   0099); one that `Takes` an item only it; a `SlotTakes` slot (a bay's fuel) only with its item, checked first, deliveries
   too (`items.notTaken`). Onto the trash it replaces what it held, lost.
-- **Sort** (0008): the bag past the hotbar, or every slot of a `crate`. Alike stacks merge, then lay by `ItemGroup`, id, module, charge (fullest first), count; hotbar and equipment stay.
+- **Sort** (0008): the bag past the hotbar, or every slot of a `crate`. Alike stacks merge, then lay by `ItemGroup`, id, module, charge (fullest first), count.
 - **Stash** (quick-stash): bag stacks not in `Keep` move into each `Container` within `StashReach` of `Cell`,
   through walls, holding the item, nearest then by id.
 - **Charge** (0053): `Power` fills it to full; `Drain(peer, thousandths)` whole from the first belt battery
@@ -74,8 +74,7 @@ Every item stack (0008).
   after a drop. Alike stacks resting in a cell merge, the later time kept.
   `Spray` (kill-feel): loot a unit a piece up to `SprayMost` (a burst's `BurstPieces`), away from the striker.
 - **Machines and ladders hold no stack** (0106). **Picking up** gives what fits; the dropper waits `OwnPickupDelay`; `Lift` one whole.
-- **Bodies** (0061): `LeaveBody(peer, cell)` drops every non-`Gear` own stack, still, by
-  `FloorStack.Nobody`, tagged `Body(Peer, Died)`. Gear and worn items stay; creative, none. Each is gone
+- **Bodies** (0061): `LeaveBody(peer, spot)` drops every non-`Gear` own stack, still, by `Nobody`, tagged `Body(Peer, Died)`. Gear and worn items stay; creative, none. Each is gone
   `BodyLasts` after death; stacks merge only within one body or outside any.
 
 ## Commands

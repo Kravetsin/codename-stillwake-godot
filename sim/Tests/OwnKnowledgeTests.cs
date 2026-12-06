@@ -24,7 +24,7 @@ public class OwnKnowledgeTests
     private static Scenario Two()
     {
         var w = new Scenario(Layout.Parse(Room) with { Known = [] }, doubled: true);
-        w.Do(new Enter(w.M.Crew.Spawn)).Do(new Enter(w.M.Crew.Spawn) { From = 1 }).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Do(new EnterCell(w.M.Crew.Spawn) { From = 1 }).Run();
         return w;
     }
 
@@ -75,8 +75,8 @@ public class OwnKnowledgeTests
     public void AFriendJoiningLateKnowsTheStartAlone()
     {
         var w = new Scenario(Layout.Parse(Room) with { Known = ["wallScrap"] }, doubled: true);
-        w.Do(new Enter(w.M.Crew.Spawn)).Run().GiveItems(0, ("scrapChunk", 1), ("hullPlate", 1)).Run(50);
-        w.Do(new Enter(w.M.Crew.Spawn) { From = 3 }).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Run().GiveItems(0, ("scrapChunk", 1), ("hullPlate", 1)).Run(50);
+        w.Do(new EnterCell(w.M.Crew.Spawn) { From = 3 }).Run();
         Assert.True(w.M.Research.Knows(3, "wallScrap"));
         Assert.False(w.M.Research.Knows(3, "furnace"));
         Assert.True(w.M.Research.Knows(0, "furnace"));

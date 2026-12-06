@@ -29,10 +29,10 @@ internal static class SpireHall
     /// <summary>The row a hero standing on the hall's floor (row 56) reports: its body's middle's (<c>Hero.BodyCell</c>).</summary>
     public const int Body = 53;
 
-    public static Scenario InHall(this Scenario w, int peer = 0) => w.Do(new Enter(Cell(w, 25, Body)) { From = peer }).Run();
+    public static Scenario InHall(this Scenario w, int peer = 0) => w.Do(new EnterCell(Cell(w, 25, Body)) { From = peer }).Run();
 
     /// <summary>The hero beside the end wall, in the rock outside it, as one digging its own way in.</summary>
-    public static Scenario BesideWall(this Scenario w) => w.Do(new Enter(Cell(w, -2, Body))).Run();
+    public static Scenario BesideWall(this Scenario w) => w.Do(new EnterCell(Cell(w, -2, Body))).Run();
 
     public static Scenario RunTill(this Scenario w, Func<bool> done, int most = 400)
     {
@@ -71,7 +71,7 @@ public class SpireGuardTests
             .S....
             ######
             """, seed);
-        w.Do(new Enter(w.M.Crew.Spawn)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
         w.Do(new OpenSurface(PlanetTypes.SmallSpire.Id)).Run();
         w.Do(new Transfer(1)).Run();
         if (breathing) w.Do(new Items.SetCreative(true)).Run();
@@ -138,7 +138,7 @@ public class SpireGuardTests
     public void ItCrouchesThenFliesStraightAndStopsFlushAtAWall()
     {
         var (w, a, _) = Posted();
-        w.Do(new Enter(Cell(w, 25, Body))).RunTill(() => a.Act != null);
+        w.Do(new EnterCell(Cell(w, 25, Body))).RunTill(() => a.Act != null);
         Assert.Equal((Posture.WindUp, Pounce.WindUp), (a.Posture, a.Act!.Left));
         var (x, y) = (a.X, a.Y);
         w.Run(Pounce.WindUp - 1);
@@ -150,7 +150,7 @@ public class SpireGuardTests
         Assert.Equal(Pounce.Speed, vx);
         Assert.InRange(vy, -Unit / 10, 0);
         // The hero steps aside: it flies on across the hall to the other end's wall.
-        w.Do(new Enter(Cell(w, 25, 40))).Run();
+        w.Do(new EnterCell(Cell(w, 25, 40))).Run();
         Assert.Equal((vx, vy), (a.VX, a.VY));
         int flush = (M(w).Building.PostAt(Post(w, Ruins.PostRight))!.Cell % M(w).Grid.Width) * Unit - 2 * Unit;
         w.RunTill(() => a.Act == null, Pounce.Ticks + 1);
@@ -164,7 +164,7 @@ public class SpireGuardTests
     {
         var (w, a, _) = Posted();
         // A hero up across the hall: it flies up past its lintel, stops under the step, and falls.
-        w.Do(new Enter(Cell(w, 30, 42))).RunTill(() => a.Act is { Phase: ActPhase.Active });
+        w.Do(new EnterCell(Cell(w, 30, 42))).RunTill(() => a.Act is { Phase: ActPhase.Active });
         w.RunTill(() => a.Act == null);
         Assert.True(CreaturesModule.Stuck(a));
         Assert.True(a.Y < (Cell(w, 0, 55) / M(w).Grid.Width + 1) * Unit, "it never left the floor");
@@ -178,7 +178,7 @@ public class SpireGuardTests
     public void AHitCostsFiveAndLeavesItStuckAndAStuckGuardHitsNobody()
     {
         var (w, a, _) = Posted(breathing: false);
-        w.Do(new Enter(Cell(w, 25, Body))).RunTill(() => a.Act is { Phase: ActPhase.Active });
+        w.Do(new EnterCell(Cell(w, 25, Body))).RunTill(() => a.Act is { Phase: ActPhase.Active });
         int suit = Suit(w);
         Assert.Null(M(w).Creatures.HitByProblem(a.Id));
         w.Do(new HitBy(a.Id)).Run();
@@ -203,7 +203,7 @@ public class SpireGuardTests
             Assert.NotEqual(3, now);
             if (now != 0 && was == 0 || now != was && now != 0) order.Add(now);
             // The hero stays up out of a level flight, so each goes on to the far wall.
-            w.Do(new Enter(Cell(w, 25, 40)));
+            w.Do(new EnterCell(Cell(w, 25, 40)));
         }
         Assert.Equal([1, 2, 1, 2], order);
     }
@@ -219,7 +219,7 @@ public class SpireGuardTests
         for (int i = 0; i < 3; i++)
         {
             w.RunTill(() => a.Act is { Phase: ActPhase.Active });
-            w.Do(new Enter(Cell(w, 25, a.X < 25 * Unit ? 40 : 41)));
+            w.Do(new EnterCell(Cell(w, 25, a.X < 25 * Unit ? 40 : 41)));
             w.RunTill(() => a.Act == null);
         }
     }
@@ -281,7 +281,7 @@ public class SpireGuardTests
     public void ASecondHeroInTheArenaKeepsItAndABodyDoesNot()
     {
         var w = Down(breathing: false);
-        w.Do(new Enter(w.On(1).Crew.Spawn) { From = 1 }).Do(new Transfer(1) { From = 1 }).Run(Tune.Beat + 1);
+        w.Do(new EnterCell(w.On(1).Crew.Spawn) { From = 1 }).Do(new Transfer(1) { From = 1 }).Run(Tune.Beat + 1);
         Assert.Equal(2, Guards(w).Count);
         w.InHall().InHall(peer: 1);
         w.BesideWall().Run(2 * Ward.Calm);
@@ -297,7 +297,7 @@ public class SpireGuardTests
     public void TheCradleFelledSendsThemOffThatTickWithNothing()
     {
         var (w, a, b) = Posted();
-        w.Do(new Enter(Cell(w, 24, 55))).FellCradle(swings: 3);
+        w.Do(new EnterCell(Cell(w, 24, 55))).FellCradle(swings: 3);
         Assert.Equal(2, Guards(w).Count);
         w.Do(HewTesting.Dig(w, Cell(w, 24, 54), Axe, surface: 1)).Run();
         Assert.Empty(Guards(w));
@@ -373,7 +373,7 @@ public class SpireGuardTests
     public void SavedInTheTickOfAQuietRemovalItStaysGone()
     {
         var (w, _, _) = Posted();
-        w.Do(new Enter(Cell(w, 24, 55))).FellCradle();
+        w.Do(new EnterCell(Cell(w, 24, 55))).FellCradle();
         Assert.Empty(Guards(w));
         w.Reload();
         Assert.Empty(Guards(w));
@@ -385,7 +385,7 @@ public class SpireGuardTests
     public void AGuardsFlightAndItsMemorySurviveALoad()
     {
         var (w, a, _) = Posted();
-        w.Do(new Enter(Cell(w, 25, Body))).RunTill(() => a.Act is { Phase: ActPhase.Active });
+        w.Do(new EnterCell(Cell(w, 25, Body))).RunTill(() => a.Act is { Phase: ActPhase.Active });
         int id = a.Id;
         w.Reload();
         var loaded = Guards(w).Single(g => g.Id == id);
@@ -450,8 +450,8 @@ public class SpireGuardTests
             {
                 var guards = Guards(w);
                 uint pick = rng.Below(40);
-                if (pick < 6) w.Do(new Enter(Cell(w, 2 + (int)rng.Below(46), 38 + (int)rng.Below(18), left)));
-                else if (pick == 6) w.Do(new Enter(Cell(w, -2, 55, left)));
+                if (pick < 6) w.Do(new EnterCell(Cell(w, 2 + (int)rng.Below(46), 38 + (int)rng.Below(18), left)));
+                else if (pick == 6) w.Do(new EnterCell(Cell(w, -2, 55, left)));
                 else if (pick < 12 && guards.Count > 0) w.Do(new Strike(guards[(int)rng.Below((uint)guards.Count)].Id, Axe));
                 else if (pick < 22 && guards.Count > 0) w.Do(new HitBy(guards[(int)rng.Below((uint)guards.Count)].Id));
                 else if (pick == 22) w.Do(HewTesting.Dig(w, Cell(w, 24, 54, left), Axe, surface: 1));
@@ -490,7 +490,7 @@ public class SpireGuardTests
     [Fact]
     public void ASentrysPounceIsUnchanged()
     {
-        var w = new Scenario(string.Join('\n', Enumerable.Repeat(new string('.', 120), 60)), cells: true).Do(new Enter(30 * 120 + 50)).Run();
+        var w = new Scenario(string.Join('\n', Enumerable.Repeat(new string('.', 120), 60)), cells: true).Do(new EnterCell(30 * 120 + 50)).Run();
         var debris = (Debris.DebrisState)w.M.Debris.Slice;
         debris.Pieces.Add(new Debris.Piece { Id = debris.NextId++, Zone = Content.Debris.Far.Id, Item = "engineBlock", X = 60_000, Y = 30_000 });
         SentryTests.Guarded(w);

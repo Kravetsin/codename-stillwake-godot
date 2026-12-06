@@ -26,7 +26,7 @@ public class FruitTests
 
     /// <summary>Hero 0 aboard in open hull, carrying <paramref name="items"/>.</summary>
     private static Scenario Eating(uint seed, params (string Item, int Count)[] items) =>
-        new Scenario("S.......", seed).GiveItems(0, items).Do(new Enter(1)).Run();
+        new Scenario("S.......", seed).GiveItems(0, items).Do(new EnterCell(1)).Run();
 
     private static int Crusher(Scenario w) => w.M.Grid.MachinesOf("crusher").Single().Id;
     private static int Held(Scenario w, int machine, string item) => w.M.Items.Crate(machine).Sum(s => s?.Item == item ? s.Count : 0);

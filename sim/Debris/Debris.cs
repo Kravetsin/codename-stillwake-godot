@@ -483,7 +483,7 @@ public sealed partial class DebrisModule : Module<DebrisState>, IDebrisQueries, 
 
     private string? HewProblemOf(int peer, IReadOnlyList<Piece> struck, string tool, bool running)
     {
-        if (_crew.HeroOf(peer) is not { } hero || !Outside(hero.Cell)) return "debris.notOutside";
+        if (_crew.HeroOf(peer) is not { } hero || !Outside(hero)) return "debris.notOutside";
         return struck.Count == 0 ? "debris.nothingToHit" : _held.WeaponProblem(peer, tool, running);
     }
 
@@ -494,11 +494,14 @@ public sealed partial class DebrisModule : Module<DebrisState>, IDebrisQueries, 
         piece = at < 0 ? null : State.Pieces[at];
         if (piece == null) return "debris.gone";
         var hero = _crew.HeroOf(peer);
-        if (hero == null || !Outside(hero.Cell) || !Outside(CellOf(piece.X, piece.Y, _grid.Width))) return "debris.notOutside";
+        if (hero == null || !Outside(hero) || !Outside(CellOf(piece.X, piece.Y, _grid.Width))) return "debris.notOutside";
         return null;
     }
 
     private bool Outside(int cell) => _rooms.RoomAt(cell) == RoomsModule.Space;
+
+    /// <summary>Whether <paramref name="hero"/> is in space on the grid: off it, it is nowhere to debris yet (space-layers A-3).</summary>
+    private bool Outside(Hero hero) => _grid.CellOf(hero.At) is int cell && Outside(cell);
 
     /// <summary>The cell under a piece's middle at (<paramref name="x"/>, <paramref name="y"/>); a piece is always on the grid, so neither is negative.</summary>
     public static int CellOf(int x, int y, int width) => y / Unit * width + x / Unit;
@@ -531,7 +534,7 @@ public sealed partial class DebrisModule : Module<DebrisState>, IDebrisQueries, 
         var loot = LootOf(piece.Item, Random);
         // From the roll, not from what went in: what floats off a full inventory was seen all the same.
         Record(piece, loot);
-        Report(piece.Id, c.From, _items.GiveOrDrop(c.From, loot, hero.Cell, noted: false));
+        Report(piece.Id, c.From, _items.GiveOrDrop(c.From, loot, hero.At, noted: false));
         _crewOps.Loot(c.From, loot);
     }
 

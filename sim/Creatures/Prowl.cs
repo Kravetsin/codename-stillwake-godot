@@ -125,7 +125,7 @@ internal sealed class ProwlDrive : DriveRule
 
     /// <summary>Whether <paramref name="c"/> stands where it patrols to: on its deck, within a cell of its column. Up a wall it is there once down again.</summary>
     private static bool There(CreaturesModule m, Creature c, (int X, int Y) to) =>
-        c.Recall(RoamWall) == 0 && m.Level(Down(c.Y - 1, Unit)) == m.Level(to.Y) && Math.Abs(m.Middle(to.X) - c.X) < Unit;
+        c.Recall(RoamWall) == 0 && m.Level(Spot.Down(c.Y - 1, Unit)) == m.Level(to.Y) && Math.Abs(m.Middle(to.X) - c.X) < Unit;
 
     /// <summary>Where <paramref name="c"/> goes: its quarry while it hunts, else the cell it patrols to; null for neither.</summary>
     private static (int X, int Y)? Goal(CreaturesModule m, Creature c) => c.Recall(HuntKey) == 1 ? m.Quarry(c) : Roaming(c);
@@ -176,7 +176,7 @@ internal sealed class ProwlDrive : DriveRule
     internal override bool Spans(CreaturesModule m, Creature c) => Bridges(m, c);
 
     private static bool Bridges(CreaturesModule m, Creature c) =>
-        c.Recall(WalkerBody.Wall) == 0 && (Goal(m, c) is not { } q || m.Level(q.Y) <= m.Level(Down(c.Y - 1, Unit)));
+        c.Recall(WalkerBody.Wall) == 0 && (Goal(m, c) is not { } q || m.Level(q.Y) <= m.Level(Spot.Down(c.Y - 1, Unit)));
 
     internal override Posture PostureOf(Creature c) =>
         c.Recall(WalkerBody.Wall) != 0 ? Posture.Climbing : c.VX != 0 ? Posture.Wander : Posture.Idle;
@@ -194,7 +194,7 @@ internal sealed class ProwlDrive : DriveRule
         var w = (Spec.Walker)spec.Body;
         var pace = Pace(c, w);
         int half = w.Width * Unit / 2;
-        int left = Down(c.X - half, Unit), right = Down(c.X + half - 1, Unit), top = Down(c.Y - w.Height * Unit, Unit), feet = Down(c.Y - 1, Unit);
+        int left = Spot.Down(c.X - half, Unit), right = Spot.Down(c.X + half - 1, Unit), top = Spot.Down(c.Y - w.Height * Unit, Unit), feet = Spot.Down(c.Y - 1, Unit);
         // A doorway shut on it (0006): it pries it where it stands.
         if (m.Overlaps(w, c.X, c.Y))
         {
@@ -346,7 +346,7 @@ internal sealed class ProwlDrive : DriveRule
             return;
         }
         // Never past its top: it stops level with it, to go over next tick.
-        int edge = Down(c.Y - 1, Unit) * Unit;
+        int edge = Spot.Down(c.Y - 1, Unit) * Unit;
         c.VY = quarry == null ? 0 : c.Y - edge <= pace.Up && !m.Overlaps(w, c.X + side * Unit, edge) ? edge - c.Y : -pace.Up;
     }
 
@@ -406,7 +406,7 @@ internal sealed class ProwlDrive : DriveRule
         }
         if (c.Y <= row * Unit)
         {
-            if (quarry is { } q && m.Level(q.Y) < m.Level(Down(c.Y - 1, Unit)) && m.WellOver(c.X, row) is int next)
+            if (quarry is { } q && m.Level(q.Y) < m.Level(Spot.Down(c.Y - 1, Unit)) && m.WellOver(c.X, row) is int next)
             {
                 Climb(c, pace.Up, next);
                 return;
@@ -414,7 +414,7 @@ internal sealed class ProwlDrive : DriveRule
             // Off to its side: toward its quarry, a doorway there pried from the well first (stepped to, the hole is under it); a wall
             // there, the other side.
             int way = quarry is { } to && m.Middle(to.X) < c.X ? -1 : 1, column = WalkerBody.AheadOf(c, w, way);
-            if (m.ShutDoorway(column, top, column, Down(c.Y - 1, Unit)) is int door)
+            if (m.ShutDoorway(column, top, column, Spot.Down(c.Y - 1, Unit)) is int door)
             {
                 c.VY = 0;
                 Pry(m, c, prowl.Pry, door);

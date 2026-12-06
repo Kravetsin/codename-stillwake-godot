@@ -71,12 +71,11 @@ public sealed partial class CreaturesModule
         patches.RemoveAll(p => p.Ticks <= 0);
         if (State.Clock % Content.Crew.BreathEvery != 0) return;
         var heroes = _crew.Heroes;
-        int width = _grid.Width, cells = width * _grid.Height;
         for (int h = 0; h < heroes.Count; h++)
         {
             var hero = heroes[h];
-            if (hero.Out != 0 || hero.Cell < 0 || hero.Cell >= cells) continue;
-            int hx = hero.Cell % width, hy = hero.Cell / width;
+            if (hero.Out != 0 || _grid.CellOf(hero.At) == null) continue;
+            var (hx, hy) = hero.At;
             foreach (var p in patches)
                 if (p.Holds(hx, hy) && Sees(p, hx, hy)) _crewOps.Shock(hero.Id, Spec.PatchOf(p.Kind).Damage, Harm.Poison);
         }

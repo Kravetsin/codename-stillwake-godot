@@ -129,8 +129,8 @@ public interface ICarries
     /// <summary>What <paramref name="peer"/> takes along, gone from here; null for nothing.</summary>
     object? Depart(int peer);
 
-    /// <summary>Takes <paramref name="carried"/>, what the twin gave up, for <paramref name="peer"/> arriving at <paramref name="cell"/>, or the spawn with none.</summary>
-    void Arrive(int peer, object? carried, int? cell);
+    /// <summary>Takes <paramref name="carried"/>, what the twin gave up, for <paramref name="peer"/> arriving at <paramref name="at"/>, or the spawn with none.</summary>
+    void Arrive(int peer, object? carried, Spot? at);
 }
 
 /// <summary>

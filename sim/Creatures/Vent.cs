@@ -24,7 +24,7 @@ internal sealed class VentMove : MoveRule
         c.Act = new Act { Move = at, Phase = ActPhase.Active, Left = vent.Ticks };
         c.Keep(Vented, m.Clock + 1);
         (c.VX, c.VY) = (0, 0);
-        m.LayPatch(vent.Patch, CreaturesModule.Down(c.X, CreaturesModule.Unit), CreaturesModule.Down(c.Y - spec.Body.Height * CreaturesModule.Unit / 2, CreaturesModule.Unit), floor: false);
+        m.LayPatch(vent.Patch, Spot.Down(c.X, CreaturesModule.Unit), Spot.Down(c.Y - spec.Body.Height * CreaturesModule.Unit / 2, CreaturesModule.Unit), floor: false);
     }
 
     internal override void Count(CreaturesModule m, Creature c, Spec.Species spec, Spec.Move mv, bool grounded)

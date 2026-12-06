@@ -104,7 +104,7 @@ public class DeliveriesTests
     public void APurchaseMadeOnAPlanetDriftsInOnTheShipAndNeverThere()
     {
         var w = World();
-        w.Do(new Enter(Out)).Do(new OpenSurface(Content.Surfaces.TestStrip.Id)).Run();
+        w.Do(new EnterCell(Out)).Do(new OpenSurface(Content.Surfaces.TestStrip.Id)).Run();
         var planet = w.World.Surfaces[^1].Id;
         w.Do(new Transfer(planet)).Run();
         Buy(w, "bag1");
@@ -131,7 +131,7 @@ public class DeliveriesTests
     {
         var w = Buy(World(), "bag1");
         var piece = Near(w, Sent(w).Single());
-        w.Do(new Enter(Out)).Run().Do(new Grab(piece.Id)).Run();
+        w.Do(new EnterCell(Out)).Run().Do(new Grab(piece.Id)).Run();
         Assert.Empty(w.Refusals);
         Assert.Empty(Sent(w));
         Assert.Empty(w.M.Knowledge.Deliveries);
@@ -146,7 +146,7 @@ public class DeliveriesTests
     {
         var w = World();
         var piece = Near(w, Buy(w, "powerDriver").M.Debris.Pieces.Single(p => p.Delivery != 0));
-        w.Do(new Enter(Out)).Run().Do(new Grab(piece.Id)).Run();
+        w.Do(new EnterCell(Out)).Run().Do(new Grab(piece.Id)).Run();
         Assert.Equal(["debris.tooBig"], w.Refusals.Select(r => r.Reason));
     }
 
@@ -154,7 +154,7 @@ public class DeliveriesTests
     public void ACrateBrokenGrantsItsBlueprint()
     {
         var w = World();
-        Buy(w, "solarPanel").Do(new Enter(Out)).Run();
+        Buy(w, "solarPanel").Do(new EnterCell(Out)).Run();
         Break(w, Sent(w).Single());
         Assert.Empty(w.Refusals);
         Assert.Empty(Sent(w));
@@ -167,7 +167,7 @@ public class DeliveriesTests
     public void ACrateOfGearBrokenDropsItUnderItAsAWrecksLoot()
     {
         var w = World();
-        Buy(w, "powerDriver").Do(new Enter(Out)).Do(new Enter(Out) { From = 2 }).Run();
+        Buy(w, "powerDriver").Do(new EnterCell(Out)).Do(new EnterCell(Out) { From = 2 }).Run();
         Break(w, Sent(w).Single(), peer: 2);
         Assert.Empty(w.Refusals);
         Assert.Equal([("powerDriver", 1)], w.M.Items.Floor.Select(s => (s.Item, s.Count)));
@@ -181,7 +181,7 @@ public class DeliveriesTests
     public void TheSeizedContainerBreaksIntoItsLootAndIsFound()
     {
         var w = World();
-        Buy(w, Tree.Confiscated).Do(new Enter(Out)).Run();
+        Buy(w, Tree.Confiscated).Do(new EnterCell(Out)).Run();
         Break(w, Sent(w).Single());
         Assert.Empty(w.Refusals);
         Assert.Empty(w.M.Knowledge.Deliveries);
@@ -251,7 +251,7 @@ public class DeliveriesTests
         return Prop.ForAll(steps.ToArbitrary(), list =>
         {
             var w = World(credits: 40_000);
-            w.Do(new Enter(Out)).Run();
+            w.Do(new EnterCell(Out)).Run();
             foreach (var step in list)
             {
                 var first = Sent(w).FirstOrDefault();

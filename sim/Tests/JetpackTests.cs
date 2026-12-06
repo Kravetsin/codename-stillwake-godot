@@ -19,7 +19,7 @@ public class JetpackTests
     private static Scenario Pair()
     {
         var w = new Scenario(Vacuum).Wear(0, JetpackSpec.Item);
-        return w.Do(new Enter(1) { From = 0 }).Do(new Enter(1) { From = 1 }).Run();
+        return w.Do(new EnterCell(1) { From = 0 }).Do(new EnterCell(1) { From = 1 }).Run();
     }
 
     /// <summary>What hero 0's thrust has cost its suit: the units it has below hero 1's.</summary>
@@ -94,7 +94,7 @@ public class JetpackTests
     {
         var w = new Scenario(Vacuum);
         if (canisters > 0) w.GiveItems(0, ("canister", canisters));
-        w.Do(new Enter(1) { From = 0 }).Run();
+        w.Do(new EnterCell(1) { From = 0 }).Run();
         HeroOf(w).Air = suit;
         if (w.Crew().Clock % Content.Crew.BreathEvery == Content.Crew.BreathEvery - 1) w.Run();
         return w;

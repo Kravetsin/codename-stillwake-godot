@@ -59,7 +59,7 @@ public sealed class ClimbScenario : DevScenario
         int margin = ((Spec.PlanetType)Registry.On(world, planet).Rules).Ground.Fog + 8;
         int best = Enumerable.Range(margin, w - 2 * margin).MaxBy(x => Math.Min(top[x], top[x + 1]));
         int floor = Math.Min(top[best], top[best + 1]);
-        client.Send(new Transfer(planet, (floor - 1) * w + best));
+        client.Send(new Transfer(planet, new Spot(best, floor - 1)));
         log($"climb: beamed to the chasm's floor at ({best}, {floor}), {floor - top[Math.Max(0, best - 40)]} rows under the ground 40 columns left");
     }
 }

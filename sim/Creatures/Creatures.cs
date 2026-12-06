@@ -177,11 +177,11 @@ public sealed partial class CreaturesModule : Module<CreaturesState>
     /// </summary>
     public bool Threatens(int peer)
     {
-        if (_crew.HeroOf(peer)?.Cell is not int cell || cell < 0 || cell >= _grid.Width * _grid.Height) return false;
+        if (HeroCell(peer) is not int cell) return false;
         int hx = cell % _grid.Width, hy = cell / _grid.Width;
         foreach (var c in State.Creatures)
         {
-            if (c.Dead || Math.Max(Math.Abs(Down(c.X, Unit) - hx), Math.Abs(Down(c.Y - 1, Unit) - hy)) > Spec.ThreatReach) continue;
+            if (c.Dead || Math.Max(Math.Abs(Spot.Down(c.X, Unit) - hx), Math.Abs(Spot.Down(c.Y - 1, Unit) - hy)) > Spec.ThreatReach) continue;
             var spec = Spec.Get(c.Species);
             if (c.Act != null || RuleBook.Drive(spec.Brain[c.Drive]).Menaces || Hunts(spec.Faction, Spec.Crew)) return true;
         }
@@ -219,7 +219,7 @@ public sealed partial class CreaturesModule : Module<CreaturesState>
         var creature = State.Creatures[at];
         var spec = Spec.Get(creature.Species);
         // A tool's pace is its weapon's (0098): the drill's quick hits each knock a share, rounded toward none.
-        int? from = _crew.HeroOf(c.From)?.Cell;
+        int? from = HeroCell(c.From);
         Hurt(creature, spec, _held.Damage(c.From, c.Tool), new Hit(c.From, AwayFrom(creature, from),
             Math.Min(Spec.KnockPace, Content.Weapons.Of(c.Tool)!.Pace), _debris.Clock + 1, Line: LineFrom(creature, spec, from)));
     }
@@ -340,7 +340,7 @@ public sealed partial class CreaturesModule : Module<CreaturesState>
     }
 
     /// <summary>The cell of <paramref name="c"/>'s top row under its middle: on the grid, and open, as its body is.</summary>
-    private int TopCell(Creature c, Spec.Species spec) => Down(c.Y - spec.Body.Height * Unit, Unit) * _grid.Width + Down(c.X, Unit);
+    private int TopCell(Creature c, Spec.Species spec) => Spot.Down(c.Y - spec.Body.Height * Unit, Unit) * _grid.Width + Spot.Down(c.X, Unit);
 
     /// <summary>
     /// Which way across <paramref name="c"/> goes away from a hero reported at <paramref name="cell"/>: the sign of its middle less the
@@ -360,7 +360,7 @@ public sealed partial class CreaturesModule : Module<CreaturesState>
     internal bool Near(Creature c, int? cell, int reach)
     {
         if (cell is not int at || at < 0 || at >= _grid.Width * _grid.Height) return false;
-        int x = Down(c.X, Unit), y = Down(c.Y - 1, Unit);
+        int x = Spot.Down(c.X, Unit), y = Spot.Down(c.Y - 1, Unit);
         return Math.Max(Math.Abs(x - at % _grid.Width), Math.Abs(y - at / _grid.Width)) <= reach;
     }
 
@@ -371,8 +371,8 @@ public sealed partial class CreaturesModule : Module<CreaturesState>
         return at >= 0 && !State.Creatures[at].Dead ? at : -1;
     }
 
-    /// <summary>The cell peer <paramref name="peer"/>'s hero is reported in; null for none.</summary>
-    internal int? HeroCell(int peer) => _crew.HeroOf(peer)?.Cell;
+    /// <summary>The cell peer <paramref name="peer"/>'s hero is reported in; null for none, or one off the grid (space-layers A-4).</summary>
+    internal int? HeroCell(int peer) => _crew.HeroOf(peer) is { } hero ? _grid.CellOf(hero.At) : null;
 
     /// <summary>The binary search of <paramref name="id"/> among the creatures, in id order as they spawned; -1 for none.</summary>
     private int IndexOf(int id)
@@ -388,7 +388,4 @@ public sealed partial class CreaturesModule : Module<CreaturesState>
         }
         return -1;
     }
-
-    /// <summary>Division rounding down, for a point above or left of the grid.</summary>
-    internal static int Down(int a, int b) => a >= 0 ? a / b : -((-a + b - 1) / b);
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Stillwake.Game.Shared;
+using Stillwake.Sim;
 using Stillwake.Sim.Crew;
 using static Stillwake.Game.I18n.En;
 
@@ -27,12 +28,12 @@ public readonly record struct ThermometerReading(int Degrees, int Low, int High,
 public static class Thermometers
 {
     /// <summary>
-    /// What the thermometer reads for hero <paramref name="peer"/> at <paramref name="cell"/>: its <paramref name="body"/> in degrees
+    /// What the thermometer reads for hero <paramref name="peer"/> at <paramref name="at"/>: its <paramref name="body"/> in degrees
     /// and the ticks left of its last breath, <paramref name="gasp"/>, as its client keeps them.
     /// </summary>
-    public static ThermometerReading Read(ICrewQueries crew, int peer, int cell, float body, int gasp = 0) =>
-        new(crew.TemperatureAt(cell), crew.LowOf(peer), crew.HighOf(peer), crew.Felt(peer, cell), crew.Heat(peer, cell), (int)MathF.Round(body * 100),
-            (int)MathF.Round(BodyHeat.Target(crew.Felt(peer, cell), crew.Heat(peer, cell)) * 100), gasp);
+    public static ThermometerReading Read(ICrewQueries crew, int peer, Spot at, float body, int gasp = 0) =>
+        new(crew.TemperatureAt(at), crew.LowOf(peer), crew.HighOf(peer), crew.Felt(peer, at), crew.Heat(peer, at), (int)MathF.Round(body * 100),
+            (int)MathF.Round(BodyHeat.Target(crew.Felt(peer, at), crew.Heat(peer, at)) * 100), gasp);
 
     /// <summary>How far the body's last breath has gone, 0 at its start to 1 at its end, from its <paramref name="gasp"/> ticks left; −1 while none runs.</summary>
     public static float Breath(int gasp) => gasp > 0 ? Math.Clamp(1 - gasp / (float)Content.Crew.LastBreath, 0, 1) : -1;

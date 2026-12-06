@@ -132,7 +132,7 @@ public class JetpackTests
         var m = new Sim.Registry();
         var world = Sim.World.Create(1, Sim.Layout.Parse("S...."), m.All);
         Assert.Null(Report.ThrustOf(m.Crew, 0, true));
-        world.Step([new Sim.Crew.Enter(1) { From = 0 }]);
+        world.Step([new Sim.Crew.Enter(1, 0) { From = 0 }]);
         Assert.Equal(new Sim.Crew.Thrust(true), Report.ThrustOf(m.Crew, 0, true));
         Assert.Null(Report.ThrustOf(m.Crew, 0, false));
     }

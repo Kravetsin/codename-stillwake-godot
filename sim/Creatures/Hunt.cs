@@ -92,7 +92,7 @@ internal sealed class HuntDrive : DriveRule
             return true;
         }
         int middle = c.Y - spec.Body.Height * Unit / 2;
-        int far = Math.Max(Math.Abs(at.X - Down(c.X, Unit)), Math.Abs(at.Y - Down(middle, Unit)));
+        int far = Math.Max(Math.Abs(at.X - Sim.Spot.Down(c.X, Unit)), Math.Abs(at.Y - Sim.Spot.Down(middle, Unit)));
         Sample(m, c, hunt, at);
         // A tell is a promise (catcher-missile): the missile leaves whatever the catcher does by then.
         if (c.Recall(LaunchAt) is > 0 and var launch && m.Clock >= launch) LaunchMissile(m, c, spec, hunt, at);
@@ -175,7 +175,7 @@ internal sealed class HuntDrive : DriveRule
             bool held = far >= hunt.Range.Near && far <= hunt.Range.Far && m.Sees(c.X, c.Y - f.Height * Unit / 2, at);
             // Played: it hung by the hull 10 s, never blinking. Not closing on its spot for a while, it blinks onto it.
             if (held) c.Keep(LagClock, 0);
-            else if (Lags(m, c, hunt, Math.Max(Math.Abs(Down(c.X, Unit) - sx), Math.Abs(Down(c.Y - 1, Unit) - sy))) && m.Clock >= c.Recall(BlinkNext))
+            else if (Lags(m, c, hunt, Math.Max(Math.Abs(Sim.Spot.Down(c.X, Unit) - sx), Math.Abs(Sim.Spot.Down(c.Y - 1, Unit) - sy))) && m.Clock >= c.Recall(BlinkNext))
             {
                 Gather(m, c, hunt, spot);
                 return;
@@ -371,7 +371,7 @@ internal sealed class HuntDrive : DriveRule
         }
         else if (m.Searcher == c.Id)
         {
-            m.Paths.Find(m, f, Down(c.X, Unit), Down(c.Y - 1, Unit), gx, gy, c.Path, flies: true);
+            m.Paths.Find(m, f, Sim.Spot.Down(c.X, Unit), Sim.Spot.Down(c.Y - 1, Unit), gx, gy, c.Path, flies: true);
             c.Keep(PlanAt, m.Clock + Spec.Paths.Replan);
             c.Keep(Sought, gy * m.GridWidth + gx + 1);
         }
@@ -421,7 +421,7 @@ internal sealed class HuntDrive : DriveRule
             return true;
         }
         // Played: pressed to a stepped hull a fraction off its own cell, no step was straight ahead and it hung there. It settles onto its cell first.
-        int ox = m.Middle(Down(c.X, Unit)), oy = (Down(c.Y - 1, Unit) + 1) * Unit;
+        int ox = m.Middle(Sim.Spot.Down(c.X, Unit)), oy = (Sim.Spot.Down(c.Y - 1, Unit) + 1) * Unit;
         if (path.Count > 0 && (ox, oy) != (c.X, c.Y) && m.Clear(spec.Body, c.X, c.Y, ox, oy))
         {
             Steer(c, hunt, Toward(ox - c.X, oy - c.Y, speed));
@@ -613,7 +613,7 @@ internal sealed class HuntDrive : DriveRule
         var b = hunt.Blink;
         int driftX = c.Recall(DriftX);
         var (gone, fall) = DriftOver(c, hunt, b.Gather);
-        int lead = driftX != 0 ? gone + Math.Sign(driftX) * b.Ahead : Math.Sign(Down(c.X, Unit) - at.X) * hunt.Strike / 2;
+        int lead = driftX != 0 ? gone + Math.Sign(driftX) * b.Ahead : Math.Sign(Sim.Spot.Down(c.X, Unit) - at.X) * hunt.Strike / 2;
         int x = at.X + Math.Clamp(lead, -b.LeadMost, b.LeadMost), y = at.Y + Math.Clamp(fall, -b.LeadMost, b.LeadMost) + f.Height / 2;
         return m.Rules.Floats ? Open(m, f, x, y) : Footing(m, f, x, y);
     }
@@ -779,7 +779,7 @@ internal sealed class HuntDrive : DriveRule
     /// </summary>
     private static void Plan(CreaturesModule m, Creature c, Spec.Species spec, Spec.Flyer f, (int X, int Y) at)
     {
-        int sx = Down(c.X, Unit), sy = Down(c.Y - 1, Unit), gy0 = Math.Min(m.GridHeight - 1, at.Y + f.Height / 2);
+        int sx = Sim.Spot.Down(c.X, Unit), sy = Sim.Spot.Down(c.Y - 1, Unit), gy0 = Math.Min(m.GridHeight - 1, at.Y + f.Height / 2);
         int goal = (Footing(m, f, at.X, gy0) ?? gy0 * m.GridWidth + at.X) + 1, gx = (goal - 1) % m.GridWidth, gy = (goal - 1) / m.GridWidth;
         c.Path ??= [];
         bool reached = m.Paths.Find(m, f, sx, sy, gx, gy, c.Path);

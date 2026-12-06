@@ -27,7 +27,7 @@ public class NestTests
         return Hero(w, x, y).Run();
     }
 
-    private static Scenario Hero(Scenario w, int x, int y, int peer = 0) => w.Do(new Enter(y * Width + x) { From = peer });
+    private static Scenario Hero(Scenario w, int x, int y, int peer = 0) => w.Do(new EnterCell(y * Width + x) { From = peer });
 
     private static CreaturesState State(Scenario w) => (CreaturesState)w.M.Creatures.Slice;
 
@@ -341,7 +341,7 @@ public class NestTests
             // The suites' random commands now and then, whatever they do to the two heroes; mostly a fight.
             if (rng.Below(8) == 0) commands.AddRange(ModulesTests.RandomCommands(live.World, rng));
             for (int peer = 0; peer < 2; peer++)
-                if (tick % 20 == peer * 10) commands.Add(new Enter((20 + (int)rng.Below(60)) * Width + 50 + (int)rng.Below(100)) { From = peer });
+                if (tick % 20 == peer * 10) commands.Add(new EnterCell((20 + (int)rng.Below(60)) * Width + 50 + (int)rng.Below(100)) { From = peer }.On(live.M.Grid));
             var all = live.M.Creatures.Creatures;
             var pack = Pack(live);
             if (pack.Count > 0 && rng.Below(5) == 0) commands.Add(new Strike(pack[(int)rng.Below((uint)pack.Count)].Id, Axe) { From = (int)rng.Below(2) });

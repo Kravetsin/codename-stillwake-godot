@@ -16,8 +16,8 @@ The ship as cells in ship-local coordinates, layer by layer; rooms, pipes and ai
   the zone (`Layout.Zone`, 0048) is where anything may be built, the whole grid for a map that sets none.
 - **Cells:** row by row from the top-left, `cell = y * width + x`. A cell is 8 px (0104); every cell is whole, no slopes (0106).
 - **State** (`GridState`, members internal): the layers as `int[]` codes (`Structure`, `Material`, `Back`, `BackMaterial`),
-  `Zone`, `Machines` (id order), `NextMachineId`, `Swings` (doors moving). Saved as runs (`Runs`). Derived, rebuilt after
-  a load: `Occupancy` (machine id per cell), `ById`, `ByKind`, `Version`, `Built` (the tight box of everything), `Log`.
+  `Zone`, `Machines` (id order), `NextMachineId`, `Swings` (doors moving). Saved as runs (`Runs`).
+  Derived: `Occupancy` (machine id per cell), `ById`, `ByKind`, `Version`, `Built`, `Log`.
 
 ## Layers
 
@@ -38,18 +38,19 @@ once. A machine needs every footprint cell free of structure and machines; a bac
 
 - **Queries** (`IGridQueries`): `Width`, `Height`, `Zone`, `Built`; `Version`, bumped on every change, 0 after a load;
   `ChangedSince(version)` — the cells and `GridLayers` that differ since then, ascending, or null when the log no longer
-  reaches back (0051); the layers live and read-only (`StructureLayer`, `MaterialLayer`,
+  reaches back (0051); the layers read-only (`StructureLayer`, `MaterialLayer`,
   `BackLayer`, `BackMaterialLayer`); `StructureAt`, `WallAt` / `BackAt` (the `Material`, null for none), `GrownBack` (0084).
 - **Traits per cell:** `Blocks`, `Supports`, `Climbable`, `Seals`, `BlocksLight`, `Solid` (blocks or supports), `Footing`
-  (solid, no doorway; machines-stand); past the grid all block and are solid, nothing else. Code reads `Structures.Is(code, trait)`.
+  (solid, no doorway; machines-stand); past the grid all block and are solid, nothing else.
+- **Spots:** `CellOf(spot)` (null off the grid), `SpotOf(cell)`; by spot `Solid`, `Blocks`, `BackAt` (`StructureAt` empty): open
+  space off the ship's grid, wall and hull off others.
 - **Machines:** `MachineAt`, `MachineById`, `Machines`, `MachinesWith(trait)` (one `MachineTrait`, id order: what a system walks, 0113), `MachinesOf(kind)` (id order: one kind's own rule, the analyzer's), `PortsOf(machine)` (0109), `PortAt(cell)` (its way and fluid, typed-ports).
 - **Pieces:** `Footprint(kind, cell)` — what a machine or piece would cover from that top-left, null when it does not fit;
   `PieceOf(cell)` — the cells taken apart with it: its build's piece, columns paired from its row's run of the same (a
   doorway's group), rows from its column's top; any other structure its own cell.
 - `PlacementProblem(cell, placement)`: a machine with an `Exhaust` (the engine) also needs, in every row of its footprint, one
-  wall or more left of it, then space up to its nozzle's tip or a cell past the wall: else `grid.noExhaust`
-  (the-engine-through-the-hull); one that `Catches` (a debris net)
-  needs a wall left of every row and every cell space with no back wall: else `grid.notOnHull`; `AfterToggles(commands)` — the codes the `SetDoor`s among them would set, for a
+  wall or more left of it, then space up to its nozzle's tip or a cell past the wall: else `grid.noExhaust`;
+  one that `Catches` (a debris net) needs a wall left of every row and every cell space with no back wall: else `grid.notOnHull`; `AfterToggles(commands)` — the codes the `SetDoor`s among them would set, for a
   client's own toggles in flight (0014).
 - **Operations** (`IGridOps`): `Place(cell, placement)` (the build's code, `Structures.Placed`; a problem throws),
   `Clear(cell, layer)` (a whole machine), `SetDoorway(cell, open)` (a whole doorway as `SetDoor` sets it: Landing's

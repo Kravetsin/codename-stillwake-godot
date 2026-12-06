@@ -27,7 +27,7 @@ public class SentryTests
     /// <summary>An engine block (10 by 6 cells) still at (80, 40), hero 0 far left, and a sentry let out on its top middle.</summary>
     internal static (Scenario W, Piece Piece, Creature Sentry) OnAWreck(int speed = 0)
     {
-        var w = new Scenario(Space, cells: true).Do(new Crew.Enter(40 * 160 + 4)).Run();
+        var w = new Scenario(Space, cells: true).Do(new EnterCell(40 * 160 + 4)).Run();
         var debris = (DebrisState)w.M.Debris.Slice;
         var piece = new Piece { Id = debris.NextId++, Zone = Spec.Debris.Far.Id, Item = "engineBlock", X = 80_000, Y = 40_000, Speed = speed, Vx = -speed, Start = 80_000, SeenAt = debris.Clock };
         debris.Pieces.Add(piece);
@@ -37,7 +37,7 @@ public class SentryTests
         return (w, piece, w.M.Creatures.Creatures.Single());
     }
 
-    internal static Scenario HeroAt(Scenario w, int x, int y, int peer = 0) => w.Do(new Crew.Enter(y * 160 + x) { From = peer });
+    internal static Scenario HeroAt(Scenario w, int x, int y, int peer = 0) => w.Do(new EnterCell(y * 160 + x) { From = peer });
 
     /// <summary>The pieces put out by hand have drawn whether a sentry comes with them, and none came: the tests let theirs out.</summary>
     internal static void Guarded(Scenario w) => ((CreaturesState)w.M.Creatures.Slice).Watermark = ((DebrisState)w.M.Debris.Slice).NextId - 1;
@@ -304,7 +304,7 @@ public class SentryTests
         Assert.True(Mounted(back));
     }
 
-    private static int Down(int a) => CreaturesModule.Down(a, Unit);
+    private static int Down(int a) => Spot.Down(a, Unit);
 
     private static int Suit(Scenario w, int peer) => w.M.Crew.HeroOf(peer)!.Air;
 
@@ -525,7 +525,7 @@ public class SentryTests
     [Fact]
     public void LetOutOnAWreckStruckBeforeItIgnoresThatBlow()
     {
-        var w = new Scenario(Space, cells: true).Do(new Crew.Enter(40 * 160 + 4)).Run();
+        var w = new Scenario(Space, cells: true).Do(new EnterCell(40 * 160 + 4)).Run();
         var debris = (DebrisState)w.M.Debris.Slice;
         debris.Pieces.Add(new Piece { Id = debris.NextId++, Zone = Spec.Debris.Far.Id, Item = "engineBlock", X = 80_000, Y = 40_000, Struck = new Blow { By = 0, At = 0 } });
         Guarded(w);
@@ -536,7 +536,7 @@ public class SentryTests
     [Fact]
     public void OnAWreckAtTheGridsTopItStaysWhollyOnTheGridAndComesHome()
     {
-        var w = new Scenario(Space, cells: true).Do(new Crew.Enter(1 * 160 + 4)).Run();
+        var w = new Scenario(Space, cells: true).Do(new EnterCell(1 * 160 + 4)).Run();
         var debris = (DebrisState)w.M.Debris.Slice;
         debris.Pieces.Add(new Piece { Id = debris.NextId++, Zone = Spec.Debris.Far.Id, Item = "engineBlock", X = 2_000, Y = 3_000 });
         Guarded(w);
@@ -581,7 +581,7 @@ public class SentryInvariantTests
         {
             var rng = new Rng(new RngState { S = (uint)run.Seed });
             var w = new Scenario(string.Join('\n', Enumerable.Repeat(new string('.', Width), Height)), cells: true);
-            for (int h = 0; h < 2; h++) w.Do(new Crew.Enter((int)rng.Below(Height) * Width + (int)rng.Below(Width)) { From = h });
+            for (int h = 0; h < 2; h++) w.Do(new EnterCell((int)rng.Below(Height) * Width + (int)rng.Below(Width)) { From = h });
             w.Run();
             var debris = (DebrisState)w.M.Debris.Slice;
             string[] kinds = ["engineBlock", "cargoHold", "asteroidSmall", "hullSection"];
@@ -600,7 +600,7 @@ public class SentryInvariantTests
             for (int t = 0; t < run.Ticks && broken == null; t++)
             {
                 var all = w.M.Creatures.Creatures;
-                if (rng.Below(20) == 0) w.Do(new Crew.Enter((int)rng.Below(Height) * Width + (int)rng.Below(Width)) { From = (int)rng.Below(2) });
+                if (rng.Below(20) == 0) w.Do(new EnterCell((int)rng.Below(Height) * Width + (int)rng.Below(Width)) { From = (int)rng.Below(2) });
                 if (all.Count > 0 && rng.Below(15) == 0) w.Do(new Strike(all[(int)rng.Below((uint)all.Count)].Id, Spec.Weapons.Axe.Item) { From = (int)rng.Below(2) });
                 if (debris.Pieces.Count > 0 && rng.Below(40) == 0)
                 {

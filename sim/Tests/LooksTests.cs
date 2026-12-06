@@ -22,7 +22,7 @@ public class LooksTests
 
     private static Scenario World() => new(Room);
     private static int Spawn(Scenario w) => w.M.Crew.Spawn;
-    private static Enter EnterOf(Scenario w, int from = 0) => new(Spawn(w)) { From = from };
+    private static EnterCell EnterOf(Scenario w, int from = 0) => new(Spawn(w)) { From = from };
     private static ChooseLook Choose(Look look, int from = 0) => new(look) { From = from };
     private static Look LookOf(Scenario w, int peer = 0) => w.M.Players.LookOf(peer);
 
@@ -67,7 +67,7 @@ public class LooksTests
         var w = World();
         w.Do(Choose(Plain)).Do(EnterOf(w)).Run();
         w.Do(Choose(Freckled)).Do(Choose(Freckled)).Run();
-        w.Do(new Enter(Spawn(w) + 1)).Run();
+        w.Do(new EnterCell(Spawn(w) + 1)).Run();
         Assert.Equal(Plain, LookOf(w));
         PassOut(w);
         Assert.Equal(Plain, LookOf(w));

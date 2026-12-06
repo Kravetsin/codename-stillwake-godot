@@ -39,7 +39,7 @@ public class ToolEdgeTests
         (a.Item, a.X, a.Y) = ("cableRack", 15_000, 2_000);
         var b = new Piece { Id = 99, Zone = a.Zone, Item = "cableRack", X = 17_000, Y = 6_000, End = 0 };
         ((DebrisState)w.M.Debris.Slice).Pieces.Add(b);
-        return (enter ? w.Do(new Enter(4 * 20 + 12)).Run() : w, a, b);
+        return (enter ? w.Do(new EnterCell(4 * 20 + 12)).Run() : w, a, b);
     }
 
     [Fact]

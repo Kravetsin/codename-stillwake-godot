@@ -396,7 +396,7 @@ public class VesselWreckTests(ITestOutputHelper output)
     public void AForcedChainReachesTheVesselWorldThroughFindAndJumpAndSurvivesASave()
     {
         var w = new Scenario(Registry.Wreck);
-        w.Do(new Enter(w.M.Crew.Spawn)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
         var chain = Chain(WreckKind.Asteroid, WreckKind.Break);
         w.Do(new Find("freighter", chain)).Run();
         var contact = w.M.Places.Contacts[^1];
@@ -413,7 +413,7 @@ public class VesselWreckTests(ITestOutputHelper output)
         foreach (var part in Shipyard.Docked(b.Parts, Shipyard.Guards(b)).Where(p => p.Layer == "machine"))
             Assert.Equal(part.Kind, v.Grid.MachineAt((m + part.Y) * width + m + part.X)?.Kind);
         var (dx, dy) = Shipyard.Door(b);
-        Assert.Equal((m + dy) * width + m + dx, v.Crew.HeroOf(0)!.Cell);
+        Assert.Equal(new Spot(m + dx, m + dy), v.Crew.HeroOf(0)!.At);
         string save = w.World.Save();
         w.Reload();
         Assert.Equal(save, w.World.Save());

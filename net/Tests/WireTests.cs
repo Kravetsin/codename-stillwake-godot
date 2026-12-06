@@ -18,7 +18,7 @@ public class WireTests
         Assert.Equal(new SetDoor(12, true) { From = 2, Surface = 3 }, Game.Decode(Game.Encode(new SetDoor(12, true) { From = 2, Surface = 3 })));
         Assert.Equal(new SetDoor(12, false), Game.Decode(Game.Encode(new SetDoor(12, false))));
         Assert.Equal(new Transfer(1) { From = 1 }, Game.Decode(Game.Encode(new Transfer(1) { From = 1 })));
-        Assert.Equal(new Transfer(1, -5), Game.Decode(Game.Encode(new Transfer(1, -5))));
+        Assert.Equal(new Transfer(1, new Spot(-5, 7)), Game.Decode(Game.Encode(new Transfer(1, new Spot(-5, 7)))));
         Assert.Equal(new OpenSurface(Content.Surfaces.TestStrip.Id), Game.Decode(Game.Encode(new OpenSurface(Content.Surfaces.TestStrip.Id))));
     }
 
@@ -86,7 +86,7 @@ public class WireTests
         Assert.Throws<InvalidDataException>(() => Protocol.Read<ToClient>([0, 0, 0xFF, 0xFF, 0xFF, 0xFF, 0x0F]));
         Assert.Throws<InvalidDataException>(() => Protocol.Read<ToClient>([0, 0, 0xFF, 0xFF, 0xFF, 0x7F]));
         Assert.Throws<InvalidDataException>(() => Protocol.Read<ToClient>([0, 0x80, 0x80, 0x80, 0x80, 0x7F, 1]));
-        var whole = Game.Encode(new Transfer(1, 5) { From = 1, Surface = 0 });
+        var whole = Game.Encode(new Transfer(1, new Spot(5, -3)) { From = 1, Surface = 0 });
         for (int cut = 0; cut < whole.Length; cut++) Assert.Throws<InvalidDataException>(() => Game.Decode(whole[..cut]));
         Assert.Throws<InvalidDataException>(() => Game.Decode([.. whole, 0]));
         Assert.Throws<InvalidDataException>(() => Game.Decode([0xFF, 0x7F]));

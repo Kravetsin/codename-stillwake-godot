@@ -80,7 +80,7 @@ public class CreatureContractTests
             // A grazer set idling; a lurker (cave-hostiles) is on guard from birth.
             return (ground, s.Brain.Any(d => d is Tune.Graze) ? c.Still() : c);
         }
-        var w = new Scenario(string.Join('\n', Enumerable.Repeat(new string('.', 120), 60)), cells: true).Do(new Crew.Enter(30 * 120 + 50)).Run();
+        var w = new Scenario(string.Join('\n', Enumerable.Repeat(new string('.', 120), 60)), cells: true).Do(new EnterCell(30 * 120 + 50)).Run();
         var debris = (Debris.DebrisState)w.M.Debris.Slice;
         debris.Pieces.Add(new Debris.Piece { Id = debris.NextId++, Zone = Content.Debris.Far.Id, Item = "engineBlock", X = 60_000, Y = 30_000 });
         SentryTests.Guarded(w);

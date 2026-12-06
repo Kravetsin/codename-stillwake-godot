@@ -486,7 +486,7 @@ public partial class HeroView : Node2D
         // stands where it arrived.
         if (moved && known != null)
         {
-            _previous = _current = Hero.At(ship, arrives ?? known.Cell);
+            _previous = _current = arrives is int cell ? Hero.At(ship, cell) : Hero.At(known.At);
             _snap = true;
         }
         else if (!_placed || (_wasOut && !passedOut) || moved)
@@ -495,9 +495,9 @@ public partial class HeroView : Node2D
             _placed = _snap = true;
         }
         // Passing out it dies where the sim has it (0061), where its body falls: it lies there, not a report behind.
-        else if (!_wasOut && passedOut && known!.Cell >= 0 && known.Cell < grid.Width * grid.Height)
+        else if (!_wasOut && passedOut && grid.CellOf(known!.At) != null)
         {
-            _previous = _current = Hero.At(ship, known.Cell);
+            _previous = _current = Hero.At(known.At);
             _snap = true;
         }
         bool woke = _wasOut && !passedOut;
@@ -506,7 +506,7 @@ public partial class HeroView : Node2D
         // Out, it stays as it was, so one frozen to death lies frosted over; it is well again on waking.
         if (known == null || woke || m.Items.Creative(client.Id)) _body.Reset();
         else if (!passedOut && !_body.Gone
-            && _body.Step(elapsedMs / 1000, m.Crew.Felt(client.Id, _current.BodyCell(grid.Width)), m.Crew.Heat(client.Id, _current.BodyCell(grid.Width))))
+            && _body.Step(elapsedMs / 1000, m.Crew.Felt(client.Id, _current.BodySpot), m.Crew.Heat(client.Id, _current.BodySpot)))
             client.Send(new Sim.Crew.Succumb());
         // The hero faces the pointer's side and looks at it, read where the camera was last frame.
         var pointed = Pointer();
@@ -551,7 +551,7 @@ public partial class HeroView : Node2D
                     PullBy = _harpoon.PullBy,
                     Jetpack = jetpack,
                     Thrust = thrust,
-                    Slowed = 1000 - m.Crew.PaceAt(_current.BodyCell(ship.Width)),
+                    Slowed = 1000 - m.Crew.PaceAt(_current.BodySpot),
                     // The chips speed the body up or slow it down (chip-board).
                     Move = BodyHeat.SpeedOf(Body) * m.Crew.RunOf(client.Id) / 1000,
                 };
@@ -581,7 +581,7 @@ public partial class HeroView : Node2D
             client.Send(choose);
             _lookSentTo = client;
         }
-        if (!hold && Report.Of(m.Crew, m.Rooms, m.Atmosphere, grid.Width, client.Id, _current, tick, _reportedAt, Report.Every(m.Creatures.Threatens(client.Id) || m.Hazards.Strike != null)) is { } report)
+        if (!hold && Report.Of(m.Crew, m.Rooms, m.Atmosphere, grid, client.Id, _current, tick, _reportedAt, Report.Every(m.Creatures.Threatens(client.Id) || m.Hazards.Strike != null)) is { } report)
         {
             client.Send(report);
             _reportedAt = tick;
