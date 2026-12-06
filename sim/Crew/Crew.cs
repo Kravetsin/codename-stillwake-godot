@@ -424,7 +424,7 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
         hero.Hurt = harm;
     }
 
-    /// <summary>Passing out is death (0061): what it carried stays where it fell, off the grid at the spawn.</summary>
+    /// <summary>Passing out is death (0061): what it carried stays where it fell, on the grid or floating off it (space-layers).</summary>
     private void PassOut(Hero hero)
     {
         // Out of the cold with air left, it holds none while out: a part swapped then never holds more than it may.
@@ -440,7 +440,7 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
         hero.Thrusting = false;
         _itemsOps.StopRunning(hero.Id);
         _itemsOps.StopToys(hero.Id);
-        _itemsOps.LeaveBody(hero.Id, _grid.CellOf(hero.At) != null ? hero.At : _grid.SpotOf(State.Spawn));
+        _itemsOps.LeaveBody(hero.Id, hero.At);
     }
 
     public void Shock(int peer, int units, Harm harm)

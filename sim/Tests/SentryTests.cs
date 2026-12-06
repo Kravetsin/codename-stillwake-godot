@@ -58,6 +58,37 @@ public class SentryTests
     }
 
     [Fact]
+    public void ItDiesWithItsWreckOnceTheWreckDriftsOffTheGrid()
+    {
+        // Creatures stay on the grid till A-4 (space-layers): the wreck drifts on past the edge, its sentry goes as it leaves.
+        var (w, piece, c) = OnAWreck(speed: 150);
+        int ticks = 0;
+        for (; piece.X >= 0 && ticks < 1000; ticks++)
+        {
+            Assert.False(c.Dead, $"tick {ticks}, the wreck at {piece.X}");
+            w.Run();
+        }
+        w.Run();
+        Assert.NotNull(w.M.Debris.PieceById(piece.Id));
+        Assert.DoesNotContain(w.M.Creatures.Creatures, s => !s.Dead);
+    }
+
+    [Fact]
+    public void AWreckComingOffTheGridTakesNoSentryOneOnItDoes()
+    {
+        static int Guards(int x)
+        {
+            var w = new Scenario(Space, cells: true).Do(new EnterCell(40 * 160 + 4)).Run();
+            var debris = (DebrisState)w.M.Debris.Slice;
+            for (int i = 0; i < 12; i++)
+                debris.Pieces.Add(new Piece { Id = debris.NextId++, Zone = Spec.Debris.Far.Id, Item = "engineBlock", X = x, Y = 10_000 + 5_000 * i, Start = x, SeenAt = debris.Clock });
+            return w.Run().M.Creatures.Creatures.Count;
+        }
+        Assert.Equal(0, Guards(-20_000));
+        Assert.True(Guards(80_000) > 0);
+    }
+
+    [Fact]
     public void ItRidesItsWrecksDrift()
     {
         var (w, piece, c) = OnAWreck(speed: 150);
@@ -592,7 +623,7 @@ public class SentryInvariantTests
                 debris.Pieces.Add(new Piece { Id = debris.NextId++, Zone = Spec.Debris.Far.Id, Item = kinds[rng.Below(4)], X = x, Y = y, Speed = speed, Vx = -speed, Start = x });
             }
             SentryTests.Guarded(w);
-            foreach (var p in debris.Pieces.ToList()) w.Do(new Release(Sentry.Id, Debris.DebrisModule.CellOf(p.X, p.Y, Width)));
+            foreach (var p in debris.Pieces.ToList()) w.Do(new Release(Sentry.Id, w.M.Grid.CellOf(Spot.Under(p.X, p.Y))!.Value));
             w.Run();
             string? broken = null;
             var hits = new Dictionary<(int Creature, int Peer), int>();

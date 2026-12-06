@@ -257,18 +257,40 @@ public class LinesTests
     }
 
     [Fact]
-    public void APieceOffTheGridOnAnySideIsGoneItsLineWithIt()
+    public void AHeldPieceFloatsOffTheGridOnItsLineHeldAtTheReachAndALoosePieceIsGonePastIt()
     {
+        // Space has no edge (space-layers): towed off the grid on any side, a piece stays on its line, however long.
         var w = Out();
         var held = Put(w, 0, 20, vx: -600);
         Hooked(w, held);
-        Assert.Null(w.M.Debris.PieceById(held.Id));
-        Assert.Empty(w.M.Debris.Lines);
-        Piece[] gone = [Put(w, Width - 1, 20, vx: 600), Put(w, 30, 0, vy: -600), Put(w, 30, Height - 1, vy: 600)];
-        var stays = Put(w, 30, 30, vx: 400, vy: -400);
+        w.Run(DebrisSpec.Far.Every);
+        Assert.Equal(-600 * (DebrisSpec.Far.Every + 1) + 500, held.X);
+        Assert.Equal(held.Id, Assert.Single(w.M.Debris.Lines).Piece);
+        // The reach is no wall a towed piece meets: held at it, kept with its line. A loose one past it is gone.
+        held.X = -Content.Space.Reach * Unit + 100;
+        var loose = Put(w, 0, 25, vx: -600);
+        loose.X = held.X;
         w.Run();
-        Assert.All(gone, p => Assert.Null(w.M.Debris.PieceById(p.Id)));
-        Assert.Equal((30_900, 30_100), (stays.X, stays.Y));
+        Assert.Equal((-Content.Space.Reach * Unit, 20_500), (held.X, held.Y));
+        Assert.Equal(held.Id, Assert.Single(w.M.Debris.Lines).Piece);
+        Assert.Null(w.M.Debris.PieceById(loose.Id));
+    }
+
+    [Fact]
+    public void ALineHoldsItsPieceAThousandCellsOutTheFeedClampedToTheReach()
+    {
+        var w = Out();
+        var piece = Put(w, 20, 20);
+        Hooked(w, piece);
+        w.Do(new Moved(w.M.Debris.Clock, [new Body(piece.Id, -1_000 * Unit, 20_500, 0, 0, 0, 0)], [])).Run();
+        w.Run(((Content.AroundHeroes)DebrisSpec.Far.Anchor).Linger + 10);
+        Assert.Empty(w.Refusals);
+        Assert.Equal((-1_000 * Unit, 20_500), (piece.X, piece.Y));
+        Assert.Equal(piece.Id, Assert.Single(w.M.Debris.Lines).Piece);
+        // A feed past the reach is clamped to its last thousandth, and its drift outward held there: the piece kept, on its line.
+        w.Do(new Moved(w.M.Debris.Clock, [new Body(piece.Id, int.MinValue, int.MaxValue, -1, 1, 0, 0)], [])).Run(3);
+        Assert.Equal((-Content.Space.Reach * Unit, (Height + Content.Space.Reach) * Unit - 1), (piece.X, piece.Y));
+        Assert.Equal(piece.Id, Assert.Single(w.M.Debris.Lines).Piece);
     }
 
     // The far field.
@@ -323,15 +345,15 @@ public class LinesTests
     }
 
     [Fact]
-    public void AFeedCarryingAPieceOffTheGridTakesItAndItsLine()
+    public void AFeedCarryingAPieceOffTheGridKeepsItAndItsLine()
     {
         var w = Out();
         var piece = Put(w, 20, 20);
         Hooked(w, piece);
         w.Do(new Moved(w.M.Debris.Clock - 3, [new Body(piece.Id, 500, 20_500, -1_000, 0, 0, 0)], [])).Run();
         Assert.Empty(w.Refusals);
-        Assert.Null(w.M.Debris.PieceById(piece.Id));
-        Assert.Empty(w.M.Debris.Lines);
+        Assert.Equal(-3_500, piece.X);
+        Assert.Single(w.M.Debris.Lines);
     }
 
     [Fact]
@@ -399,7 +421,7 @@ public class LinesTests
     private sealed record Step(int Kind, int Peer, int A, int B, int Ticks);
 
     [Property(MaxTest = 80)]
-    public Property AtMostOneLineAHeroAndAPieceEachOnALivePieceAndEveryPieceOnTheGrid()
+    public Property AtMostOneLineAHeroAndAPieceEachOnALivePieceAndEveryPieceInReach()
     {
         var step = from kind in Gen.Choose(0, 11)
                    from peer in Gen.Choose(0, 2)
@@ -424,7 +446,7 @@ public class LinesTests
                     case 5: w.Do(new LetGo { From = s.Peer }); break;
                     case 6:
                         var lines = w.M.Debris.Lines.Select(l => new LineLength(l.By, l.Piece, s.B)).Append(new LineLength(s.Peer, id, s.A)).ToList();
-                        w.Do(new Moved(w.M.Debris.Clock - s.Ticks % 4, [new Body(id, s.A, s.B, s.B % 1_500 - 750, s.A % 1_500 - 750, s.A, s.B % 200 - 100)], lines) { From = s.Peer % 2 == 0 ? 0 : s.Peer });
+                        w.Do(new Moved(w.M.Debris.Clock - s.Ticks % 4, [new Body(id, s.A * (s.Ticks % 7 == 0 ? 20_000 : 1), s.B, s.B % 1_500 - 750, s.A % 1_500 - 750, s.A, s.B % 200 - 100)], lines) { From = s.Peer % 2 == 0 ? 0 : s.Peer });
                         break;
                     case 7: w.Do(new Grab(id) { From = s.Peer }); break;
                     case 8: if (w.M.Debris.PieceById(id) is { } hit && WreckageSpec.HpOf(hit.Item) is { } hp) Ops(w).Hit(s.Peer, id, hp / 2 + 1); break;
@@ -437,7 +459,7 @@ public class LinesTests
                     w.Run();
                     if (Broken(w) is { } broken) return false.Label(broken);
                     foreach (var p in w.M.Debris.Pieces)
-                        if (p.X < 0 || p.X >= Width * Unit || p.Y < 0 || p.Y >= Height * Unit) return false.Label($"piece {p.Id} off the grid at ({p.X}, {p.Y})");
+                        if (Spot.Under(p.X, p.Y).Reached(Width, Height) != Spot.Under(p.X, p.Y)) return false.Label($"piece {p.Id} past the reach at ({p.X}, {p.Y})");
                 }
             }
             return true.ToProperty();

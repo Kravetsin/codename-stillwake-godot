@@ -15,7 +15,7 @@ public sealed partial class DebrisModule
     private (int Left, int Right, int Top, int Bottom)? _hull;
     /// <summary>The grid's <c>Version</c> <see cref="_hull"/> was found at: found again only when it moves.</summary>
     private int _hullAt = int.MinValue;
-    /// <summary>Where each hero on the grid is this tick, by its reported cell, in id order; refilled every tick.</summary>
+    /// <summary>Where each hero is this tick, by its reported spot, on the grid or off it, in id order; refilled every tick.</summary>
     private readonly List<(int X, int Y)> _heroes = [];
 
     /// <summary>How many of the last catches <see cref="_caught"/> keeps: more than four heroes each emptying a full net on one tick.</summary>
@@ -129,27 +129,32 @@ public sealed partial class DebrisModule
         FindHeroes();
         // A holder gone, out or reported off into a room lets go before anything moves (debris-physics).
         DropLetGo();
-        // Moved by its motion, then gone off the grid or past its end where no hero sees it, or, round the heroes, left behind by
-        // them all, or caught in a net, in id order; the line on one gone dropped with it.
+        // Moved by its motion, then gone by its zone's rule (Gone) or caught in a net, in id order; the line on one gone dropped with
+        // it. Space has no edge (space-layers): only the reach, which nothing is placed past, ends a piece's way.
         var pieces = s.Pieces;
         bool nets = _grid.MachinesWith(MachineTrait.Catches).Count > 0;
-        long width = (long)_grid.Width * Unit, height = (long)_grid.Height * Unit;
         int kept = 0;
         for (int i = 0; i < pieces.Count; i++)
         {
             var piece = pieces[i];
             long x = (long)piece.X + piece.Vx, y = (long)piece.Y + piece.Vy;
             piece.Angle = (piece.Angle + piece.Spin) & 0xFFFF;
-            if (x < 0 || y < 0 || x >= width || y >= height || x < piece.End && !InView((int)(x / Unit), (int)(y / Unit)))
+            // Past the reach an unlined piece is gone; a towed one is held at it, as a feed is (space-layers).
+            var (rx, ry) = Reached(x, y);
+            bool gone = (rx, ry) != (x, y) && LineOn(piece.Id) == null;
+            if (!gone)
             {
-                // Past the ship or off the grid, a delivery is lost with its credits, and its good may be bought again (2026-11-08-mafia-deliveries).
+                (piece.X, piece.Y) = (rx, ry);
+                gone = Gone(piece);
+            }
+            if (gone)
+            {
+                // Past the ship unseen, a delivery is lost with its credits, and its good may be bought again (2026-11-08-mafia-deliveries).
                 if (piece.Delivery != 0) _knowledgeOps.Delivered(piece.Delivery, lost: true);
                 DropLineOn(piece.Id);
                 continue;
             }
-            (piece.X, piece.Y) = ((int)x, (int)y);
-            if (piece.Zone != Content.Debris.DeliveryZone && ZoneOf(piece.Zone).Anchor is AroundHeroes around && !Kept(piece, around)
-                || nets && CatchInNet(piece))
+            if (nets && CatchInNet(piece))
             {
                 DropLineOn(piece.Id);
                 continue;
@@ -157,8 +162,9 @@ public sealed partial class DebrisModule
             pieces[kept++] = piece;
         }
         pieces.RemoveRange(kept, pieces.Count - kept);
-        // A planet has no debris drifting by (0076): no zone beats there.
+        // A planet has no debris drifting by (0076): no zone beats there, and no floating loot to let go.
         if (!Rules.Debris) return;
+        LetFloatingGo();
         // Before the zones' beats, so ids keep ascending in spawn order.
         SpawnDelivery();
         _running = _sky.Now.Stretch;
@@ -186,44 +192,140 @@ public sealed partial class DebrisModule
             }
     }
 
-    /// <summary>Every hero's reported spot, in id order, as a column and row; one off the grid is nowhere yet (space-layers A-3).</summary>
+    /// <summary>Every hero's reported spot, on the grid or off it, in id order, as a column and row.</summary>
     private void FindHeroes()
     {
         _heroes.Clear();
         var heroes = _crew.Heroes;
-        for (int i = 0; i < heroes.Count; i++)
-        {
-            var at = heroes[i].At;
-            if (_grid.CellOf(at) != null) _heroes.Add((at.X, at.Y));
-        }
+        for (int i = 0; i < heroes.Count; i++) _heroes.Add((heroes[i].At.X, heroes[i].At.Y));
     }
 
     private static bool Within(int x, int y, (int X, int Y) at, HalfBox box) => Math.Abs(x - at.X) <= box.X && Math.Abs(y - at.Y) <= box.Y;
 
     /// <summary>
-    /// Whether a piece round the heroes stays: in some hero's keep box, seen there this tick; else within
+    /// The point (<paramref name="x"/>, <paramref name="y"/>), in thousandths of a cell, clamped to within <c>Space.Reach</c> of the
+    /// grid (space-layers), so every position stays an <c>int</c>.
+    /// </summary>
+    private (int X, int Y) Reached(long x, long y)
+    {
+        const long reach = (long)Content.Space.Reach * Unit;
+        return ((int)Math.Clamp(x, -reach, (long)_grid.Width * Unit + reach - 1), (int)Math.Clamp(y, -reach, (long)_grid.Height * Unit + reach - 1));
+    }
+
+    /// <summary>
+    /// Whether <paramref name="piece"/>, just moved, goes (space-layers): never on a line, towed wherever it is; round the heroes by
+    /// <see cref="Kept"/>; by the hull, the stream's only once no hero sees it outside the stream's box (<see cref="OutOfStream"/>),
+    /// never on its way in; a delivery's and the band's once past their end unseen.
+    /// </summary>
+    private bool Gone(Piece piece)
+    {
+        bool far = piece.Zone != Content.Debris.DeliveryZone && ZoneOf(piece.Zone).Anchor is AroundHeroes;
+        if (LineOn(piece.Id) != null)
+        {
+            if (far) piece.SeenAt = State.Clock;
+            return false;
+        }
+        var at = Spot.Under(piece.X, piece.Y);
+        if (piece.Zone == Content.Debris.DeliveryZone) return piece.X < piece.End && !InView(at.X, at.Y);
+        return ZoneOf(piece.Zone).Anchor switch
+        {
+            AroundHeroes around => !Kept(piece, at, around),
+            ByHull stream => !InView(at.X, at.Y) && (Hull() is { } hull ? OutOfStream(at, hull, stream) : piece.X < piece.End),
+            _ => piece.X < piece.End && !InView(at.X, at.Y),
+        };
+    }
+
+    /// <summary>
+    /// Whether <paramref name="at"/> is out of <paramref name="stream"/>'s box by <paramref name="hull"/> on the side a piece leaves it by:
+    /// left of it, or above or below it once level with it or past it. Right of it a piece is still on its way in.
+    /// </summary>
+    private static bool OutOfStream(Spot at, (int Left, int Right, int Top, int Bottom) hull, ByHull stream) =>
+        at.X < hull.Left - stream.Lead
+        || at.X <= hull.Right + stream.Lead && (at.Y < hull.Top - stream.Margin || at.Y > hull.Bottom + stream.Margin);
+
+    /// <summary>
+    /// Whether a piece round the heroes at <paramref name="at"/> stays: in some hero's keep box, seen there this tick; else within
     /// some hero's hard box and seen less than its linger ago.
     /// </summary>
-    private bool Kept(Piece piece, AroundHeroes around)
+    private bool Kept(Piece piece, Spot at, AroundHeroes around)
     {
-        // On a line it stays wherever it is towed (debris-physics).
-        if (LineOn(piece.Id) != null)
+        if (Seen(at, around, out bool hard))
         {
             piece.SeenAt = State.Clock;
             return true;
         }
-        int x = piece.X / Unit, y = piece.Y / Unit;
-        bool near = false;
-        foreach (var at in _heroes)
+        return hard && State.Clock - piece.SeenAt < around.Linger;
+    }
+
+    /// <summary>Whether some hero's keep box of <paramref name="around"/> holds <paramref name="at"/>; <paramref name="hard"/>, whether some hero's hard box does.</summary>
+    private bool Seen(Spot at, AroundHeroes around, out bool hard)
+    {
+        hard = false;
+        foreach (var hero in _heroes)
         {
-            if (Within(x, y, at, around.Keep))
+            if (Within(at.X, at.Y, hero, around.Keep))
             {
-                piece.SeenAt = State.Clock;
+                hard = true;
                 return true;
             }
-            near |= Within(x, y, at, around.Hard);
+            hard |= Within(at.X, at.Y, hero, around.Hard);
         }
-        return near && State.Clock - piece.SeenAt < around.Linger;
+        return false;
+    }
+
+    /// <summary>The far field's rule, which floating loot goes by too (space-layers).</summary>
+    private static AroundHeroes FarRule => (AroundHeroes)Content.Debris.Far.Anchor;
+
+    /// <summary>
+    /// The box round the ship where floating loot counts as seen (space-layers): the build zone grown by the far field's keep box, so a
+    /// stack thrown out of the airlock drifts past the ship as it always has.
+    /// </summary>
+    internal Box NearShip
+    {
+        get
+        {
+            var (zone, keep) = (_grid.Zone, FarRule.Keep);
+            return new Box(zone.Left - keep.X, zone.Top - keep.Y, zone.Right + keep.X, zone.Bottom + keep.Y);
+        }
+    }
+
+    /// <summary>Scratch for <see cref="LetFloatingGo"/>: the next tick's <c>StacksSeen</c>, swapped in, so no list is made a tick.</summary>
+    private List<StackSeen> _seenNext = [];
+
+    /// <summary>
+    /// Floating loot's rule, owned here as it needs the heroes (space-layers): each floor stack in id order, a body's passed over (its
+    /// <c>BodyLasts</c> stands), one near the ship (<see cref="NearShip"/>) seen always. Any other is seen while in some hero's keep
+    /// box; one out of every hard box, or unseen for the far field's linger, is lost through <see cref="IItemsOps.Lose"/>, in id order.
+    /// </summary>
+    private void LetFloatingGo()
+    {
+        var floor = _held.Floor;
+        var seen = State.StacksSeen;
+        if (floor.Count == 0 && seen.Count == 0) return;
+        var (near, rule, clock) = (NearShip, FarRule, State.Clock);
+        var next = _seenNext;
+        List<int>? lost = null;
+        int j = 0;
+        for (int i = 0; i < floor.Count; i++)
+        {
+            var stack = floor[i];
+            while (j < seen.Count && seen[j].Stack < stack.Id) j++;
+            var at = stack.Spot;
+            if (stack.Body != null || near.Contains(at.X, at.Y)) continue;
+            // Newly far: seen the tick before, when it was near the ship or came to be.
+            var entry = j < seen.Count && seen[j].Stack == stack.Id ? seen[j] : new StackSeen { Stack = stack.Id, At = clock - 1 };
+            if (Seen(at, rule, out bool hard)) entry.At = clock;
+            if (!hard || clock - entry.At >= rule.Linger)
+            {
+                (lost ??= []).Add(stack.Id);
+                continue;
+            }
+            next.Add(entry);
+        }
+        (State.StacksSeen, _seenNext) = (next, seen);
+        seen.Clear();
+        if (lost != null)
+            foreach (int id in lost) _items.Lose(id);
     }
 
     /// <summary>
@@ -270,7 +372,7 @@ public sealed partial class DebrisModule
         if (Hull() is not { } hull) return;
         int row = _crew.Spawn / _grid.Width;
         var s = State;
-        int start = Math.Min(_grid.Width - 1, hull.Right + Content.Debris.Lead) * Unit + Unit / 2;
+        int start = (hull.Right + Content.Debris.Lead) * Unit + Unit / 2;
         foreach (var piece in s.Pieces)
             if (piece.Delivery != 0 && Math.Abs(start - piece.X) < Content.Debris.DeliveryGap * Unit) return;
         // A handful at most: the scan is cheaper than an index kept in step.
@@ -285,7 +387,7 @@ public sealed partial class DebrisModule
             Y = row * Unit + Unit / 2,
             Speed = Content.Debris.Ship.DriftMin,
             Start = start,
-            End = Math.Max(0, hull.Left - Content.Debris.Lead) * Unit,
+            End = (hull.Left - Content.Debris.Lead) * Unit,
             Delivery = next.Id,
         });
         s.NextId += 1;
@@ -321,16 +423,14 @@ public sealed partial class DebrisModule
     {
         var s = State;
         var (left, right, top, bottom) = hull;
-        int width = _grid.Width, height = _grid.Height;
-        int from = Math.Max(0, top - byHull.Margin);
-        int to = Math.Min(height - 1, bottom + byHull.Margin);
+        int from = top - byHull.Margin, to = bottom + byHull.Margin;
         int row = from + (int)Random.Below((uint)(to - from + 1));
-        int column = Math.Min(width - 1, right + byHull.Lead);
+        int column = right + byHull.Lead;
         var item = KindOf(zone, column, row, hull);
         int speed = zone.DriftMin + (int)Random.Below((uint)(zone.DriftMax - zone.DriftMin + 1));
         // Those a world begins with are out already, seen or not.
         int start = (along ? column : Upstream(column, row)) * Unit + Unit / 2;
-        int end = Math.Max(0, left - byHull.Lead) * Unit;
+        int end = (left - byHull.Lead) * Unit;
         Spawned(new Piece
         {
             Id = s.NextId,
@@ -347,20 +447,18 @@ public sealed partial class DebrisModule
 
     /// <summary>
     /// A piece in the band by the hull, drawn by the world's Rng: its row, of the band's above the hull and
-    /// then below it, its kind and its speed; a row off the grid spawns nothing, its draws taken all the
-    /// same. It drifts from its lead right of the hull, or past every hero's view, to as far left of it, as the stream does.
+    /// then below it, its kind and its speed, on the grid or off it (space-layers). It drifts from its lead right of the hull, or past
+    /// every hero's view, to as far left of it, as the stream does.
     /// </summary>
     private void SpawnInBand(DebrisZone zone, HullBand band, (int Left, int Right, int Top, int Bottom) hull)
     {
         var s = State;
-        int width = _grid.Width, height = _grid.Height;
         int rows = band.To - band.From + 1;
         int drawn = (int)Random.Below((uint)(2 * rows));
         int row = drawn < rows ? hull.Top - band.To + drawn : hull.Bottom + band.From + drawn - rows;
-        int column = Math.Min(width - 1, hull.Right + band.Lead);
+        int column = hull.Right + band.Lead;
         var item = KindOf(zone, column, row, hull);
         int speed = zone.DriftMin + (int)Random.Below((uint)(zone.DriftMax - zone.DriftMin + 1));
-        if (row < 0 || row >= height) return;
         int start = Upstream(column, row) * Unit + Unit / 2;
         Spawned(new Piece
         {
@@ -371,22 +469,21 @@ public sealed partial class DebrisModule
             Y = row * Unit + Unit / 2,
             Speed = speed,
             Start = start,
-            End = Math.Max(0, hull.Left - band.Lead) * Unit,
+            End = (hull.Left - band.Lead) * Unit,
         });
         s.NextId += 1;
     }
 
     /// <summary>
     /// Round each hero in id order, out past every stream's box, that has fewer than its share in its keep
-    /// box, while the zone is under its cap: a point on the ring round its reported cell, drawn as its
+    /// box, while the zone is under its cap: a point on the ring round its reported spot, drawn as its
     /// side, the offset along it and the depth across, then a kind by the tier its distance from the hull
-    /// picks and a speed. A point off the grid, in a stream's box or in any hero's view spawns nothing,
-    /// its draws taken all the same. It drifts from where it spawns to the grid's left edge.
+    /// picks and a speed. A point past the reach, in a stream's box or in any hero's view spawns nothing,
+    /// its draws taken all the same; off the grid it spawns as on it (space-layers). It goes by <see cref="Kept"/>.
     /// </summary>
     private void SpawnAround(DebrisZone zone, AroundHeroes around, (int Left, int Right, int Top, int Bottom) hull)
     {
         var s = State;
-        int width = _grid.Width, height = _grid.Height;
         int count = CountOf(zone);
         foreach (var at in _heroes)
         {
@@ -394,7 +491,7 @@ public sealed partial class DebrisModule
             if (InStream(at.X, at.Y, hull)) continue;
             int near = 0;
             foreach (var piece in s.Pieces)
-                if (piece.Zone == zone.Id && Within(piece.X / Unit, piece.Y / Unit, at, around.Keep)) near++;
+                if (piece.Zone == zone.Id && Within(Spot.Down(piece.X, Unit), Spot.Down(piece.Y, Unit), at, around.Keep)) near++;
             if (near >= around.PerHero) continue;
             var (from, to) = (around.RingFrom, around.RingTo);
             int side = (int)Random.Below(4);
@@ -408,7 +505,7 @@ public sealed partial class DebrisModule
             int y = at.Y + (across ? offset : (side == 2 ? -depth : depth));
             var item = KindOf(zone, x, y, hull);
             int speed = zone.DriftMin + (int)Random.Below((uint)(zone.DriftMax - zone.DriftMin + 1));
-            if (x < 0 || x >= width || y < 0 || y >= height || InStream(x, y, hull) || InView(x, y)) continue;
+            if (new Spot(x, y).Reached(_grid.Width, _grid.Height) != new Spot(x, y) || InStream(x, y, hull) || InView(x, y)) continue;
             int start = x * Unit + Unit / 2;
             Spawned(new Piece
             {
@@ -442,7 +539,7 @@ public sealed partial class DebrisModule
         return false;
     }
 
-    /// <summary>Whether some hero sees the cell (<paramref name="x"/>, <paramref name="y"/>) at the farthest zoom, round the cell it reported.</summary>
+    /// <summary>Whether some hero sees the spot (<paramref name="x"/>, <paramref name="y"/>) at the farthest zoom, round the spot it reported.</summary>
     private bool InView(int x, int y)
     {
         foreach (var at in _heroes)
@@ -452,7 +549,7 @@ public sealed partial class DebrisModule
 
     /// <summary>
     /// The column a piece by the hull starts in on <paramref name="row"/>: <paramref name="column"/>, or
-    /// pushed right past every hero's view that holds it, so none sees it appear; kept on the grid. A push
+    /// pushed right past every hero's view that holds it, so none sees it appear, on the grid or off it. A push
     /// may land in another hero's view: pushed on, each hero at most once, as the column only grows.
     /// </summary>
     private int Upstream(int column, int row)
@@ -468,7 +565,7 @@ public sealed partial class DebrisModule
                     pushed = true;
                 }
         }
-        return Math.Min(_grid.Width - 1, column);
+        return column;
     }
 
     /// <summary>

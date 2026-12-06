@@ -52,7 +52,7 @@ public class ItemsSprayTests
         foreach (int away in new[] { 1, -1 })
         {
             var w = Room();
-            w.M.Items.Spray([("scrap", 3), ("iron", 2)], At(5, 1), away);
+            w.M.Items.Spray([("scrap", 3), ("iron", 2)], w.SpotOf(At(5, 1)), away);
             Assert.Equal(Tune.SprayMost - 1, Floor(w).Count);
             Assert.All(Floor(w), s =>
             {
@@ -63,8 +63,8 @@ public class ItemsSprayTests
             });
             w.Run(80);
             Assert.Equal((3, 2), (Of(w, "scrap"), Of(w, "iron")));
-            Assert.All(Floor(w), s => Assert.Equal((3, 0, 0), (s.Cell / Width, s.Vx, s.Vy)));
-            Assert.All(Floor(w), s => Assert.True(Math.Sign(s.Cell % Width - 5) != -away, $"{s.Cell % Width}"));
+            Assert.All(Floor(w), s => Assert.Equal((3, 0, 0), (s.Spot.Y, s.Vx, s.Vy)));
+            Assert.All(Floor(w), s => Assert.True(Math.Sign(s.Spot.X - 5) != -away, $"{s.Spot.X}"));
         }
     }
 
@@ -73,7 +73,7 @@ public class ItemsSprayTests
     {
         var sides = new HashSet<int>();
         var w = Room();
-        for (int i = 0; i < 10; i++) w.M.Items.Spray([("scrap", 6)], At(5, 1), 0);
+        for (int i = 0; i < 10; i++) w.M.Items.Spray([("scrap", 6)], w.SpotOf(At(5, 1)), 0);
         foreach (var s in Floor(w)) sides.Add(Math.Sign(s.Vx));
         Assert.Equal([-1, 1], sides.Order());
     }
@@ -83,17 +83,17 @@ public class ItemsSprayTests
     {
         var w = Room();
         // Against the left wall: every piece slides to the room's first column.
-        w.M.Items.Spray([("scrap", 6)], At(1, 3), -1);
+        w.M.Items.Spray([("scrap", 6)], w.SpotOf(At(1, 3)), -1);
         w.Run(80);
         var s = Assert.Single(Floor(w));
-        Assert.Equal(("scrap", 6, At(1, 3)), (s.Item, s.Count, s.Cell));
+        Assert.Equal(("scrap", 6, At(1, 3)), (s.Item, s.Count, s.Cell ?? -1));
     }
 
     [Fact]
     public void AfloatAPieceFliesAShareOfItsSpeedUpOrDown()
     {
         var w = Room();
-        for (int i = 0; i < 8; i++) w.M.Items.Spray([("scrap", 6)], At(20, 2), 1);
+        for (int i = 0; i < 8; i++) w.M.Items.Spray([("scrap", 6)], w.SpotOf(At(20, 2)), 1);
         Assert.All(Floor(w), s =>
         {
             Assert.InRange(s.Vx, Tune.SprayLeast * Tune.SpraySpaceShare / 1000, Tune.SprayFastest * Tune.SpraySpaceShare / 1000);
@@ -109,7 +109,7 @@ public class ItemsSprayTests
         foreach (var (item, bounces) in new[] { ("iron", true), ("soil", false) })
         {
             var w = Room();
-            w.M.Items.DropAt(FloorStack.Nobody, [(item, 1)], At(5, 1));
+            w.M.Items.DropAt(FloorStack.Nobody, [(item, 1)], w.SpotOf(At(5, 1)));
             bool rose = false;
             for (int i = 0; i < 80; i++)
             {

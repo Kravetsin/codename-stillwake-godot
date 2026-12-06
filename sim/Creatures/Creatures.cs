@@ -297,7 +297,7 @@ public sealed partial class CreaturesModule : Module<CreaturesState>
         if (spec.Lifetime == Spec.Lifetime.Hunter && !HuntDrive.Leaving(c) && HuntDrive.QuarryOf(c) is int quarry) _crewOps.CallOff(quarry);
         // Out of its top row, so what it gives flies out of it (2026-10-29-kill-feel); anyone may sweep it up at once.
         var yields = Loots.Roll(spec.Yields, Random);
-        _items.Spray(yields, TopCell(c, spec), away);
+        _items.Spray(yields, _grid.SpotOf(TopCell(c, spec)), away);
         _crewOps.Loot(by, yields);
         // What it was paid for its hero goes to the ship, whoever struck it (tracker-catchers).
         if (spec.Purse is { } purse) _knowledge.Earn(purse.Min + (int)Random.Below((uint)(purse.Max - purse.Min + 1)));

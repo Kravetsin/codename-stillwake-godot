@@ -52,7 +52,7 @@ public class BarrelsInvariantTests
             bursts.AddRange(w.M.Creatures.DrumBursts.Where(b => b.At.X < 115).Select(b => b.At.Y * W + b.At.X));
             if (t >= run.Ticks && w.M.Creatures.Shots.Count == 0 && ((DebrisState)w.M.Debris.Slice).Bursting.Count == 0) break;
         }
-        var broken = drums.Where(d => w.M.Debris.PieceById(d.Id) == null).Select(d => DebrisModule.CellOf(d.X, d.Y, W)).Order().ToList();
+        var broken = drums.Where(d => w.M.Debris.PieceById(d.Id) == null).Select(d => w.M.Grid.CellOf(Spot.Under(d.X, d.Y))!.Value).Order().ToList();
         if (drums.Any(d => w.M.Debris.PieceById(d.Id) == null != d.Damage >= Spec.Wreckage.HpOf(Drum))) return false.Label("a drum gone unbroken");
         return broken.SequenceEqual(bursts.Order()).Label($"broken at [{string.Join(", ", broken)}], burst at [{string.Join(", ", bursts.Order())}]");
     });

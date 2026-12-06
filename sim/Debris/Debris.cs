@@ -10,7 +10,7 @@ namespace Stillwake.Sim.Debris;
 
 /// <summary>
 /// Catches piece <c>Piece</c> into the sender's inventory: as its salvage item, or, a container, as what
-/// it opens into; what does not fit floats at the hero's cell.
+/// it opens into; what does not fit floats at the hero's spot, on the grid or off it.
 /// </summary>
 public sealed record Grab(int Piece) : Command;
 
@@ -34,7 +34,7 @@ public sealed record HewPieces(string Tool, IReadOnlyList<int> Pieces) : Command
 
 /// <summary>
 /// The sender's harpoon rod stuck in piece <c>Piece</c> at (<c>HookX</c>, <c>HookY</c>), in thousandths of a cell from its middle
-/// in its own frame, clamped into its box (debris-physics): a <see cref="Line"/> as long as the way from its hero's reported cell to
+/// in its own frame, clamped into its box (debris-physics): a <see cref="Line"/> as long as the way from its hero's reported spot to
 /// the hook, at most <c>Harpoon.Range</c>. It replaces the sender's own line, and the last hook on a piece wins.
 /// </summary>
 public sealed record Hook(int Piece, int HookX, int HookY) : Command;
@@ -290,7 +290,7 @@ public sealed partial class DebrisModule : Module<DebrisState>, IDebrisQueries, 
         _chips.Drop(peer, piece.Item, Content.Wreckage.HpOf(piece.Item) ?? 0, Rules.Id);
         Record(piece, loot);
         // Dropped by nobody, so whoever broke it may sweep it up at once, as anyone may; its worth is the breaker's (catcher-loot).
-        _items.DropAt(FloorStack.Nobody, loot, CellOf(piece.X, piece.Y, _grid.Width));
+        _items.DropAt(FloorStack.Nobody, loot, Spot.Under(piece.X, piece.Y));
         _crewOps.Loot(peer, loot);
         // A drum goes off where it was, by whoever broke it, when Creatures next takes the list (fuel-drums).
         if (Content.Wreckage.BurstOf(piece.Item) != null) State.Bursting.Add(new PendingBurst(Spot.Under(piece.X, piece.Y), peer, piece.Item));
@@ -318,10 +318,10 @@ public sealed partial class DebrisModule : Module<DebrisState>, IDebrisQueries, 
         if (!Content.Research.GearSold.Contains(good, StringComparer.Ordinal))
         {
             _knowledgeOps.Grant(good);
-            if (_crew.HeroOf(peer) != null) _items.NoteDelivered(peer, good, CellOf(piece.X, piece.Y, _grid.Width));
+            if (_crew.HeroOf(peer) != null) _items.NoteDelivered(peer, good, Spot.Under(piece.X, piece.Y));
             return;
         }
-        _items.DropAt(FloorStack.Nobody, [(good, 1)], CellOf(piece.X, piece.Y, _grid.Width));
+        _items.DropAt(FloorStack.Nobody, [(good, 1)], Spot.Under(piece.X, piece.Y));
     }
 
     /// <summary>
@@ -377,8 +377,8 @@ public sealed partial class DebrisModule : Module<DebrisState>, IDebrisQueries, 
     /// </summary>
     public IReadOnlyList<FoundKind> Found => State.Found;
 
-    /// <summary>The first piece, in spawn order, whose middle is in <paramref name="cell"/>.</summary>
-    public Piece? PieceAt(int cell) => State.Pieces.Find(p => CellOf(p.X, p.Y, _grid.Width) == cell);
+    /// <summary>The first piece, in spawn order, whose middle is in spot <paramref name="at"/>, on the grid or off it.</summary>
+    public Piece? PieceAt(Spot at) => State.Pieces.Find(p => Spot.Under(p.X, p.Y) == at);
 
     /// <summary>
     /// Why peer <paramref name="peer"/>'s grab of piece <paramref name="id"/> would be refused: it is
@@ -494,17 +494,15 @@ public sealed partial class DebrisModule : Module<DebrisState>, IDebrisQueries, 
         piece = at < 0 ? null : State.Pieces[at];
         if (piece == null) return "debris.gone";
         var hero = _crew.HeroOf(peer);
-        if (hero == null || !Outside(hero) || !Outside(CellOf(piece.X, piece.Y, _grid.Width))) return "debris.notOutside";
+        if (hero == null || !Outside(hero) || !Outside(Spot.Under(piece.X, piece.Y))) return "debris.notOutside";
         return null;
     }
 
-    private bool Outside(int cell) => _rooms.RoomAt(cell) == RoomsModule.Space;
+    /// <summary>Whether spot <paramref name="at"/> is in space: off the ship's grid, everywhere (space-layers).</summary>
+    private bool Outside(Spot at) => _rooms.RoomAt(at) == RoomsModule.Space;
 
-    /// <summary>Whether <paramref name="hero"/> is in space on the grid: off it, it is nowhere to debris yet (space-layers A-3).</summary>
-    private bool Outside(Hero hero) => _grid.CellOf(hero.At) is int cell && Outside(cell);
-
-    /// <summary>The cell under a piece's middle at (<paramref name="x"/>, <paramref name="y"/>); a piece is always on the grid, so neither is negative.</summary>
-    public static int CellOf(int x, int y, int width) => y / Unit * width + x / Unit;
+    /// <summary>Whether <paramref name="hero"/> is in space, on the grid or off it.</summary>
+    private bool Outside(Hero hero) => Outside(hero.At);
 
     /// <summary>
     /// What catching a piece of <paramref name="item"/> gives: the item itself, or, for a container (or a

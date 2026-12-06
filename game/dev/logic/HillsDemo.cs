@@ -136,7 +136,7 @@ public static class HillsDemo
         root["slices"]!["items"]!["inventories"] = new JsonArray(new JsonObject { ["id"] = Dropper, ["slots"] = slots });
         var seeded = World.Load(root.ToJsonString(), modules());
         GlassBacks.Lay(modules());
-        seeded.Step([.. Drops.Select((at, i) => (Command)new Drop(new Place(i), 5, at.Y * Width + at.X, 0) { From = Dropper })]);
+        seeded.Step([.. Drops.Select((at, i) => (Command)new Drop(new Place(i), 5, new Spot(at.X, at.Y), 0) { From = Dropper })]);
         for (int i = 0; i < 60; i++) seeded.Step([]);
         return seeded;
     }

@@ -622,7 +622,7 @@ public class BudgetTests(ITestOutputHelper output)
         // Forty stacks out in space, thrown forward as fast as the ship leaves them, so they wait there.
         for (int k = 0; k < 40; k++)
         {
-            w.M.Items.LayDown(new Items.Stack("plate", 5), (k % 8 * 2) * width + 46 + k / 8 * 6);
+            w.M.Items.LayDown(new Items.Stack("plate", 5), w.SpotOf((k % 8 * 2) * width + 46 + k / 8 * 6));
             w.M.Items.Floor[^1].Vx = Content.Floor.SpaceDrift;
         }
         w.Run(100);

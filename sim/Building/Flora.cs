@@ -198,7 +198,7 @@ public sealed partial class BuildingModule
                 _itemsOps.GiveOrDrop(sender, yields, _grid.SpotOf(plant.Cell));
                 _crewOps.Loot(sender, yields);
             }
-            else _itemsOps.DropAt(FloorStack.Nobody, yields, plant.Cell);
+            else _itemsOps.DropAt(FloorStack.Nobody, yields, _grid.SpotOf(plant.Cell));
         }
         if (layer != _plantIn) return;
         var standing = new List<Plant>();

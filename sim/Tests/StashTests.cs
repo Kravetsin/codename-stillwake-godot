@@ -21,7 +21,7 @@ public class StashTests
 
     private static int CrateAt(Scenario w, int x) => w.M.Grid.MachineAt(w.At(x, 0))!.Id;
 
-    private static Stash StashAt(Scenario w, int x, int y = 0, params string[] keep) => new(w.At(x, y), keep);
+    private static Stash StashAt(Scenario w, int x, int y = 0, params string[] keep) => new(w.SpotOf(w.At(x, y)), keep);
 
     private static void Same(IEnumerable<Stack?> want, IEnumerable<Stack?> got) => Assert.Equal(want.ToList(), got.ToList());
 
@@ -139,7 +139,7 @@ public class StashTests
         int furnace = w.M.Grid.MachineAt(w.At(1, 0))!.Id;
         w.Put(0, new Stack("scrap", 1), crate: furnace).Put(Bag, new Stack("scrap", 5));
         var before = w.M.Items.Crate(furnace).ToArray();
-        w.Do(new Stash(w.At(3, 0), [])).Run();
+        w.Do(new Stash(w.SpotOf(w.At(3, 0)), [])).Run();
         Assert.Empty(w.Refusals);
         Assert.Equal(new Stack("scrap", 5), w.M.Items.Inventory(0)[Bag]);
         Same(before, w.M.Items.Crate(furnace));
@@ -152,7 +152,7 @@ public class StashTests
     {
         var w = new Scenario(Layout.Empty).Put(Bag, new Stack("scrap", 5));
         var before = w.M.Items.Inventory(0).ToArray();
-        w.Do(new Stash(cell, [])).Do(new Stash(0, [])).Run();
+        w.Do(new Stash(new Spot(cell, cell), [])).Do(new Stash(new Spot(0, 0), [])).Run();
         Assert.Empty(w.Refusals);
         Same(before, w.M.Items.Inventory(0));
     }
@@ -224,8 +224,8 @@ public class StashTests
                     .GroupBy(s => s.Item).Select(g => (g.Key, g.Sum(s => s.Count))).OrderBy(t => t.Key, StringComparer.Ordinal)];
             var before = Totals();
             var hotbar = w.M.Items.Inventory(0).Take(Bag).ToArray();
-            var parts = w.M.Items.StashPlan(0, new Stash(c.x < 0 ? -1 : w.At(c.x, 0), [.. c.keep]), []);
-            w.Do(new Stash(c.x < 0 ? -1 : w.At(c.x, 0), [.. c.keep])).Run();
+            var parts = w.M.Items.StashPlan(0, new Stash(c.x < 0 ? new Spot(-1, 0) : w.SpotOf(w.At(c.x, 0)), [.. c.keep]), []);
+            w.Do(new Stash(c.x < 0 ? new Spot(-1, 0) : w.SpotOf(w.At(c.x, 0)), [.. c.keep])).Run();
             return (before.SequenceEqual(Totals()) && hotbar.SequenceEqual(w.M.Items.Inventory(0).Take(Bag))
                 && parts.All(p => !c.keep.Contains(p.Item))).ToProperty();
         });

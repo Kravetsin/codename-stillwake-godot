@@ -27,7 +27,7 @@ public class FirstMinutesTests
             Piece? piece = null;
             for (int i = 0; i < 2000 && piece == null; i++)
             {
-                piece = w.M.Debris.Pieces.FirstOrDefault(p => Outside(w, DebrisModule.CellOf(p.X, p.Y, w.M.Grid.Width)));
+                piece = w.M.Debris.Pieces.FirstOrDefault(p => w.M.Grid.CellOf(Spot.Under(p.X, p.Y)) is int c && Outside(w, c));
                 if (piece == null) w.Run();
             }
             Assert.NotNull(piece);

@@ -56,7 +56,7 @@ public class DebrisZonesTests
     private static IReadOnlyList<Piece> Pieces(Scenario w) => w.M.Debris.Pieces;
     private static IEnumerable<Piece> Far(Scenario w) => Pieces(w).Where(p => p.Zone == DebrisSpec.Far.Id);
     private static DebrisState Debris(Scenario w) => (DebrisState)w.M.Debris.Slice;
-    private static (int X, int Y) CellOf(Piece p) => (p.X / 1000, p.Y / 1000);
+    private static (int X, int Y) CellOf(Piece p) => (Spot.Down(p.X, 1000), Spot.Down(p.Y, 1000));
 
     private static bool Within((int X, int Y) a, (int X, int Y) b, HalfBox box) => Math.Abs(a.X - b.X) <= box.X && Math.Abs(a.Y - b.Y) <= box.Y;
     private static bool OnRing((int X, int Y) cell, (int X, int Y) hero) => Within(cell, hero, Around.RingTo) && !InsideRingFrom(cell, hero);
@@ -99,18 +99,21 @@ public class DebrisZonesTests
     }
 
     [Fact]
-    public void SpawnsNoFarPieceOffTheGridNorInTheStreamsBoxYetTakesTheDrawsForIt()
+    public void SpawnsFarPiecesOffTheGridButNoneInTheStreamsBoxYetTakesTheDrawsForIt()
     {
-        // The hull a wall down the left edge: its stream's box covers every row out to column 128. The hero
-        // at column 200 is past it, its ring's left side in the box and the rest off the grid.
+        // The hull a wall down the left edge: its stream's box covers rows -24 to 63 out to column 128. The hero
+        // at column 200 is past it, its ring's left side in the box and the rest off the grid, where space goes on (space-layers).
         var narrow = Layout.Parse([.. Enumerable.Range(0, 40).Select(_ => "#".PadRight(300))]);
         var alone = new Scenario(narrow);
         var watched = new Scenario(narrow).Do(new EnterCell(20 * 300 + 200));
         var (a, b) = (Spawns(alone, 600), Spawns(watched, 600));
-        Assert.Empty(Far(watched));
-        Assert.All(b, s => Assert.Equal(DebrisSpec.Ship.Id, s.Piece.Zone));
+        var far = b.Where(s => s.Piece.Zone == DebrisSpec.Far.Id).Select(s => CellOf(s.Piece)).ToList();
+        Assert.Contains(far, c => c.X >= 300 || c.Y < 0 || c.Y >= 40);
+        Assert.DoesNotContain(far, c => c.X <= 128 && c.Y >= -24 && c.Y <= 63);
         // The draws were taken, so the stream's pieces after the first beat are others.
-        Assert.NotEqual(a.Select(s => (s.Piece.Item, s.Piece.Y, s.Piece.Speed)), b.Select(s => (s.Piece.Item, s.Piece.Y, s.Piece.Speed)));
+        static IEnumerable<(string, int, int)> Stream(List<(int, Piece Piece)> s) =>
+            s.Where(s => s.Piece.Zone == DebrisSpec.Ship.Id).Select(s => (s.Piece.Item, s.Piece.Y, s.Piece.Speed));
+        Assert.NotEqual(Stream(a), Stream(b));
     }
 
     [Fact]
@@ -341,31 +344,21 @@ public class DebrisZonesTests
     }
 
     [Fact]
-    public void DriftsAFarPieceToTheGridsLeftEdgeAndNoFurther()
+    public void DriftsAFarPiecePastTheGridsLeftEdgeKeptWhileAHeroSeesIt()
     {
-        // A hero by the left edge, above the stream's box: whatever it spawns stays in its keep box till the
-        // edge takes it. Its first piece is moved to two cells from the edge, to be there soon.
+        // A hero by the left edge, above the stream's box: its first piece, moved to two cells from the edge, drifts past it and
+        // on, kept in its keep box as anywhere (space-layers).
         var w = new Scenario(Wide).Do(new EnterCell(120 * 1280 + 60)).Run(DebrisSpec.Far.Every);
-        // A beat whose draw falls off the grid spawns nothing, and the ring's left side is off it.
         for (int t = 0; t < 100 && !Far(w).Any(); t++) w.Run();
         var first = Far(w).First();
         Assert.Equal(0, first.End);
-        w.Do(Moved(w, first, 2_000, first.Y)).Run();
+        w.Do(Moved(w, first, 2_000, 120_500)).Run();
         Assert.Empty(w.Refusals);
-        var last = new Dictionary<int, (int X, int Speed)>();
-        (int X, int Speed) lastOfFirst = (first.X, first.Speed);
-        for (int t = 0; t < 800 && PieceOf(w, first.Id) != null; t++)
-        {
-            w.Run();
-            var now = Far(w).ToDictionary(p => p.Id, p => (p.X, p.Speed));
-            Assert.All(now.Values, p => Assert.InRange(p.X, 0, 1280 * 1000 - 1));
-            foreach (var (id, was) in last.Where(kv => !now.ContainsKey(kv.Key)))
-                Assert.True(was.X - was.Speed < 0, $"piece {id} gone at {was.X}");
-            if (now.TryGetValue(first.Id, out var seen)) lastOfFirst = seen;
-            last = now;
-        }
-        Assert.Null(PieceOf(w, first.Id));
-        Assert.True(lastOfFirst.X < lastOfFirst.Speed, $"gone at {lastOfFirst.X}");
+        w.Run(2_000 / first.Speed + 10);
+        var past = PieceOf(w, first.Id);
+        Assert.NotNull(past);
+        Assert.True(past.X < 0 && CellOf(past).X >= 60 - Around.Keep.X, $"at {past.X}");
+        Assert.Equal(Debris(w).Clock, past.SeenAt);
     }
 
     [Fact]
@@ -510,18 +503,17 @@ public class DebrisZonesTests
             int n = pieces.Count(p => p.Zone == zone.Id);
             if (n > zone.Max) return $"{n} pieces of {zone.Id}";
         }
-        var heroes = w.M.Crew.Heroes.Where(h => h.At.X >= 0 && h.At.Y >= 0 && h.At.X < width && h.At.Y < height).Select(h => (h.At.X, h.At.Y)).ToList();
+        var heroes = w.M.Crew.Heroes.Select(h => (h.At.X, h.At.Y)).ToList();
         bool Seen((int X, int Y) c) => heroes.Any(h => Within(c, h, DebrisSpec.View));
-        // No piece of any zone appears in a hero's farthest view, but one by the hull pushed to the grid's last column;
-        // none is taken away in one, but past the grid's left edge.
+        // No piece of any zone appears in a hero's farthest view, nor is taken away in one: space has no edge (space-layers).
         int newest = last;
         foreach (var p in pieces.Where(p => p.Id > newest))
-            if (Seen(CellOf(p)) && !(p.Zone != DebrisSpec.Far.Id && p.Start / 1000 == width - 1))
+            if (Seen(CellOf(p)))
                 return $"{p.Zone} piece {p.Id} appeared at {CellOf(p)}, in a hero's view";
         var now = pieces.Select(p => p.Id).ToHashSet();
         foreach (var (id, x, y) in moved)
-            if (!now.Contains(id) && x >= 0 && Seen((x / 1000, y / 1000)))
-                return $"piece {id} gone at {(x / 1000, y / 1000)}, in a hero's view";
+            if (!now.Contains(id) && Seen((Spot.Down(x, 1000), Spot.Down(y, 1000))))
+                return $"piece {id} gone at {(Spot.Down(x, 1000), Spot.Down(y, 1000))}, in a hero's view";
         // Found only for a tick that spawned round the heroes: walking the grid is what the test costs.
         (int Left, int Right, int Top, int Bottom)? hull = null;
         bool found = false;
@@ -535,7 +527,7 @@ public class DebrisZonesTests
         int before = last;
         foreach (var p in pieces)
         {
-            if (p.X < 0 || p.X >= width * 1000 || p.Y < 0 || p.Y >= height * 1000) return $"piece {p.Id} off the grid";
+            if (Spot.Under(p.X, p.Y).Reached(width, height) != Spot.Under(p.X, p.Y)) return $"piece {p.Id} past the reach";
             if (p.SeenAt > clock) return $"piece {p.Id} seen at {p.SeenAt}, the clock {clock}";
             if (p.Zone == DebrisSpec.Ship.Id && p.SeenAt != 0) return $"stream piece {p.Id} seen";
             if (p.Id <= last || p.Zone != DebrisSpec.Far.Id) continue;

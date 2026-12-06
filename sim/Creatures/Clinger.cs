@@ -106,11 +106,12 @@ internal sealed class ClingerBody : BodyRule
         c.Keep(Back, back ? 1 : 0);
     }
 
-    /// <summary>Clamped on, it rides its wreck; else it flies its speed, kept on the grid. Its wreck gone, it dies.</summary>
+    /// <summary>Clamped on, it rides its wreck; else it flies its speed, kept on the grid. Its wreck gone or off the grid, it dies.</summary>
     internal override void Step(CreaturesModule m, Creature c, Spec.Species spec, bool grounded)
     {
-        // Its wreck broken or gone, it goes with it (the user's word: never a sentry left adrift).
-        if (m.Debris.PieceById(c.Recall(Piece)) == null)
+        // Its wreck broken, gone or drifted off the grid (creatures stay on it till A-4), it goes with it (the user's word: never
+        // a sentry left adrift).
+        if (m.Debris.PieceById(c.Recall(Piece)) is not { } wreck || !m.OnGrid(wreck))
         {
             m.Kill(c, spec, 0);
             return;

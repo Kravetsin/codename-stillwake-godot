@@ -20,6 +20,6 @@ public class HillsDemoTests
         Assert.Equal(RoomStatus.Aired, m.Atmosphere.StatusOf(room));
         Assert.All(m.Grid.MachinesOf("lamp"), lamp => Assert.Equal(1000, m.Power.Satisfaction(lamp.Id)));
         Assert.Equal(6, m.Items.Floor.Count);
-        Assert.All(m.Items.Floor, s => Assert.True(m.Grid.StructureAt(s.Cell + m.Grid.Width) == Structure.Wall, $"{s.Item} at {s.Cell}"));
+        Assert.All(m.Items.Floor, s => Assert.True(m.Grid.StructureAt(s.Cell!.Value + m.Grid.Width) == Structure.Wall, $"{s.Item} at {s.Cell}"));
     }
 }

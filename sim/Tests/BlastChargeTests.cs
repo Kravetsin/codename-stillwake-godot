@@ -104,7 +104,7 @@ public class BlastChargeTests
         // A stack a broken cell would carpet the crater: the gravel flies out in a few pieces instead (2026-11-16-loot-pieces).
         Assert.True(Opened(w).Count > Content.Floor.BurstPieces);
         Assert.Equal(Content.Floor.BurstPieces, w.M.Items.Floor.Count);
-        Assert.All(w.M.Items.Floor, s => Assert.True(Math.Abs(s.Cell % W - burst.X) <= 1 && Math.Abs(s.Cell / W - burst.Y) <= 1, $"{s.Cell}"));
+        Assert.All(w.M.Items.Floor, s => Assert.True(Math.Abs(s.Spot.X - burst.X) <= 1 && Math.Abs(s.Spot.Y - burst.Y) <= 1, $"{s.Spot}"));
         Assert.Contains(w.M.Items.Floor, s => s.Vx < 0);
         Assert.Contains(w.M.Items.Floor, s => s.Vx > 0);
         w.Run(200);

@@ -253,7 +253,7 @@ public sealed partial class BuildingModule
             _itemsOps.GiveOrDrop(p, cost, _grid.SpotOf(cell));
             _crewOps.Loot(p, cost);
         }
-        else _itemsOps.DropAt(FloorStack.Nobody, cost, cell);
+        else _itemsOps.DropAt(FloorStack.Nobody, cost, _grid.SpotOf(cell));
     }
 
     /// <summary>A hit of <paramref name="hit"/> by <paramref name="peer"/> on <paramref name="cell"/>'s wall: broken at its strength, for <paramref name="to"/>: what was left over, null when it held.</summary>

@@ -9,8 +9,11 @@ namespace Stillwake.Sim.Items;
 /// <summary>Moves up to <c>Count</c> from <c>Src</c> to <c>Dst</c>, within the sender's inventory, between it and a crate, or between crates.</summary>
 public sealed record Move(Place Src, Target Dst, int Count) : Command;
 
-/// <summary>Throws up to <c>Count</c> from a slot from <c>Cell</c>, the sender's as its client reports it, the way it faces: -1 left, 1 right.</summary>
-public sealed record Drop(Place Src, int Count, int Cell, int Facing) : Command;
+/// <summary>
+/// Throws up to <c>Count</c> from a slot from spot <c>At</c>, the sender's body as its client reports it, on the grid or off it in open
+/// space (space-layers), the way it faces: -1 left, 1 right.
+/// </summary>
+public sealed record Drop(Place Src, int Count, Spot At, int Facing) : Command;
 
 /// <summary>Picks up as much of floor stack <c>Id</c> as fits into the sender's inventory; the rest stays.</summary>
 public sealed record PickUp(int Id) : Command;
@@ -107,14 +110,13 @@ public interface IItemsOps
     void Output(int id, IReadOnlyList<(string Item, int Count)> cost);
     void TakeInputs(int id, IReadOnlyList<(string Item, int Count)> cost);
     /// <summary>
-    /// Gives what fits, the rest falling at <paramref name="at"/>; <paramref name="noted"/> false for a gain its caller shows itself
-    /// (<see cref="ItemsModule.Gains"/>). Off the grid the rest is gone and nothing is noted, as a stack past the grid's edge is, until
-    /// floating loot leaves the grid (space-layers A-3).
+    /// Gives what fits, the rest falling at <paramref name="at"/>, on the grid or floating off it; <paramref name="noted"/> false for a gain
+    /// its caller shows itself (<see cref="ItemsModule.Gains"/>).
     /// </summary>
     IReadOnlyList<(string Item, int Count)> GiveOrDrop(int peer, IReadOnlyList<(string Item, int Count)> cost, Spot at, bool noted = true);
     IReadOnlyList<(string Item, int Count)> GiveWhatFits(int peer, IReadOnlyList<(string Item, int Count)> cost);
-    void DropAt(int peer, IReadOnlyList<(string Item, int Count)> cost, int cell);
-    void Spray(IReadOnlyList<(string Item, int Count)> loot, int cell, int away, int most = Content.Floor.SprayMost);
+    void DropAt(int peer, IReadOnlyList<(string Item, int Count)> cost, Spot at);
+    void Spray(IReadOnlyList<(string Item, int Count)> loot, Spot at, int away, int most = Content.Floor.SprayMost);
     void Caught(IReadOnlyList<(string Item, int Count)> loot);
     void Charge(int id, int slot, int amount);
     bool Drain(int peer, int amount);
@@ -125,13 +127,18 @@ public interface IItemsOps
     void Kit(int peer);
     Stack? TakeFrom(int id, int slot, int count);
     int PutIn(int id, Stack stack);
-    void LayDown(Stack stack, int cell);
+    void LayDown(Stack stack, Spot at);
     /// <summary>All machine <paramref name="id"/> holds, slots and fitted modules, laid on <paramref name="cell"/> for anyone, as it breaks.</summary>
     void Spill(int id, int cell);
-    /// <summary>Notes a gain to <paramref name="peer"/> at <paramref name="cell"/> that went into no inventory: a delivered blueprint or upgrade, shown as loot (2026-11-08-mafia-deliveries).</summary>
-    void NoteDelivered(int peer, string good, int cell);
+    /// <summary>Notes a gain to <paramref name="peer"/> at <paramref name="at"/> that went into no inventory: a delivered blueprint or upgrade, shown as loot (2026-11-08-mafia-deliveries).</summary>
+    void NoteDelivered(int peer, string good, Spot at);
     /// <summary>Floor stack <paramref name="floorId"/> taken whole, all it holds of its own with it, as a salvage drone takes it (salvage-drones); null for one gone.</summary>
     Stack? Lift(int floorId);
+    /// <summary>
+    /// Floor stack <paramref name="floorId"/> gone with all it holds, picked up by no one: floating loot no hero has seen for long, as Debris
+    /// judges it (space-layers). A stack gone already is let be.
+    /// </summary>
+    void Lose(int floorId);
 }
 
 /// <summary>
@@ -596,8 +603,8 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
 
     /// <summary>
     /// Gives <paramref name="peer"/> as much of <paramref name="cost"/> as fits; the rest falls at <paramref name="at"/>, as if
-    /// <paramref name="peer"/> dropped it there, or is gone off the grid. Returns what went into the inventory, by item in the order
-    /// the cost first names it.
+    /// <paramref name="peer"/> dropped it there, floating off the grid in open space. Returns what went into the inventory, by item in
+    /// the order the cost first names it.
     /// </summary>
     public IReadOnlyList<(string Item, int Count)> GiveOrDrop(int peer, IReadOnlyList<(string Item, int Count)> cost, Spot at, bool noted = true)
     {
@@ -606,9 +613,8 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
         var (slots, left) = Stacks.PlacedSome(Inventory(peer), cost, Own(peer));
         Stacks.SetInventory(State, peer, slots);
         var given = Given(cost, left);
-        if (_grid.CellOf(at) is not int cell) return given;
-        DropAt(peer, left, cell);
-        if (noted) Note(peer, given, cell);
+        DropAt(peer, left, at);
+        if (noted) Note(peer, given, at);
         return given;
     }
 
@@ -647,24 +653,27 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
     /// <summary>Counts <paramref name="loot"/> obtained, born held outside any stack: a salvage drone's catch, carried until it reaches a crate.</summary>
     public void Caught(IReadOnlyList<(string Item, int Count)> loot) => Obtained(loot);
 
-    /// <summary>Lets <paramref name="cost"/> fall on cell <paramref name="cell"/> as if peer <paramref name="peer"/> dropped it there, still; <see cref="FloorStack.Nobody"/> for a stack anyone may take at once.</summary>
-    public void DropAt(int peer, IReadOnlyList<(string Item, int Count)> cost, int cell)
+    /// <summary>
+    /// Lets <paramref name="cost"/> fall on spot <paramref name="at"/>, on the grid or off it, as if peer <paramref name="peer"/> dropped it
+    /// there, still; <see cref="FloorStack.Nobody"/> for a stack anyone may take at once.
+    /// </summary>
+    public void DropAt(int peer, IReadOnlyList<(string Item, int Count)> cost, Spot at)
     {
         if (peer == FloorStack.Nobody) Obtained(cost);
         foreach (var (item, count) in Stacks.Entries(cost))
-            if (count > 0) FloorRules.LayDown(State, new Stack(item, count), cell, 0, _grid.Width, peer);
+            if (count > 0) FloorRules.LayDown(State, new Stack(item, count), at, 0, _grid, peer);
     }
 
     /// <summary>
-    /// Throws <paramref name="loot"/> out of cell <paramref name="cell"/> for anyone to take (2026-10-29-kill-feel): in pieces
+    /// Throws <paramref name="loot"/> out of spot <paramref name="at"/> for anyone to take (2026-10-29-kill-feel): in pieces
     /// (<see cref="SprayRules.Pieces"/>), each flying to the side <paramref name="away"/> points, or a drawn side for 0, at a drawn
     /// speed and lift; afloat a share of them, up or down. Drawn from the world's Rng, so every peer throws the same. At most
     /// <paramref name="most"/> pieces, every item at least one.
     /// </summary>
-    public void Spray(IReadOnlyList<(string Item, int Count)> loot, int cell, int away, int most = Content.Floor.SprayMost)
+    public void Spray(IReadOnlyList<(string Item, int Count)> loot, Spot at, int away, int most = Content.Floor.SprayMost)
     {
         Obtained(loot);
-        bool afloat = _rooms.Afloat(cell);
+        bool afloat = _rooms.Afloat(at);
         foreach (var (item, count) in SprayRules.Pieces(Stacks.Entries(loot), most))
         {
             int side = away != 0 ? Math.Sign(away) : Random.Below(2) == 0 ? -1 : 1;
@@ -675,7 +684,7 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
                 if (Random.Below(2) == 0) vy = -vy;
                 (vx, vy) = (vx * Content.Floor.SpraySpaceShare / 1000, vy * Content.Floor.SpraySpaceShare / 1000);
             }
-            FloorRules.LayDown(State, new Stack(item, count), cell, vx, _grid.Width, FloorStack.Nobody, vy: vy);
+            FloorRules.LayDown(State, new Stack(item, count), at, vx, _grid, FloorStack.Nobody, vy: vy);
         }
     }
 
@@ -773,11 +782,10 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
     /// <paramref name="peer"/>'s hero died at <paramref name="at"/> (0061): every stack in its own slots that is
     /// not <c>Gear</c> falls there, still, in slot order, for anyone to pick up at once, each a part of one
     /// <see cref="Body"/> named by the peer and this tick. Gear and what is worn stay. Nothing for a creative peer,
-    /// from whom nothing is ever taken; nothing to leave leaves no body. The caller passes a spot on the grid.
+    /// from whom nothing is ever taken; nothing to leave leaves no body. Off the grid in open space it floats there.
     /// </summary>
     public void LeaveBody(int peer, Spot at)
     {
-        int cell = _grid.CellOf(at) ?? throw new InvalidOperationException($"A body left off the grid, at {at}.");
         if (Creative(peer)) return;
         var slots = Inventory(peer).ToArray();
         var left = new List<Stack>();
@@ -790,7 +798,7 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
         if (left.Count == 0) return;
         Stacks.SetInventory(State, peer, slots);
         var body = new Body(peer, State.Ticks);
-        foreach (var s in left) FloorRules.LayDown(State, s, cell, 0, _grid.Width, FloorStack.Nobody, body);
+        foreach (var s in left) FloorRules.LayDown(State, s, at, 0, _grid, FloorStack.Nobody, body);
     }
 
     /// <summary>The first belt slot of <paramref name="peer"/>'s, in slot order, whose battery holds at least <paramref name="amount"/> thousandths of a power-tick; none for none.</summary>
@@ -864,7 +872,8 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
         var problem = DropSide(side => SideOf(c.From, side), c.Src, out var slots)
             ?? Stacks.TakenFrom(slots, c.Src.Slot, c.Count, out _, out _);
         if (problem != null) return problem;
-        return c.Cell < 0 || c.Cell >= _grid.Width * _grid.Height ? "items.noCell" : null;
+        // Off the grid only where space is open (the ship's), and never past the reach (space-layers).
+        return _grid.CellOf(c.At) == null && (_grid.Solid(c.At) || c.At.Reached(_grid.Width, _grid.Height) != c.At) ? "items.noCell" : null;
     }
 
     private void ApplyDrop(Drop c)
@@ -873,7 +882,7 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
             throw new InvalidOperationException("items.drop: refused in apply");
         SetSide(c.From, c.Src, left);
         ForgetEmptied(c.Src);
-        FloorRules.LayDown(State, taken, c.Cell, Math.Sign(c.Facing) * Content.Floor.ThrowSpeed, _grid.Width, c.From);
+        FloorRules.LayDown(State, taken, c.At, Math.Sign(c.Facing) * Content.Floor.ThrowSpeed, _grid, c.From);
     }
 
     /// <summary>Puts the sender into creative mode or out of it, the list kept ascending.</summary>
@@ -907,6 +916,12 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
         var stack = State.Floor[at];
         State.Floor.RemoveAt(at);
         return stack.AsStack();
+    }
+
+    public void Lose(int floorId)
+    {
+        int at = State.Floor.FindIndex(s => s.Id == floorId);
+        if (at >= 0) State.Floor.RemoveAt(at);
     }
 
     private void ApplyPickUp(PickUp c)

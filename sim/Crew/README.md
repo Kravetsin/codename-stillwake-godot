@@ -54,7 +54,7 @@ Heroes: where (as each client says), breathing, passing out.
   awake), a sprint costs `Diet.HungrySprint`; thousandths go to `Owed`, whole units paid. `Works` (Building's `Work`) adds
   `Diet.Work`, hungry `Diet.HungryWork`, to `Worked`, returning whole ticks.
 - **The last breath** (the-last-breath): air run dry starts `Hero.Gasp` at `Crew.LastBreath`, counted down; air back (regen too) ends it, a covered breath only with no grit or lava. Lava, shocks and blows past the air cut `Crew.LastBreathPerUnit` a unit; running, thrust nothing.
-- **Passing out is death**: a spent last breath puts it out `Crew.PassOut` ticks (tool stopped), then made at the spawn, full, dressed, hungry; `LeaveBody` leaves all but gear at its spot, off the grid at the spawn. It clears the air, `CanisterIn`, `Satiety`, `Surplus`, `Owed`, `Worked`.
+- **Passing out is death**: a spent last breath puts it out `Crew.PassOut` ticks (tool stopped), then made at the spawn, full, dressed, hungry; `LeaveBody` leaves all but gear at its spot, on the grid or off it. It clears the air, `CanisterIn`, `Satiety`, `Surplus`, `Owed`, `Worked`.
 - **Degrees** (temperature-gradients, body-temperature): `TemperatureAt(spot)`: `Temperature.Deep` off a closed grid or a map with no
   zone, `Room` aired; afloat `Hull` in the zone, `Temperatures[0]` at the field's line, `Deep` `Field.Deep` past it, grid or not; on a planet `Terrain.TemperatureOf`, open
   sky (band 0, no `BackAt`) `Chill` colder. `Felt` under `LowOf`, `Heat` over `HighOf` (`Bare*` + helmet's + suit's, gear-roles; `Cape.Warmth`

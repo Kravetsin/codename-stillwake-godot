@@ -83,7 +83,7 @@ public partial class BodyView : Node2D
         var rooms = m.Rooms;
         Bodies.Of(m.Items.Floor, _piles, s =>
         {
-            bool space = rooms.Afloat(s.Cell);
+            bool space = rooms.Afloat(s.Spot);
             int drift = space ? FloorSpec.SpaceDrift : 0;
             return (s.X + (s.Vx - drift) * progress, s.Y + (space || s.Vy != 0 ? s.Vy * progress : 0));
         });

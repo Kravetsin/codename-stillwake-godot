@@ -187,7 +187,7 @@ public sealed partial class CreaturesModule
     }
 
     /// <summary>
-    /// Each debris piece past the watermark, in id order, of a kind a guard of this surface's comes with (<c>Surfaces.Kind.Guards</c>):
+    /// Each debris piece past the watermark on the grid, in id order, of a kind a guard of this surface's comes with (<c>Surfaces.Kind.Guards</c>):
     /// one draw, always taken, and the guard clamped to the middle of its top when it comes and the surface is under its cap; then
     /// whether a pack sleeps on it (<see cref="NestOn"/>). The pieces out when a world first runs this all draw on that tick. The
     /// watermark moves past them all.
@@ -199,6 +199,8 @@ public sealed partial class CreaturesModule
         while (from > 0 && pieces[from - 1].Id > State.Watermark) from--;
         for (int i = from; i < pieces.Count; i++)
         {
+            // Creatures stay on the grid till A-4 (space-layers): a piece spawned off it takes no guard or pack, nor their draws.
+            if (!OnGrid(pieces[i])) continue;
             foreach (var guard in Rules.Guards)
                 foreach (var (item, perMille) in guard.Kinds)
                     if (item == pieces[i].Item) Guard(pieces[i], Spec.Get(guard.Species), perMille);

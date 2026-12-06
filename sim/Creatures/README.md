@@ -8,8 +8,8 @@
 | `Arcs.cs` | The arc's hits. |
 | `Bounty.cs` | Catchers sent. |
 | `Clinger.cs` | The sentry's grip. |
-| `Creatures.cs` | Commands, queries, the hit path. |
-| `Dock.cs` | A guard asleep in its dock. |
+| `Creatures.cs` | Commands, queries, hits. |
+| `Dock.cs` | A docked guard. |
 | `Drives.cs` | Grazers' drives. |
 | `Flyer.cs` | A flying body. |
 | `Fuzz.cs` | Desync fuzz. |
@@ -24,14 +24,14 @@
 | `Pounce.cs` | A flight at a hero. |
 | `Prowl.cs` | The spider's hunt; a pry. |
 | `Rules.cs` | Contracts, `RuleBook`. |
-| `Shell.cs` | The snail's shell. |
+| `Shell.cs` | The snail. |
 | `Shoot.cs` | The arc. |
 | `Shots.cs` | Shots, bursts. |
 | `Spawn.cs` | Posts, herds, guards. |
 | `State.cs` | The saved slice. |
 | `Swarm.cs` | A pack's drive. |
-| `Ward.cs` | The spire guards' drive. |
-| `Vent.cs` | The capback's vent. |
+| `Ward.cs` | Spire guards. |
+| `Vent.cs` | The capback. |
 | `Walker.cs` | Steps, leaps, climbs. |
 
 A species (`Content.Creatures`, creatures-are-composed) names a body, life, faction, ranked drives, moves and yields, each a
@@ -57,14 +57,14 @@ pinned (`CreatureContractTests`). The dead go at the blow.
   A `Steady` one no blow cuts.
 - **The sentry:** `Guard`: one within `Notice` alerts it; `AlertTicks` on it pounces within `Strike`, an arc farther; a blow
   it answers so. The pounce crouches `WindUp`, flies `Ticks` at `Speed` at its grudge or the nearest hero's middle; `Return`
-  flies it home. The arc: aimed `Lock` before its wind-up ends, to a wall, `Lingers`. `CutTether` lets a reel go. Its wreck gone, it dies.
+  flies it home. The arc: aimed `Lock` before its wind-up ends, to a wall, `Lingers`. `CutTether` lets a reel go. Its wreck gone or off the grid (A-4), it dies.
 - **Lurkers** (lurker-attacks): walkers on `Guard`, seeing in line. The capback `Vent`s within `Strike` (`Cooldown`); provoked
   (`Provokes`), lobs a harmless puddle `From`..`Reach` (`Leaves`, `Lingers`). The snail's `Shell` opens `Hold` past a hero in
   `Reach`; it bites, a short lunge.
 - **The catcher** (tracker-catchers): a `Hunted` hero gets one `RingFrom..RingTo` columns off, unseen. `Hunt` runs a `Path`,
   beams (`Gunfire`), `Blink`s, a `Salvo`; shut out, a `Lob`. Pounces in `Strike`. Out of `Ticks`, killed or quarryless: `CallOff`.
   Afloat (`Space`): keeps its `Range` at `Accel`, a `Barrage`, a `Missile`; its quarry in a room, thrown `Standoff` off.
-- **Packs** (companion-fights): a far piece may draw a `Nest`, which wakes struck or neared, all out or waits, gone with it.
+- **Packs** (companion-fights): a far piece may draw a `Nest`, which wakes on the grid struck or neared, all out or waits, gone with it.
   `Swarm` rings the nearest hero out, none out roams `Roam` round where it lost them; one `Every` pounces. Afloat, a blow knocks it.
 - **Patches** (`PatchKind`) last `Lasts`; each breath an awake hero in one seen from its middle pays `Damage` (`Shock`, `Stings`).
 - **The warden** (`Posted`, `Ward`): on the beat at a post, its arena's relic standing, a hero in its keep box.
@@ -85,7 +85,7 @@ pinned (`CreatureContractTests`). The dead go at the blow.
   the arc's projectile's, once a hero. **`Release`** (dev): `Place`. **`Threatens(peer)`**: one in `ThreatReach` acts or hunts.
 - **Kept or gone** (0102): out of every keep box, gone `Linger` after; out of a hard box, at once. **Spawning:** on the beat a
   herd of the hero's band's kind, `Spacing` apart, all or none (`PerKeep`, `Max`, `Apart`). **Guards** (`Kind.Guards`): each
-  piece past `Watermark` with a perch draws once: sentries on half.
+  piece on the grid past `Watermark` with a perch draws once: sentries on half.
 
 ## Commands
 
@@ -96,7 +96,7 @@ pinned (`CreatureContractTests`). The dead go at the blow.
 ## Guarantees
 
 - Every creature on the grid, walker or flyer out of solid, a catcher afloat all in `Space`; damage below hit points; ids only grow; at most `Max`;
-  ticks never past a length; a charge, or an arc a hero, hurts once at most; suits in range; a shut shell never hurt; a patch on the grid within `Lasts` (`CreaturesInvariantTests`). No shot leaves its walls or reach, never through solid (`ShotsInvariantTests`).
+  ticks never past a length; a charge, or an arc a hero, hurts once at most; suits in range; a shut shell never hurt; a patch on the grid within `Lasts` (`CreaturesInvariantTests`). No shot leaves its walls or reach nor passes solid (`ShotsInvariantTests`).
 - Nothing to spawn: nothing drawn; only `Watermark` moves.
 
 ## Deliberately not handled

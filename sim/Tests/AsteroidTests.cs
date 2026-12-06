@@ -89,14 +89,19 @@ public class AsteroidTests
     }
 
     [Fact]
-    public void SpawnsNoAsteroidWhereTheBandIsOffTheGridYetTakesItsDraws()
+    public void SpawnsAsteroidsInBandsPastAShortGridsEdges()
     {
-        // A hull filling a short grid: both bands lie past its edges.
+        // A hull filling a short grid: both bands lie past its edges, in open space (space-layers), rows -72 to -28 and 65 to 109.
         var w = new Scenario(DebrisZonesTests.Open(400, 40, 180, 16, 12, 6));
-        w.Run(20_000);
-        Assert.DoesNotContain(Pieces(w), p => p.Zone == DebrisSpec.Asteroids.Id);
-        var beat = ((DebrisState)w.M.Debris.Slice).Beats.Single(b => b.Zone == DebrisSpec.Asteroids.Id);
-        Assert.True(beat.Next > 20_000 - DebrisSpec.Asteroids.Every - DebrisSpec.Asteroids.Jitter);
+        var rows = new HashSet<int>();
+        for (int t = 0; t < 20_000; t++)
+        {
+            w.Run();
+            foreach (var p in Pieces(w).Where(p => p.Zone == DebrisSpec.Asteroids.Id)) rows.Add(Spot.Down(p.Y, 1000));
+        }
+        Assert.NotEmpty(rows);
+        Assert.All(rows, row => Assert.True(row >= 16 - Band.To && row <= 16 - Band.From || row >= 21 + Band.From && row <= 21 + Band.To, $"row {row}"));
+        Assert.Contains(rows, row => row < 0);
     }
 
     // Weapons alike on everything.
@@ -373,7 +378,7 @@ public class AsteroidTests
         foreach (var zone in DebrisSpec.Zones)
             if (pieces.Count(p => p.Zone == zone.Id) is var n && n > zone.Max) return $"{n} pieces of {zone.Id} out";
         int width = w.M.Grid.Width, height = w.M.Grid.Height;
-        var heroes = w.M.Crew.Heroes.Where(h => h.At.X >= 0 && h.At.Y >= 0 && h.At.X < width && h.At.Y < height).Select(h => (h.At.X, h.At.Y)).ToList();
+        var heroes = w.M.Crew.Heroes.Select(h => (h.At.X, h.At.Y)).ToList();
         bool Seen(int x, int y) => heroes.Any(h => Math.Abs(x - h.X) <= DebrisSpec.View.X && Math.Abs(y - h.Y) <= DebrisSpec.View.Y);
         foreach (var p in pieces)
         {
@@ -384,13 +389,13 @@ public class AsteroidTests
             var cells = Enumerable.Range(0, width * height).Where(c => w.M.Grid.StructureAt(c) != Structure.Empty).ToList();
             if (cells.Count == 0) return $"asteroid {p.Id} spawned with no hull";
             int left = cells.Min(c => c % width), right = cells.Max(c => c % width), top = cells[0] / width, bottom = cells[^1] / width;
-            int row = p.Y / 1000;
+            int row = Spot.Down(p.Y, 1000);
             bool above = row >= top - Band.To && row <= top - Band.From, below = row >= bottom + Band.From && row <= bottom + Band.To;
             if (!above && !below) return $"asteroid {p.Id} in row {row}, the hull's rows {top} to {bottom}";
-            // On its lead, or farther right where no hero sees it start but at the grid's last column, as the stream's.
-            int lead = Math.Min(width - 1, right + Band.Lead), start = p.Start / 1000;
-            bool onLead = Seen(lead, row) && lead < width - 1 ? start > lead && (!Seen(start, row) || start == width - 1) : start == lead;
-            if (!onLead || p.Start % 1000 != 500 || p.End != Math.Max(0, left - Band.Lead) * 1000)
+            // On its lead, or farther right where no hero sees it start, as the stream's, on the grid or off it (space-layers).
+            int lead = right + Band.Lead, start = Spot.Down(p.Start, 1000);
+            bool onLead = Seen(lead, row) ? start > lead && !Seen(start, row) : start == lead;
+            if (!onLead || p.Start - start * 1000 != 500 || p.End != (left - Band.Lead) * 1000)
                 return $"asteroid {p.Id} not on its lead";
         }
         return null;

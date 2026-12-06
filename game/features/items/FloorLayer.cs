@@ -57,7 +57,7 @@ public partial class FloorLayer : Node2D
     private readonly List<FloorStack> _lying = [];
     private readonly HashSet<int> _ids = [];
     private readonly List<int> _gone = [];
-    private readonly Dictionary<int, int> _inCell = new(), _placed = new();
+    private readonly Dictionary<Sim.Spot, int> _inCell = new(), _placed = new();
     private readonly Voices _clinks = new(S.World, voices: 4);
 
     public override void _Ready() => AddChild(_clinks);
@@ -95,8 +95,8 @@ public partial class FloorLayer : Node2D
         inCell.Clear();
         placed.Clear();
         foreach (var s in lying)
-            if (Resting(s)) inCell[s.Cell] = inCell.GetValueOrDefault(s.Cell) + 1;
-        var near = Near(hero, grid.Width);
+            if (Resting(s)) inCell[s.Spot] = inCell.GetValueOrDefault(s.Spot) + 1;
+        var near = Near(hero);
         float fade = (float)(elapsedMs / LootLooks.OutlineMs);
         foreach (var s in lying)
         {
@@ -116,7 +116,7 @@ public partial class FloorLayer : Node2D
             }
             else one = was;
             if (one.Tick != tick) (one.Tick, one.FromX, one.FromY, one.ToX, one.ToY) = (tick, one.ToX, one.ToY, s.X, s.Y);
-            bool inSpace = rooms.Afloat(s.Cell);
+            bool inSpace = rooms.Afloat(s.Spot);
             // Between the last two ticks' positions, both the sim's: never past them into a floor or a wall.
             double x = one.FromX + (one.ToX - one.FromX) * progress;
             double y = one.FromY + (one.ToY - one.FromY) * progress;
@@ -128,9 +128,9 @@ public partial class FloorLayer : Node2D
             {
                 if (one.Flying && !inSpace) Landed(one, s);
                 one.Flying = false;
-                int n = inCell.GetValueOrDefault(s.Cell, 1);
-                int i = placed.GetValueOrDefault(s.Cell);
-                placed[s.Cell] = i + 1;
+                int n = inCell.GetValueOrDefault(s.Spot, 1);
+                int i = placed.GetValueOrDefault(s.Spot);
+                placed[s.Spot] = i + 1;
                 x += (i - (n - 1) / 2.0) * Spread * Unit;
             }
             float px = (float)(x / Unit * Cell), py = (float)(y / Unit * Cell);
@@ -138,7 +138,7 @@ public partial class FloorLayer : Node2D
             one.View.Position = new Vector2(px, py);
             one.View.Scale = new Vector2(1 + squash / 2, 1 - squash);
             Pose(one, s, inSpace);
-            one.Outlined = Math.Clamp(one.Outlined + (Within(near, s.Cell) ? fade : -fade), 0, 1);
+            one.Outlined = Math.Clamp(one.Outlined + (Within(near, s.Spot) ? fade : -fade), 0, 1);
             foreach (var piece in one.Pieces) piece.Outline.Visible = one.Outlined > 0;
             if (one.Outlined > 0)
                 foreach (var piece in one.Pieces) piece.Outline.SelfModulate = new Color(LootLooks.OutlineR, LootLooks.OutlineG, LootLooks.OutlineB, LootLooks.OutlineA * one.Outlined);
@@ -200,19 +200,16 @@ public partial class FloorLayer : Node2D
         Stages.Of(Layers.Effects).Flares.Glint(x, y - Cell * 0.4f, 4, (255, 250, 220));
     }
 
-    /// <summary>The cells within <see cref="LootLooks.OutlineReach"/> of the hero's body, as a box: none before it is placed.</summary>
-    private static (int Left, int Top, int Right, int Bottom, int Width) Near(HeroSpot? hero, int width)
+    /// <summary>The spots within <see cref="LootLooks.OutlineReach"/> of the hero's body, as a box: none before it is placed.</summary>
+    private static Sim.Box Near(HeroSpot? hero)
     {
-        if (hero is not { } h) return (1, 1, 0, 0, width);
+        if (hero is not { } h) return Sim.Box.None;
         int reach = LootLooks.OutlineReach, half = Stillwake.Content.Hero.Width / 2;
-        return (Down(h.X - half, Unit) - reach, Down(h.Y - Stillwake.Content.Hero.Height, Unit) - reach,
-            Down(h.X + half - 1, Unit) + reach, Down(h.Y - 1, Unit) + reach, width);
+        return new Sim.Box(Sim.Spot.Down(h.X - half, Unit) - reach, Sim.Spot.Down(h.Y - Stillwake.Content.Hero.Height, Unit) - reach,
+            Sim.Spot.Down(h.X + half - 1, Unit) + reach, Sim.Spot.Down(h.Y - 1, Unit) + reach);
     }
 
-    private static bool Within((int Left, int Top, int Right, int Bottom, int Width) box, int cell) =>
-        cell % box.Width >= box.Left && cell % box.Width <= box.Right && cell / box.Width >= box.Top && cell / box.Width <= box.Bottom;
-
-    private static int Down(int a, int b) => a >= 0 ? a / b : -((-a + b - 1) / b);
+    private static bool Within(Sim.Box box, Sim.Spot at) => box.Contains(at.X, at.Y);
 
     /// <summary>A stack's objects, drawn and added, as many as its count shows; already at rest when first seen (a load, a join), each lies at an angle of its own.</summary>
     private Shown Make(FloorStack s, string picture)

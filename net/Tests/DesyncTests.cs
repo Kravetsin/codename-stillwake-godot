@@ -211,8 +211,13 @@ public class DesyncTests(ITestOutputHelper output)
                 int width = m.Grid.Width;
                 if (sentries.Count == 0)
                 {
-                    if (m.Debris.Pieces.FirstOrDefault(p => Content.Wreckage.SizeOf(p.Item) != null) is { } wreck)
-                        first.Send(new Sim.Creatures.Release(sentry, DebrisModule.CellOf(wreck.X, wreck.Y, width)));
+                    // The first wreck whose middle is on the grid: past it a sentry is let out on none till A-4.
+                    foreach (var wreck in m.Debris.Pieces.Where(p => Content.Wreckage.SizeOf(p.Item) != null))
+                        if (m.Grid.CellOf(Sim.Spot.Under(wreck.X, wreck.Y)) is int cell)
+                        {
+                            first.Send(new Sim.Creatures.Release(sentry, cell));
+                            break;
+                        }
                     return;
                 }
                 var s = sentries[0];

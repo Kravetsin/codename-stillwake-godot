@@ -764,7 +764,7 @@ public partial class Main : Node2D, ITogether
     {
         if (view == null) return null;
         var hero = view.Current;
-        return new HeroSpot(hero.X, hero.Y, hero.Facing, hero.BodyCell(_m.Grid.Width), view.Floats, view.PassedOut);
+        return new HeroSpot(hero.X, hero.Y, hero.Facing, hero.BodySpot, view.Floats, view.PassedOut);
     }
 
     /// <summary>The plan, cables and overlays (<see cref="Hands"/>): the hero's body sways the cables.</summary>
