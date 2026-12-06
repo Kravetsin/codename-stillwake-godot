@@ -194,6 +194,17 @@ public class BuildingTests
     }
 
     [Fact]
+    public void AHeroAboveTheGridsLastColumnBlocksNoWallAtItsFirstCell()
+    {
+        // At (W−1, −1) its old cell was −1, read as the column left of (0, 0): its body covered the grid's first cell.
+        string[] rows = [".........", ".........", "#########"];
+        var w = new Scenario(Layout.Parse(rows), doubled: true).Do(new Crew.Enter(17, -1)).Do(new SetInstant(true)).Run();
+        Assert.Equal(new Spot(17, -1), w.M.Crew.HeroOf(0)!.At);
+        Assert.Null(w.M.Building.Problem(0, Wall, 0));
+        Assert.Equal("building.heroInside", w.M.Building.Problem(17, Wall, 0));
+    }
+
+    [Fact]
     public void RefusesAnInstantWallOnAHeroAsItsLastTickOfWorkWouldBe()
     {
         int hero = At(3, 1) + 18;

@@ -180,7 +180,9 @@ public sealed partial class BuildingModule
     {
         int x = cell % _grid.Width, y = cell / _grid.Width;
         int dx = x * 1000 + 500 - origin.X, dy = y * 1000 + 500 - origin.Y;
-        int sx = 5 * Math.Abs(dx) >= 2 * Math.Abs(dy) ? Math.Sign(dx) : 0, sy = 5 * Math.Abs(dy) >= 2 * Math.Abs(dx) ? Math.Sign(dy) : 0;
+        // In long: a hero far out in space is a billion thousandths away, past an int once multiplied.
+        long ax = Math.Abs((long)dx), ay = Math.Abs((long)dy);
+        int sx = 5 * ax >= 2 * ay ? Math.Sign(dx) : 0, sy = 5 * ay >= 2 * ax ? Math.Sign(dy) : 0;
         if (sx == 0 && sy == 0) return null;
         int bx = x + sx, by = y + sy;
         return bx < 0 || by < 0 || bx >= _grid.Width || by >= _grid.Height ? null : by * _grid.Width + bx;

@@ -26,7 +26,7 @@ public static class Report
     public static Command? Of(ICrewQueries crew, IRoomsQueries rooms, IAtmosphereQueries air, IGridQueries grid, int id, Hero hero, int tick, int reported,
         int every = Stillwake.Content.Crew.ReportEvery)
     {
-        var at = hero.BodySpot;
+        var at = hero.BodySpot.Reached(grid.Width, grid.Height);
         var known = crew.HeroOf(id);
         if (known != null && rooms.RoomAt(known.At) == rooms.RoomAt(at) && Aired(known.At) == Aired(at) && crew.ByPod(known.At) == crew.ByPod(at))
             return known.At != at && tick - reported >= every ? new Enter(at.X, at.Y) : null;

@@ -298,7 +298,7 @@ public partial class BoltView : Node2D
             if (helmet > 0)
                 foreach (var (feet, _) in _heroes())
                 {
-                    var spot = new Spot((int)feet.X / Cell, (int)(feet.Y - 1) / Cell);
+                    var spot = new Spot(Spot.Down(Mathf.FloorToInt(feet.X), Cell), Spot.Down(Mathf.FloorToInt(feet.Y - 1), Cell));
                     if (Math.Abs(spot.X - glowing.Cell % _grid.Width) <= glowing.Spread && _crew.OpenSky(spot))
                         Burning(new Vector2(feet.X, feet.Y - 5 * Cell - 0.5f), helmet, 77);
                 }

@@ -39,10 +39,11 @@ public partial class BreatheDemo : Control
                 : i == Spec.Inventory.Slots + Spec.Inventory.Equipment.ToList().IndexOf(Spec.Suit.Slot) ? new JsonObject { ["item"] = Spec.Suit.Basic, ["count"] = 1 }
                 : i == Spec.Inventory.Slots ? new JsonObject { ["item"] = Spec.Helmet.Basic, ["count"] = 1 } : null);
         items["inventories"] = new JsonArray(new JsonObject { ["id"] = 0, ["slots"] = slots });
+        int width = (int)root["slices"]!["grid"]!["width"]!, at = (int)root["slices"]!["crew"]!["spawn"]! - 15;
         root["slices"]!["crew"]!["heroes"] = new JsonArray(new JsonObject
         {
             ["id"] = 0,
-            ["cell"] = (int)root["slices"]!["crew"]!["spawn"]! - 15,
+            ["at"] = new JsonObject { ["x"] = at % width, ["y"] = at / width },
             ["air"] = suit,
             ["out"] = 0,
             ["exerting"] = false,

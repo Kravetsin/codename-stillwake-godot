@@ -108,7 +108,7 @@ public sealed partial class HazardsModule
         for (int i = 0; i < heroes.Count; i++)
         {
             var hero = heroes[i];
-            if (_crew.OpenSky(hero.At) && Math.Abs(hero.At.X - x) <= strike.Spread) _crewOps.Shock(hero.Id, rule.Shock, Harm.Lightning);
+            if (_grid.CellOf(hero.At) != null && _crew.OpenSky(hero.At) && Math.Abs(hero.At.X - x) <= strike.Spread) _crewOps.Shock(hero.Id, rule.Shock, Harm.Lightning);
         }
     }
 

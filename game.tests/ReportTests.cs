@@ -158,6 +158,17 @@ public class ReportTests
         Assert.Equal(Entered(At(40, 1, 60), 120), new Enter(s.M.Crew.HeroOf(0)!.At.X, s.M.Crew.HeroOf(0)!.At.Y));
     }
 
+    [Fact]
+    public void AHeroPastTheReachIsReportedOnceAtTheClampedSpotNotOnEveryClock()
+    {
+        var s = TwoRooms();
+        int reach = Stillwake.Content.Space.Reach;
+        var far = new Hero((s.M.Grid.Width + reach + 50) * Unit, 4 * Unit, 0, 0, false, 1);
+        Tell(s, far);
+        Assert.Equal(new Spot(s.M.Grid.Width - 1 + reach, far.BodySpot.Y), s.M.Crew.HeroOf(0)!.At);
+        Assert.Null(ReportOf(s.M, far, tick: 1000, reported: 0));
+    }
+
     // Threatened: Terraria's way (2026-10-26-creatures-are-composed).
 
     [Fact]

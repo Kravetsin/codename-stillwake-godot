@@ -15,4 +15,11 @@ public readonly record struct Spot(int X, int Y)
         int q = a / b;
         return a % b < 0 ? q - 1 : q;
     }
+
+    /// <summary>
+    /// This spot clamped to <c>Space.Reach</c> past a grid <paramref name="width"/> by <paramref name="height"/> cells every way: where a hero
+    /// entered here is held, so a client reporting a body past it compares the same spot.
+    /// </summary>
+    public Spot Reached(int width, int height) =>
+        new(Math.Clamp(X, -Content.Space.Reach, width - 1 + Content.Space.Reach), Math.Clamp(Y, -Content.Space.Reach, height - 1 + Content.Space.Reach));
 }

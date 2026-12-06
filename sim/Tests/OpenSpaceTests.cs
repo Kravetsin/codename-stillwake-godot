@@ -72,10 +72,11 @@ public class OpenSpaceTests
     }
 
     [Fact]
-    public void TheDeepsSpansRunFromTheFieldsLineToTheEdgeOfAWorldOfContentsSize()
+    public void TheDeepsSpansRunFromTheFieldsLineToTheEdgeOfTodaysWorld()
     {
-        Assert.Equal((Content.World.Width - Content.World.ZoneWidth) / 2 - Content.Field.Margin, Content.Field.Deep.X);
-        Assert.Equal((Content.World.Height - Content.World.ZoneHeight) / 2 - Content.Field.Margin, Content.Field.Deep.Y);
+        // Today's 2048×1024 world round its 1024×512 zone, pinned: a smaller grid (A-6) must not move them.
+        Assert.Equal((2048 - 1024) / 2 - Content.Field.Margin, Content.Field.Deep.X);
+        Assert.Equal((1024 - 512) / 2 - Content.Field.Margin, Content.Field.Deep.Y);
     }
 
     [Fact]

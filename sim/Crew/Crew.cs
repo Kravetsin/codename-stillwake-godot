@@ -219,7 +219,7 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
         Handles<Enter>(_ => null, c =>
         {
             var hero = HeroOf(c.From);
-            var at = Reached(c.X, c.Y);
+            var at = new Spot(c.X, c.Y).Reached(_grid.Width, _grid.Height);
             if (hero != null)
             {
                 hero.At = at;
@@ -529,10 +529,6 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
         return new() { Pod = pods[0], Spawn = pods[0] + y * layout.Width + x };
     }
 
-    /// <summary>The spot (<paramref name="x"/>, <paramref name="y"/>) clamped to <c>Space.Reach</c> past the grid every way.</summary>
-    private Spot Reached(int x, int y) =>
-        new(Math.Clamp(x, -Content.Space.Reach, _grid.Width - 1 + Content.Space.Reach), Math.Clamp(y, -Content.Space.Reach, _grid.Height - 1 + Content.Space.Reach));
-
     /// <summary>Whether <paramref name="at"/> is within <c>Crew.PodReach</c> cells of every side of the pod, either way.</summary>
     public bool ByPod(Spot at)
     {
@@ -789,7 +785,7 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
         if (carried is not Hero hero) return;
         // A seat's hero is on one surface only: one here already is our bug.
         if (HeroOf(peer) != null) throw new InvalidOperationException($"crew: peer {peer} arrives where its hero is already");
-        hero.At = at is { } spot ? Reached(spot.X, spot.Y) : _grid.SpotOf(State.Spawn);
+        hero.At = at is { } spot ? spot.Reached(_grid.Width, _grid.Height) : _grid.SpotOf(State.Spawn);
         Add(hero);
     }
 
