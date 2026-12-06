@@ -352,14 +352,22 @@ public class AimTests
 
     // A piece of debris under the pointer.
 
-    /// <summary>A hull of one block in the corner, for the debris to fly past, run until the first piece is out, one small enough to take in hand: 24 cells by 16.</summary>
+    /// <summary>
+    /// A hull of one block in the corner, for the debris to fly past, run until the first piece is out, one small enough to take in
+    /// hand: 24 cells by 16; set on the grid's last column and within its rows, as the stream started it before open space.
+    /// </summary>
     private static TestWorld Corner()
     {
         for (uint seed = 1; ; seed++)
         {
             var w = new TestWorld(Layout.Parse(["#".PadRight(12), .. Enumerable.Repeat(new string(' ', 12), 7)]).Doubled(), seed);
             for (int i = 0; i < Spec.Debris.Every; i++) w.Step();
-            if (Spec.Wreckage.HpOf(w.M.Debris.Pieces[0].Item) == null) return w;
+            if (Spec.Wreckage.HpOf(w.M.Debris.Pieces[0].Item) != null) continue;
+            return w.Edit(root =>
+            {
+                var first = root["slices"]!["debris"]!["pieces"]![0]!;
+                (first["x"], first["start"], first["y"]) = (23_500, 23_500, Math.Clamp((int)first["y"]!, 500, 15_500));
+            });
         }
     }
 

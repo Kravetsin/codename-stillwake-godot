@@ -171,7 +171,7 @@ public class ModulesTests
     { DebrisAtStart = Content.Debris.Max };
 
     [Theory]
-    [InlineData(4u)]
+    [InlineData(5u)]
     [InlineData(11u)]
     public void SavesLoadsAndKeepsTwoWorldsAlikeWhileDebrisNetsCatchAndAreCollected(uint seed)
     {
