@@ -4,8 +4,8 @@
 
 | File | Purpose |
 | --- | --- |
-| `Debris.cs` | The module, its queries and operations: `Grab`, `Catch`, `HewWrecks`, `HewPieces`, `Unreel`, `Hit`, `Found`. |
-| `Drift.cs` | The system: pieces move, are caught or gone; zones and deliveries spawn. |
+| `Debris.cs` | The module, queries, operations: `Grab`, `Catch`, `HewWrecks`, `HewPieces`, `Unreel`, `Hit`, `Found`. |
+| `Drift.cs` | Pieces move, are caught or gone; zones and deliveries spawn. |
 | `Lines.cs` | Lines and the host player's feed: `Hook`, `Wind`, `LetGo`, `Moved`. |
 | `Fuzz.cs` | Commands for the desync suite. |
 | `Nets.cs` | The nets: the catch, `Collect`, a net gone. |
@@ -32,7 +32,7 @@ each stretch's (`ByHull`, stretches-of-space).
 ## Rules
 
 - Each tick: a gone net drops its catch; a line whose hero is gone, out or in a room goes; each piece moves by `Vx`,
-  `Vy` (`-Speed`, 0 as spawned), turning by `Spin`; gone by its zone's rule (despawn) or past `Space.Reach`;
+  `Vy` (`-Speed`, 0 as spawned), turning by `Spin`; gone by its zone's rule (despawn) or, unlined, past `Space.Reach` (a towed one held at it);
   then the catch, floating loot, in id order; then each zone, in content order, on its beat.
 - **Tumble** (debris-tumble): `Angle`, `Spin` from the id (`TumbleOf`); a wreck is met by its turned box (`Shape`).
 - **No zone on a surface without debris** (`Surfaces.Kind.Debris`, 0076): nothing spawns.
@@ -46,7 +46,7 @@ each stretch's (`ByHull`, stretches-of-space).
   by its tier, a speed; past the reach, in a stream's box or a view, none. `End` 0, `SeenAt` the clock.
 - **Despawn** (space-layers): never on a line. Far: kept seen in a hero's `Keep` box, then while in a `Hard` box under
   `Linger`. Stream: unseen left of its box, or above or below it short of its lead; no hull, past `End`. Others: past `End`, unseen.
-- **Floating loot**: a floor stack off the grid, no body's, out of `NearShip` (the zone grown by `Keep`) goes by the far
+- **Floating loot**: a floor stack, no body's, out of `NearShip` (the zone grown by `Keep`) goes by the far
   rule (`StacksSeen`), through `Items.Lose`.
 - **First tick:** `Layout.DebrisAtStart` of the stream goes out (at most `Max`), spread along its way.
 - **`Grab(Piece)`** (0034): the sender gets the item, or a container's `Loot`, the rest at the

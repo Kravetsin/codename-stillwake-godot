@@ -159,7 +159,7 @@ The audit of every grid bound with its file:line was made on `899c9e15`; each st
 
 - Debris: `Debris.CellOf` is gone; loot, deliveries, `PieceAt` and the net's catch go by `Spot.Under`; `Outside` by spot, so
   grab, hew and hook work outside. `FindHeroes` takes every hero's `At`, on the grid or off it.
-- Drift: nothing ends at the grid's edge; only `Space.Reach` ends a piece's way (`InReach`). Starts and ends are not
+- Drift: nothing ends at the grid's edge; only `Space.Reach` ends an unlined piece's way (`Reached`). Starts and ends are not
   clamped: the stream and a delivery start `Lead` right of the hull, the band's rows and the far ring spawn off the grid too
   (the far ring not past the reach). `Gone(piece)`: never on a line; **far** by `Kept` as before; **stream** only unseen
   out of its box (left of it, or above or below it short of its lead; with no hull past `End`), so never before it reaches
@@ -168,7 +168,10 @@ The audit of every grid bound with its file:line was made on `899c9e15`; each st
   one in `NearShip` (the build zone grown by the far keep box) seen always; any other seen while in some hero's keep box,
   its last seen in the saved `StacksSeen` (by stack id, new entries from the tick before), lost out of every hard box or
   unseen for `Linger` through the new `IItemsOps.Lose`, in id order. Items' existing `Floor` query serves; no new one.
-- Lines: `Moved` clamps to `Reach` in a `long`; `Lost()` went. A towed piece is never removed, its `SeenAt` kept current.
+- Lines: `Moved` and the drift clamp a towed piece at `Reach` (in a `long`); `Lost()` went. A towed piece is never removed,
+  its `SeenAt` kept current.
+- Creatures, till A-4: a guard or pack spawns, and a nest wakes, only on a wreck whose middle is on the grid; a sentry dies
+  once its wreck's middle drifts off it, as at the old edge.
 - Items: `Drop`, `Stash`, `DropAt`, `Spray`, `LayDown`, `NoteDelivered` and `Gain.At` take a spot; `items.noCell` fires only
   where Grid answers solid (a planet's or vessel's edge) or past the reach; `FloorStack.Cell` is `int?`, null off the grid
   (written only when set), with `Spot` read from its position; stacks with no cell never merge; Floor.cs pushes and reads
@@ -182,10 +185,14 @@ The audit of every grid bound with its file:line was made on `899c9e15`; each st
   death outside leaves the body till `BodyLasts`; `Drop` and `Stash` outside; a full bag's overflow floats; still stacks
   never merge off the grid; on a planet a drop off the grid refused; the invariant, proved to bite by keeping lost stacks
   and far pieces). Elsewhere: a delivery lasts off the grid to its `End` (`DeliveriesTests`); band rows past a short grid
-  (`AsteroidTests`); a line 1 000 cells out and the feed's clamp (`LinesTests`). Edge-removal tests now expect open space;
-  the items fuzz drops and stashes up to just past `Reach`, and the arc-module conservation properties set aside drops off
-  the grid (`ArcModuleTests.Loses`), which float away unseen.
-- Left for A-4: creatures and `Release` still read cells; a net catches only on the grid. The client's `Aim` off the grid
+  (`AsteroidTests`); a line 1 000 cells out, a towed piece held at the reach and the feed's clamp (`LinesTests`); a sentry dying
+  with its wreck off the grid, none spawned on one there (`SentryTests`); loot seen far off saved and loaded, gone on the
+  same tick (`OpenSpaceDebrisTests`). Edge-removal tests now expect open space;
+  the items fuzz drops and stashes up to just past `Reach`; Debris' fuzz floats the
+  sender's items by its hero out past the ship, so the generic suites save worlds with `StacksSeen`; and the arc-module conservation properties set aside drops off
+  the grid (`ArcModuleTests.Loses`), which float away unseen. The nets suite's hull is 60 rows and runs 1 200 ticks:
+  the stream, no longer clamped to the grid, spreads its pieces over some 260 columns.
+- Left for A-4: creatures ride wrecks off the grid; creatures and `Release` still read cells; a net catches only on the grid. The client's `Aim` off the grid
   falls back to the hero's cell (A-5).
 
 ### A-4 — Creatures outside (~450 lines; a format step)
