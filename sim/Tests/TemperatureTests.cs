@@ -60,7 +60,7 @@ public class TemperatureTests
         var w = new Scenario(Open, doubled: true) { Bare = bare };
         w.M.Crew.Where = w.M.Sky.Where = new On(kind);
         if (night) ((SkyState)w.M.Sky.Slice).Time = kind.Cycle!.Length - kind.Cycle.Night;
-        return w.Do(new Enter(Cell(w, 3, 2)) { From = 0 }).Run();
+        return w.Do(new EnterCell(Cell(w, 3, 2)) { From = 0 }).Run();
     }
 
     private static int Cell(Scenario w, int x, int y) => y * w.M.Grid.Width + x;
@@ -77,15 +77,15 @@ public class TemperatureTests
     public void AboardAnAirlessCellInTheZoneIsTheHullsAndOffTheGridIsTheDeepsOnAnySurface()
     {
         var w = new Scenario(PodRoom);
-        w.Do(new Enter(Beyond) { From = 0 }).Run();
+        w.Do(new EnterCell(Beyond) { From = 0 }).Run();
         int size = w.M.Grid.Width * w.M.Grid.Height;
-        Assert.Equal(Content.Temperature.Hull, w.M.Crew.TemperatureAt(Beyond));
-        Assert.Equal((Content.Temperature.Deep, Content.Temperature.Deep), (w.M.Crew.TemperatureAt(-1), w.M.Crew.TemperatureAt(size)));
+        Assert.Equal(Content.Temperature.Hull, w.M.Crew.TemperatureAt(w.SpotOf(Beyond)));
+        Assert.Equal((Content.Temperature.Deep, Content.Temperature.Deep), (w.M.Crew.TemperatureAt(w.SpotOf(-1)), w.M.Crew.TemperatureAt(w.SpotOf(size))));
         var planet = OpenGround(Content.PlanetTypes.First, night: true);
         int width = planet.M.Grid.Width;
-        // A small negative cell rounds into row 0, one past the bottom into the deepest band: neither is a cell.
-        Assert.Equal(Content.Temperature.Deep, planet.M.Crew.TemperatureAt(-1));
-        Assert.Equal(Content.Temperature.Deep, planet.M.Crew.TemperatureAt(width * planet.M.Grid.Height + width));
+        // A spot over the grid and one past its bottom: neither is a cell, and a planet is closed past its grid.
+        Assert.Equal(Content.Temperature.Deep, planet.M.Crew.TemperatureAt(planet.SpotOf(-1)));
+        Assert.Equal(Content.Temperature.Deep, planet.M.Crew.TemperatureAt(planet.SpotOf(width * planet.M.Grid.Height + width)));
     }
 
     [Fact]
@@ -111,21 +111,21 @@ public class TemperatureTests
     public void TheNightReachesOnlyTheTopBandUnderTheOpenSky()
     {
         var top = OpenGround(InBand(0), night: true);
-        Assert.Equal(Content.PlanetTypes.First.Temperatures[0] - Content.Sky.First.Chill, top.M.Crew.TemperatureAt(HeroOf(top).Cell));
+        Assert.Equal(Content.PlanetTypes.First.Temperatures[0] - Content.Sky.First.Chill, top.M.Crew.TemperatureAt(HeroOf(top).At));
         var garden = OpenGround(InBand(1), night: true);
-        Assert.Null(garden.M.Grid.BackAt(HeroOf(garden).Cell));
-        Assert.Equal(Content.PlanetTypes.First.Temperatures[1], garden.M.Crew.TemperatureAt(HeroOf(garden).Cell));
-        Assert.Equal(0, garden.M.Crew.Felt(0, HeroOf(garden).Cell));
+        Assert.Null(garden.M.Grid.BackAt(HeroOf(garden).At));
+        Assert.Equal(Content.PlanetTypes.First.Temperatures[1], garden.M.Crew.TemperatureAt(HeroOf(garden).At));
+        Assert.Equal(0, garden.M.Crew.Felt(0, HeroOf(garden).At));
         // The deep bands' heat costs nothing yet: no body withstands less than it.
         var ember = OpenGround(InBand(3), night: false, bare: true);
-        Assert.Equal((Content.PlanetTypes.First.Temperatures[3], 0), (ember.M.Crew.TemperatureAt(HeroOf(ember).Cell), ember.M.Crew.Felt(0, HeroOf(ember).Cell)));
+        Assert.Equal((Content.PlanetTypes.First.Temperatures[3], 0), (ember.M.Crew.TemperatureAt(HeroOf(ember).At), ember.M.Crew.Felt(0, HeroOf(ember).At)));
     }
 
     [Fact]
     public void TheHelmetsAndTheBodysDegreesAddThenTheCapesSetWhatIsWithstood()
     {
         var w = new Scenario(PodRoom) { Bare = true };
-        w.Do(new Enter(Beyond) { From = 0 }).Run();
+        w.Do(new EnterCell(Beyond) { From = 0 }).Run();
         Assert.Equal(Content.Temperature.BareLow, w.M.Crew.LowOf(0));
         w.Wear(0, Content.Helmet.Basic);
         Assert.Equal(-50, w.M.Crew.LowOf(0));
@@ -133,9 +133,9 @@ public class TemperatureTests
         Assert.Equal(-110, w.M.Crew.LowOf(0));
         w.Wear(0, Content.Cape.Item);
         Assert.Equal(-110 - Content.Cape.Warmth, w.M.Crew.LowOf(0));
-        Assert.Equal(0, w.M.Crew.Felt(0, Beyond));
+        Assert.Equal(0, w.M.Crew.Felt(0, w.SpotOf(Beyond)));
         // No hero, nothing felt.
-        Assert.Equal(0, w.M.Crew.Felt(1, Beyond));
+        Assert.Equal(0, w.M.Crew.Felt(1, w.SpotOf(Beyond)));
     }
 
     [Fact]
@@ -146,7 +146,7 @@ public class TemperatureTests
             .Wear(0, Content.Helmet.Basic).Wear(0, Content.Suit.Regen);
         w.Put(Content.Inventory.Slots + Content.Inventory.Equipment.ToList().IndexOf(Content.Charge.Belt), new Items.Stack("battery", 1, Content.Charge.Battery));
         w.Do(new SuitMode(true) { From = 0 }).Run();
-        Assert.Equal(10, w.M.Crew.Felt(0, HeroOf(w).Cell));
+        Assert.Equal(10, w.M.Crew.Felt(0, HeroOf(w).At));
         HeroOf(w).Air = 0;
         Breaths(w, 2 * Content.Crew.LastBreath / Content.Crew.BreathEvery);
         Assert.Equal((0, 0), (HeroOf(w).Out, HeroOf(w).Gasp));
@@ -188,7 +188,7 @@ public class TemperatureTests
     public void HeatIsTheDegreesPastTheGearsHighTheCapeFiveLowerAndNoColdBesides(int degrees, string? body, bool caped, int heat)
     {
         var w = InHeat(degrees, body, caped);
-        int cell = HeroOf(w).Cell;
+        var cell = HeroOf(w).At;
         Assert.Equal(degrees, w.M.Crew.TemperatureAt(cell));
         Assert.Equal((body == null ? 40 : body == Content.Suit.Heat ? 60 : 50) - (caped ? Content.Cape.Warmth : 0), w.M.Crew.HighOf(0));
         Assert.Equal((heat, 0), (w.M.Crew.Heat(0, cell), w.M.Crew.Felt(0, cell)));
@@ -209,8 +209,8 @@ public class TemperatureTests
             Breaths(w, 10);
         }
         Assert.Equal(HeroOf(calm).Air, HeroOf(hot).Air);
-        Assert.Equal(0, calm.M.Crew.Heat(0, HeroOf(calm).Cell));
-        Assert.Equal(caped ? 15 : 10, hot.M.Crew.Heat(0, HeroOf(hot).Cell));
+        Assert.Equal(0, calm.M.Crew.Heat(0, HeroOf(calm).At));
+        Assert.Equal(caped ? 15 : 10, hot.M.Crew.Heat(0, HeroOf(hot).At));
     }
 
     [Fact]
@@ -220,7 +220,7 @@ public class TemperatureTests
         var w = InHeat(60, Content.Suit.Regen);
         w.Put(Content.Inventory.Slots + Content.Inventory.Equipment.ToList().IndexOf(Content.Charge.Belt), new Items.Stack("battery", 1, Content.Charge.Battery));
         w.Do(new SuitMode(true) { From = 0 }).Run();
-        Assert.Equal(10, w.M.Crew.Heat(0, HeroOf(w).Cell));
+        Assert.Equal(10, w.M.Crew.Heat(0, HeroOf(w).At));
         HeroOf(w).Air = 0;
         Breaths(w, 2 * Content.Crew.LastBreath / Content.Crew.BreathEvery);
         Assert.Equal((0, 0), (HeroOf(w).Out, HeroOf(w).Gasp));
@@ -237,7 +237,8 @@ public class TemperatureTests
         return Prop.ForAll(cases.ToArbitrary(), c =>
         {
             var w = InHeat(c.degrees, c.body, c.caped);
-            int cell = HeroOf(w).Cell, felt = w.M.Crew.Felt(0, cell), heat = w.M.Crew.Heat(0, cell);
+            var cell = HeroOf(w).At;
+            int felt = w.M.Crew.Felt(0, cell), heat = w.M.Crew.Heat(0, cell);
             return (felt == 0 || heat == 0).Label($"{c}: felt {felt}, heat {heat}");
         });
     }
@@ -251,6 +252,6 @@ public class TemperatureTests
         Assert.Equal(600, HeroOf(w).Spared);
         Breaths(w, 10);
         Assert.Equal(600, HeroOf(w).Spared);
-        Assert.Equal(5, w.M.Crew.Felt(0, HeroOf(w).Cell));
+        Assert.Equal(5, w.M.Crew.Felt(0, HeroOf(w).At));
     }
 }

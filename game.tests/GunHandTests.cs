@@ -116,7 +116,7 @@ public class GunHandTests
     {
         string open = new('.', 60), ground = new('#', 60);
         var layout = Layout.Parse([.. Enumerable.Repeat(open, 20), ground, ground]) with { Kind = Spec.Surfaces.TestStrip.Id };
-        var w = new TestWorld(layout).Step(new Sim.Crew.Enter(19 * 60 + 2)).Give(0, (Nailer.Item, 1), (Spec.Shots.Nail.Id, 5));
+        var w = new TestWorld(layout).Step(new EnterCell(19 * 60 + 2)).Give(0, (Nailer.Item, 1), (Spec.Shots.Nail.Id, 5));
         var hand = new GunHand();
         // Up and right at 45°, from just over the ground.
         var fire = hand.Step(16, pressed: true, Nailer, (2500, 19_900), 224, Spec.Shots.Nail).Fire!;
@@ -153,7 +153,7 @@ public class GunHandTests
     {
         string open = new('.', 60), ground = new('#', 60);
         var layout = Layout.Parse([.. Enumerable.Repeat(open, 20), ground, ground]) with { Kind = Spec.Surfaces.TestStrip.Id };
-        var w = new TestWorld(layout).Step(new Sim.Crew.Enter(19 * 60 + 2)).Give(0, (Nailer.Item, 1), (Spec.Shots.Nail.Id, ToKill + 1))
+        var w = new TestWorld(layout).Step(new EnterCell(19 * 60 + 2)).Give(0, (Nailer.Item, 1), (Spec.Shots.Nail.Id, ToKill + 1))
             .Step(new Release(Spec.Creatures.Loper.Id, 19 * 60 + 30)).Step(new Release(Spec.Creatures.Loper.Id, 19 * 60 + 34));
         var first = w.M.Creatures.Creatures[0];
         (int x, int y) = (first.X - 3000, first.Y - 2000);
@@ -186,7 +186,7 @@ public class GunHandTests
     {
         string open = new('.', 60), ground = new('#', 60);
         var layout = Layout.Parse([.. Enumerable.Repeat(open, 20), ground, ground]) with { Kind = Spec.Surfaces.TestStrip.Id };
-        var w = new TestWorld(layout).Step(new Sim.Crew.Enter(19 * 60 + 2)).Give(0, (Nailer.Item, 1), (Spec.Shots.Nail.Id, ToKill + 1))
+        var w = new TestWorld(layout).Step(new EnterCell(19 * 60 + 2)).Give(0, (Nailer.Item, 1), (Spec.Shots.Nail.Id, ToKill + 1))
             .Step(new Release(Spec.Creatures.Loper.Id, 19 * 60 + 30));
         var loper = w.M.Creatures.Creatures.Single();
         (int x, int y) = (loper.X - 3000, loper.Y - 2000);

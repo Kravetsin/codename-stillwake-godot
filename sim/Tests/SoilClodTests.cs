@@ -17,7 +17,7 @@ public class SoilClodTests
         int hits = (WreckageSpec.HpOf("soilClod")!.Value + Weapons.Axe.Damage - 1) / Weapons.Axe.Damage;
         var w = new Scenario(DebrisZonesTests.Open(20, 8, 1, 1, w: 1, h: 1), seed).Run(DebrisSpec.Every);
         w.M.Debris.Pieces[0].Item = "soilClod";
-        w.Do(new Enter(1 * 20 + 12)).Run();
+        w.Do(new EnterCell(1 * 20 + 12)).Run();
         for (int i = 0; i < hits - 1; i++) w.Do(HewTesting.Hit(w, w.M.Debris.Pieces[0].Id, Weapons.Axe.Item));
         w.Run();
         Assert.Single(w.M.Debris.Pieces);

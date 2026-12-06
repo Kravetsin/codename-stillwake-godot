@@ -46,7 +46,7 @@ public class BlastChargeTests
             Kind = Spec.Surfaces.TestStrip.Id,
             Flora = flora ?? [],
         };
-        return new Scenario(layout).Do(new Crew.Enter(9 * W + 2)).GiveItems(0, (Charge, 5)).Wields(Charge).Run();
+        return new Scenario(layout).Do(new EnterCell(9 * W + 2)).GiveItems(0, (Charge, 5)).Wields(Charge).Run();
     }
 
     /// <summary>A charge thrown from the middle of the cell at (<paramref name="column"/>, <paramref name="row"/>).</summary>
@@ -212,7 +212,7 @@ public class BlastChargeTests
     [Fact]
     public void AboardTheShipItCracksTheHullAndBreaksNone()
     {
-        var w = new Scenario(".....#....\n..........\n##########", cells: true).Do(new Crew.Enter(12)).GiveItems(0, (Charge, 1)).Wields(Charge).Run();
+        var w = new Scenario(".....#....\n..........\n##########", cells: true).Do(new EnterCell(12)).GiveItems(0, (Charge, 1)).Wields(Charge).Run();
         var end = Thrown(w, At(1, 0, Right));
         Assert.True(end.Burst >= 0);
         Assert.Equal(0, Count(w, Charge));
@@ -245,7 +245,7 @@ public class BlastChargeTests
     {
         // The ship's open space past its zone: nothing built there, but the wrecks drifting in it.
         var layout = Layout.Parse(string.Join('\n', Enumerable.Repeat(new string('.', 320), 20))) with { Zone = new Box(0, 0, 15, 19) };
-        var w = new Scenario(layout).Do(new Crew.Enter(10 * 320 + 2)).GiveItems(0, (Charge, 1)).Wields(Charge).Run();
+        var w = new Scenario(layout).Do(new EnterCell(10 * 320 + 2)).GiveItems(0, (Charge, 1)).Wields(Charge).Run();
         var debris = (DebrisState)w.M.Debris.Slice;
         var struck = new Piece { Id = debris.NextId++, Zone = Spec.Debris.Far.Id, Item = "engineBlock", X = 30_000, Y = 10_000, Start = 30_000, SeenAt = debris.Clock };
         debris.Pieces.Add(struck);
@@ -302,7 +302,7 @@ public class BlastChargeTests
             ..........OOOOOO#...
             ..........OOOOOO#...
             ####################
-            """)).Do(new Crew.Enter(5 * 20 + 2)).GiveItems(0, (Charge, 1)).Wields(Charge).Run();
+            """)).Do(new EnterCell(5 * 20 + 2)).GiveItems(0, (Charge, 1)).Wields(Charge).Run();
         var end = Thrown(w, new Fire(Charge, 3 * Unit + Unit / 2, 2 * Unit + Unit / 2, Right));
         Assert.True(end.Met);
         Assert.True(end.Burst >= 0);

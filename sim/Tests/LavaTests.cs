@@ -45,31 +45,32 @@ public class LavaTests
         var w = World(bare: bare);
         while (w.Crew().Clock % Content.Crew.BreathEvery != Content.Crew.BreathEvery - 1) w.Run();
         // Brought in on a breath's tick, before the crew's system runs: that breath is the first it pays, and a whole breath later the next.
-        w.Do(new Enter(cell) { From = 0 }).Run();
+        w.Do(new EnterCell(cell) { From = 0 }).Run();
         return w;
     }
 
     [Fact]
     public void BurnsAHeroInItOrStandingOnItNotOneAboveItOrBeside()
     {
-        var crew = World().M.Crew;
+        var world = World();
+        var crew = world.M.Crew;
         // In the lava, a row over it, standing on it: the feet two rows under the reported middle.
-        Assert.True(crew.Burns(At(4, 4)));
-        Assert.True(crew.Burns(At(4, 3)));
-        Assert.True(crew.Burns(OnLava));
+        Assert.True(crew.Burns(world.SpotOf(At(4, 4))));
+        Assert.True(crew.Burns(world.SpotOf(At(4, 3))));
+        Assert.True(crew.Burns(world.SpotOf(OnLava)));
         // A jump's height over it, on the stone ledge beside it, under it in the bedrock, off the grid: nothing.
-        Assert.False(crew.Burns(At(4, 1)));
-        Assert.False(crew.Burns(At(0, 2)));
-        Assert.False(crew.Burns(At(4, 5)));
-        Assert.False(crew.Burns(-1));
-        Assert.False(crew.Burns(At(0, 6)));
+        Assert.False(crew.Burns(world.SpotOf(At(4, 1))));
+        Assert.False(crew.Burns(world.SpotOf(At(0, 2))));
+        Assert.False(crew.Burns(world.SpotOf(At(4, 5))));
+        Assert.False(crew.Burns(world.SpotOf(-1)));
+        Assert.False(crew.Burns(world.SpotOf(At(0, 6))));
     }
 
     [Fact]
     public void BareTheLavaBurnsTheSameTheColdTakingNoAirSoTheLungsAndTheLastBreathGoOnTheSecondBreath()
     {
         var w = BroughtIn(OnLava, bare: true);
-        Assert.True(w.M.Crew.Felt(0, OnLava) > 0);
+        Assert.True(w.M.Crew.Felt(0, w.SpotOf(OnLava)) > 0);
         Assert.Equal(Content.Crew.Lungs - 1 - LavaSpec.Burn, HeroOf(w).Air);
         w.Run(Content.Crew.BreathEvery);
         // What the burn takes past the lungs cuts the last breath, more units than it has breaths (2026-11-05-the-last-breath).
@@ -82,7 +83,7 @@ public class LavaTests
     {
         var w = World();
         while (w.Crew().Clock % Content.Crew.BreathEvery != Content.Crew.BreathEvery - 1) w.Run();
-        w.Do(new Enter(OnLava) { From = 0 }).Run();
+        w.Do(new EnterCell(OnLava) { From = 0 }).Run();
         Assert.Equal((1, Harm.Burn), (HeroOf(w).Hurts, HeroOf(w).Hurt));
         w.Run(Content.Crew.BreathEvery);
         Assert.Equal(2, HeroOf(w).Hurts);
@@ -93,7 +94,7 @@ public class LavaTests
     {
         var w = World().Wear(0, Content.Cape.Item);
         while (w.Crew().Clock % Content.Crew.BreathEvery != Content.Crew.BreathEvery - 1) w.Run();
-        w.Do(new Enter(OnLava) { From = 0 }).Run();
+        w.Do(new EnterCell(OnLava) { From = 0 }).Run();
         Assert.Equal((Scenario.Full - 1 - LavaSpec.Burn, 0), (HeroOf(w).Air, HeroOf(w).Spared));
     }
 
@@ -116,7 +117,7 @@ public class LavaTests
         Assert.Equal(Content.Crew.PassOut, HeroOf(w).Out);
         // Passing out is death as anywhere: it wakes at the spawn with a full suit.
         w.Run(Content.Crew.PassOut);
-        Assert.Equal((w.M.Crew.Spawn, Scenario.Full, 0), (HeroOf(w).Cell, HeroOf(w).Air, HeroOf(w).Out));
+        Assert.Equal((w.SpotOf(w.M.Crew.Spawn), Scenario.Full, 0), (HeroOf(w).At, HeroOf(w).Air, HeroOf(w).Out));
     }
 
     [Fact]
@@ -127,7 +128,7 @@ public class LavaTests
         for (int lag = 0; lag < Content.Crew.BreathEvery; lag++)
         {
             var w = World().Run(lag);
-            w.Do(new Enter(OnLava) { From = 0 });
+            w.Do(new EnterCell(OnLava) { From = 0 });
             int ticks = 0;
             while (HeroOf(w)?.Out is null or 0 && ticks < 10 * Content.Crew.BreathEvery)
             {
@@ -153,7 +154,7 @@ public class LavaTests
     public void CreativeModeKeepsTheSuitFullOnLava()
     {
         var w = World();
-        w.Do(new Items.SetCreative(true)).Do(new Enter(OnLava) { From = 0 }).Run(5 * Content.Crew.BreathEvery);
+        w.Do(new Items.SetCreative(true)).Do(new EnterCell(OnLava) { From = 0 }).Run(5 * Content.Crew.BreathEvery);
         Assert.Equal((Scenario.Full, 0), (HeroOf(w).Air, HeroOf(w).Out));
     }
 

@@ -23,7 +23,7 @@ public class PlacesTests(Xunit.Abstractions.ITestOutputHelper output)
     private static (Scenario W, int Vessel) Visited(string cls = "freighter", Scenario? w = null, int peer = 0)
     {
         w ??= new Scenario(Registry.Wreck);
-        if (w.M.Crew.HeroOf(peer) == null) w.Do(new Enter(w.M.Crew.Spawn) { From = peer }).Run();
+        if (w.M.Crew.HeroOf(peer) == null) w.Do(new EnterCell(w.M.Crew.Spawn) { From = peer }).Run();
         if (!w.M.Places.Contacts.Any(k => k.Class == cls)) w.Do(new Find(cls)).Run();
         w.Do(new Jump(w.M.Places.Contacts.Last(k => k.Class == cls).Id) { From = peer }).Run();
         Assert.Empty(w.Refusals);
@@ -47,7 +47,7 @@ public class PlacesTests(Xunit.Abstractions.ITestOutputHelper output)
     public void AJumpOpensAVesselWorldOfTheContactsSeedAndMovesItsSenderJustInsideTheDoorTheShipUntouched()
     {
         var w = new Scenario(Registry.Wreck);
-        w.Do(new Enter(w.M.Crew.Spawn)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
         var before = Cells(w.M);
         w.Do(new Find("freighter")).Run();
         var contact = w.M.Places.Contacts[^1];
@@ -62,7 +62,7 @@ public class PlacesTests(Xunit.Abstractions.ITestOutputHelper output)
         var v = w.On(id);
         var (dx, dy) = Shipyard.Door(Shipyard.Build(Vessels.Class("freighter")!, contact.Seed));
         Assert.Equal(InFrame(v, dx, dy), v.Crew.Spawn);
-        Assert.Equal(v.Crew.Spawn, v.Crew.HeroOf(0)!.Cell);
+        Assert.Equal(v.Grid.SpotOf(v.Crew.Spawn), v.Crew.HeroOf(0)!.At);
         Assert.Null(w.M.Crew.HeroOf(0));
     }
 
@@ -75,7 +75,7 @@ public class PlacesTests(Xunit.Abstractions.ITestOutputHelper output)
     {
         var (w, id) = Visited(cls);
         var grid = w.On(id).Grid;
-        int cell = w.On(id).Crew.HeroOf(0)!.Cell, width = grid.Width;
+        int cell = grid.CellOf(w.On(id).Crew.HeroOf(0)!.At)!.Value, width = grid.Width;
         // Two columns and a deck's six rows open over a floor that holds it.
         for (int up = 0; up < Vessels.Open; up++)
             for (int across = 0; across < 2; across++)
@@ -88,7 +88,7 @@ public class PlacesTests(Xunit.Abstractions.ITestOutputHelper output)
     public void TheVesselIsWrittenAsTheShipyardStampsItItsFrameAtTheMarginAndItsCratesFilled()
     {
         var w = new Scenario(Registry.Wreck);
-        w.Do(new Enter(w.M.Crew.Spawn)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
         w.Do(new Find("shuttle", [])).Run();
         uint seed = w.M.Places.Contacts[^1].Seed;
         var (_, id) = Visited("shuttle", w);
@@ -123,7 +123,7 @@ public class PlacesTests(Xunit.Abstractions.ITestOutputHelper output)
     public void AVesselsDoorsLeftOpenAreLaidOpenAndItsRoomsAreRoomsOfTheirOwnBehindItsShutDoorsAndHatches()
     {
         var w = new Scenario(Registry.Wreck);
-        w.Do(new Enter(w.M.Crew.Spawn)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
         w.Do(new Find("freighter", [])).Run();
         uint seed = w.M.Places.Contacts[^1].Seed;
         var (_, id) = Visited(w: w);
@@ -192,7 +192,7 @@ public class PlacesTests(Xunit.Abstractions.ITestOutputHelper output)
     public void AnOutsidePartBrokenByTheSledgehammerGivesWhatItGivesCountedObtained(string cls, string kind)
     {
         var w = new Scenario(Registry.Wreck);
-        w.Do(new Enter(w.M.Crew.Spawn)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
         w.GiveItems(0, (Weapons.Sledgehammer.Item, 1));
         // A part only some vessels of the class carry (a tanker's spheres), or a wreck kept: contacts found till the last carries it.
         bool Carries(Contact k) => Shipyard.Build(Vessels.Class(cls)!, k.Seed, k.Wreck).Vessel.Outside.Any(f => Vessels.FirstLook(f.Kind) == kind);
@@ -207,7 +207,7 @@ public class PlacesTests(Xunit.Abstractions.ITestOutputHelper output)
     public void ATankHoldsTheLiquidItWasDescribedWithAndSpillsItBrokenByTheSledgehammer()
     {
         var w = new Scenario(Registry.Wreck);
-        w.Do(new Enter(w.M.Crew.Spawn)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
         w.GiveItems(0, (Weapons.Sledgehammer.Item, 1));
         var tanker = Vessels.Class("tanker")!;
         static bool Water(Vessel.Fitting f) => f.Kind == Vessels.Sphere && f.Loot[0].Item == Content.Water.Item;
@@ -277,7 +277,7 @@ public class PlacesTests(Xunit.Abstractions.ITestOutputHelper output)
     public void APieceOfFurnitureBrokenByTheSledgehammerGivesWhatItGivesCountedObtained(string kind)
     {
         var w = new Scenario(Registry.Wreck);
-        w.Do(new Enter(w.M.Crew.Spawn)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
         w.GiveItems(0, (Weapons.Sledgehammer.Item, 1));
         var (_, id) = Visited("freighter", w);
         var v = w.On(id);
@@ -297,7 +297,7 @@ public class PlacesTests(Xunit.Abstractions.ITestOutputHelper output)
         int width = v.Grid.Width;
         var gives = Machines.Get(part.Kind).Cost;
         var before = gives.Select(c => w.M.Knowledge.ObtainedOf(c.Item)).ToList();
-        w.Do(new Enter(part.Cell)).Run();
+        w.Do(new EnterCell(part.Cell)).Run();
         for (int blow = 0; blow < 12 && v.Grid.MachineById(part.Id) != null; blow++)
             w.Do(new Hew(hammer, part.Cell % width * 1000 + 500, part.Cell / width * 1000 + 500, HewTesting.Up)).Run(Weapons.Sledgehammer.Pace);
         Assert.Empty(w.Refusals);
@@ -313,13 +313,13 @@ public class PlacesTests(Xunit.Abstractions.ITestOutputHelper output)
     public void OnAVesselTheAxeBreaksItsWallsNothingIsMarkedAndOnlyWhatAPlanetAllowsIsBuilt()
     {
         var w = new Scenario(Registry.Wreck with { Known = null });
-        w.Do(new Enter(w.M.Crew.Spawn)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
         w.GiveItems(0, (Axe, 1));
         var (_, id) = Visited(w: w);
         var v = w.On(id);
         int width = v.Grid.Width, row = Vessels.Margin + (v.Grid.Height - 2 * Vessels.Margin) / 2;
         // The hero out in space left of the vessel, level with its middle; the first wall of that row.
-        w.Do(new Enter(row * width + Vessels.Margin - 4)).Run();
+        w.Do(new EnterCell(row * width + Vessels.Margin - 4)).Run();
         int wall = Enumerable.Range(Vessels.Margin, width - 2 * Vessels.Margin).Select(x => row * width + x).First(c => v.Grid.WallAt(c) != null);
         w.Do(HewTesting.Dig(w, wall, Axe, surface: id)).Run();
         Assert.Empty(w.Refusals);
@@ -336,7 +336,7 @@ public class PlacesTests(Xunit.Abstractions.ITestOutputHelper output)
     {
         string hammer = Weapons.Sledgehammer.Item;
         var w = new Scenario(Registry.Wreck);
-        w.Do(new Enter(w.M.Crew.Spawn)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
         w.GiveItems(0, (hammer, 1));
         var (_, id) = Visited(w: w);
         var v = w.On(id);
@@ -344,7 +344,7 @@ public class PlacesTests(Xunit.Abstractions.ITestOutputHelper output)
         var salvage = v.Grid.Machines.First(m => Vessels.SalvageOf(m.Kind) != null && Machines.Get(m.Kind).Hp <= Weapons.Sledgehammer.Damage);
         var cost = Machines.Get(salvage.Kind).Cost;
         var before = cost.Select(c => w.M.Knowledge.ObtainedOf(c.Item)).ToList();
-        w.Do(new Enter(salvage.Cell)).Run();
+        w.Do(new EnterCell(salvage.Cell)).Run();
         // A blow from inside its top-left cell, straight up: the first thing every ray meets is the pile.
         w.Do(new Hew(hammer, salvage.Cell % width * 1000 + 500, salvage.Cell / width * 1000 + 500, HewTesting.Up)).Run();
         Assert.Empty(w.Refusals);
@@ -402,11 +402,11 @@ public class PlacesTests(Xunit.Abstractions.ITestOutputHelper output)
     public void AFriendComingAfterArrivesAtTheDoorAndTheLastToGoHomeClosesIt()
     {
         var (w, id) = Visited("shuttle");
-        w.Do(new Enter(w.M.Crew.Spawn) { From = 1 }).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn) { From = 1 }).Run();
         w.Do(new Transfer(id) { From = 1 }).Run();
         Assert.Empty(w.Refusals);
         var v = w.On(id);
-        Assert.Equal(v.Crew.Spawn, v.Crew.HeroOf(1)!.Cell);
+        Assert.Equal(v.Grid.SpotOf(v.Crew.Spawn), v.Crew.HeroOf(1)!.At);
         w.Do(new Transfer(0)).Run();
         Assert.False(w.World.Surfaces[id].Closed);
         w.Do(new Transfer(0) { From = 1 }).Run();
@@ -427,7 +427,7 @@ public class PlacesTests(Xunit.Abstractions.ITestOutputHelper output)
     public void AHeroDyingOnAVesselWakesAboardAndTheVesselClosesItsBodyWithIt()
     {
         var w = new Scenario(Registry.Wreck);
-        w.Do(new Enter(w.M.Crew.Spawn)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
         w.GiveItems(0, ("scrap", 9));
         var (_, id) = Visited("shuttle", w);
         var v = w.On(id);
@@ -472,10 +472,10 @@ public class PlacesTests(Xunit.Abstractions.ITestOutputHelper output)
     public void TwoWorldsKeptAlikeAcrossAVisitAndItsCloseHashTheSame()
     {
         var w = new Scenario(Registry.Wreck);
-        w.Do(new Enter(w.M.Crew.Spawn)).Do(new Find("shuttle")).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Do(new Find("shuttle")).Run();
         var copy = new Scenario(Registry.Wreck).Reload(w.World.Save());
         int contact = w.M.Places.Contacts[^1].Id;
-        Command[][] ticks = [[new Jump(contact)], [], [new Enter(5) { From = 0 }], [new Transfer(0)], []];
+        Command[][] ticks = [[new Jump(contact)], [], [new Enter(5, 0) { From = 0 }], [new Transfer(0)], []];
         foreach (var commands in ticks)
         {
             w.World.Step(commands);
@@ -500,7 +500,7 @@ public class PlacesTests(Xunit.Abstractions.ITestOutputHelper output)
             int peer = (int)rng.Below(3);
             Command c = rng.Below(6) switch
             {
-                0 => new Enter((int)rng.Below(400)) { From = peer },
+                0 => new Enter((int)rng.Below(400), 0) { From = peer },
                 1 => new Find(rng.Below(2) == 0 ? "shuttle" : "freighter") { From = peer },
                 2 or 3 => new Jump(w.M.Places.Contacts.Count > 0 ? w.M.Places.Contacts[^1].Id : 1) { From = peer },
                 4 => new Transfer((int)rng.Below((uint)w.World.Surfaces.Count + 1)) { From = peer },

@@ -27,7 +27,7 @@ public class GrownSaveTests
     private static Scenario Down(Content.Surfaces.Kind kind)
     {
         var w = new Scenario(Ship);
-        w.Do(new Enter(w.M.Crew.Spawn)).Do(new SetCreative(true)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Do(new SetCreative(true)).Run();
         w.Do(new OpenSurface(kind.Id)).Run();
         return w.Do(new Transfer(1)).Run();
     }

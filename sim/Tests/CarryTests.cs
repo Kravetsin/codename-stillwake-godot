@@ -93,7 +93,7 @@ public class CarryTests
     public void ACarryGoesAlongTheLineFromTheHeroThroughTheBrokenCellAslantToo()
     {
         var w = Block();
-        w.Do(new Enter(At(w, 4, 2))).Run();
+        w.Do(new EnterCell(At(w, 4, 2))).Run();
         // From the hero's cell: level; a slope under two in five, still level; and one in one, a diagonal.
         w.Do(new HewCells(Pick.Item, new List<int> { At(w, 7, 2), At(w, 8, 3), At(w, 6, 4) })).Run();
         Assert.Empty(w.Refusals);
@@ -130,7 +130,7 @@ public class CarryTests
             ........t..
             ...........
             """).OnPlanet());
-        w.Do(new Enter(At(w, 4, 3))).Run();
+        w.Do(new EnterCell(At(w, 4, 3))).Run();
         w.Do(new HewCells(Pick.Item, new List<int> { At(w, 8, 4) })).Run();
         w.Do(new HewCells(Pick.Item, new List<int> { At(w, 8, 3), At(w, 8, 4) })).Run();
         Assert.Empty(w.Refusals);

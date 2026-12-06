@@ -14,7 +14,7 @@ public class SkinsTests
         """;
 
     private static Scenario World() => new(Room);
-    private static Enter EnterOf(Scenario w, int from = 0) => new(w.M.Crew.Spawn) { From = from };
+    private static EnterCell EnterOf(Scenario w, int from = 0) => new(w.M.Crew.Spawn) { From = from };
     private static ChooseSkins Choose(int from, params string[] ids) => new(ids) { From = from };
     private static IReadOnlyList<string> SkinsOf(Scenario w, int peer = 0) => w.M.Players.SkinsOf(peer);
 

@@ -24,7 +24,7 @@ public sealed class TestWorld
 
     public TestWorld Step(params Command[] commands)
     {
-        World.Step(commands);
+        World.Step([.. commands.Select(c => c is EnterCell named ? named.On((World.SurfaceOf(c.From) is var on && on == 0 ? M : Registry.On(World, on)).Grid) : c)]);
         return this;
     }
 
@@ -60,4 +60,18 @@ public sealed class Fed : Stillwake.Net.IChannel<Stillwake.Net.ToClient, Stillwa
     public void Send(Stillwake.Net.ToHost message) { }
     public void OnMessage(Action<Stillwake.Net.ToClient> handler) => _receive = handler;
     public void Receive(Stillwake.Net.ToClient message) => _receive(message);
+}
+
+/// <summary>
+/// <see cref="Sim.Crew.Enter"/> named by a cell of the map, as tests draw places: <see cref="TestWorld.Step"/> sends it as the spot that
+/// cell is on the sender's surface. Never reaches the world.
+/// </summary>
+public sealed record EnterCell(int Cell) : Command
+{
+    /// <summary>The <see cref="Sim.Crew.Enter"/> it names on <paramref name="grid"/>, from the same sender.</summary>
+    public Sim.Crew.Enter On(Sim.Grid.IGridQueries grid)
+    {
+        int y = Spot.Down(Cell, grid.Width);
+        return new(Cell - y * grid.Width, y) { From = From };
+    }
 }

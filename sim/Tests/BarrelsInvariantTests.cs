@@ -34,7 +34,7 @@ public class BarrelsInvariantTests
         string charge = Spec.Shots.Thrown.Item, axe = Spec.Weapons.Axe.Item;
         // Hero 0 throws charges, hero 1 swings the axe, both in creative: never out of charges nor passed out.
         var w = new Scenario(string.Join('\n', Enumerable.Repeat(new string('.', W), 20)), cells: true)
-            .Do(new Enter(10 * W + 2)).Do(new Enter(3 * W + 2) { From = 1 })
+            .Do(new EnterCell(10 * W + 2)).Do(new EnterCell(3 * W + 2) { From = 1 })
             .Do(new SetCreative(true)).Do(new SetCreative(true) { From = 1 })
             .GiveItems(0, (charge, 1)).Wields(charge).Run();
         var drums = new List<Piece>();

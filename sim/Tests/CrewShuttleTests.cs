@@ -39,7 +39,7 @@ public class CrewShuttleTests
     {
         var w = World(Hangar);
         w.M.Grid.Place(At(4, 4), Shuttle);
-        for (int peer = 0; peer < heroes; peer++) w.Do(new Enter(At(2 + peer, 13)) { From = peer });
+        for (int peer = 0; peer < heroes; peer++) w.Do(new EnterCell(At(2 + peer, 13)) { From = peer });
         return (w.Run(), w.M.Grid.MachineAt(At(4, 4))!.Id);
     }
 
@@ -163,7 +163,7 @@ public class CrewShuttleTests
         static Scenario Seated()
         {
             var w = new Scenario(Layout.Parse(TwoPods), doubled: true);
-            w.Do(new Enter(w.At(12, 9))).Do(new Enter(w.At(13, 9)) { From = 1 }).Run();
+            w.Do(new EnterCell(w.At(12, 9))).Do(new EnterCell(w.At(13, 9)) { From = 1 }).Run();
             var pods = w.M.Grid.MachinesWith(MachineTrait.Seats);
             // Peer 0 in the later pod, peer 1 in the first: the seats by pod, not by peer.
             return w.Do(new Board(pods[1].Id)).Do(new Board(pods[0].Id) { From = 1 }).Run();

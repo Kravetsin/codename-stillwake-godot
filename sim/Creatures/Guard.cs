@@ -126,7 +126,7 @@ internal sealed class GuardDrive : DriveRule
     private static int? DistanceTo(CreaturesModule m, Creature c, Ref target)
     {
         if (target.Kind == RefKind.Hero && m.HeroAt(target.Id) is { } at)
-            return Math.Max(Math.Abs(at.X - CreaturesModule.Down(c.X, CreaturesModule.Unit)), Math.Abs(at.Y - CreaturesModule.Down(c.Y - 1, CreaturesModule.Unit)));
+            return Math.Max(Math.Abs(at.X - Spot.Down(c.X, CreaturesModule.Unit)), Math.Abs(at.Y - Spot.Down(c.Y - 1, CreaturesModule.Unit)));
         return m.Nearest(c, awake: true) is ({ }, int far) ? far : null;
     }
 

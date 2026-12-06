@@ -104,6 +104,21 @@ public interface IGridQueries
     bool BlocksLight(int cell);
     /// <summary>Whether <paramref name="cell"/> is stood on or stopped at: it blocks or supports; past the grid, it is.</summary>
     bool Solid(int cell);
+    /// <summary>The cell at <paramref name="at"/>: <c>y·Width + x</c> on the grid, null off it every way.</summary>
+    int? CellOf(Spot at);
+    /// <summary>Where <paramref name="cell"/>, one on the grid, is in the plane.</summary>
+    Spot SpotOf(int cell);
+    /// <summary>
+    /// The structure at <paramref name="at"/>: on the grid, its cell's; off it <see cref="Structure.Empty"/>, as past a cell's edge: none
+    /// is stored there, and whether it is solid is <see cref="Solid(Spot)"/>'s answer.
+    /// </summary>
+    int StructureAt(Spot at);
+    /// <summary>Whether <paramref name="at"/> is solid (<see cref="Solid(int)"/>); off the grid, not on the ship and so elsewhere.</summary>
+    bool Solid(Spot at);
+    /// <summary>Whether a body stops at <paramref name="at"/> (<see cref="Blocks(int)"/>); off the grid, not on the ship and so elsewhere.</summary>
+    bool Blocks(Spot at);
+    /// <summary>The back wall behind <paramref name="at"/> (<see cref="BackAt(int)"/>); off the grid, none on the ship and the default hull's elsewhere.</summary>
+    Material? BackAt(Spot at);
     /// <summary>Whether a standing machine may stand on <paramref name="cell"/> (<see cref="Structures.Footing"/>); past the grid, not.</summary>
     bool Footing(int cell);
     /// <summary>What the wall at <paramref name="cell"/> is made of; null for no wall, or off the grid.</summary>
@@ -448,6 +463,19 @@ public sealed partial class GridModule : Module<GridState>, IGridQueries, IGridO
 
     public Material? BackAt(int cell) =>
         InBounds(cell) && State.Back[cell] == Back.Wall ? MaterialOf(State.BackMaterial[cell]) : null;
+
+    public int? CellOf(Spot at) =>
+        at.X >= 0 && at.Y >= 0 && at.X < State.Width && at.Y < State.Height ? at.Y * State.Width + at.X : null;
+
+    public Spot SpotOf(int cell) => new(cell % State.Width, cell / State.Width);
+
+    /// <summary>The one answer for outside the grid (space-layers): open space on a surface whose kind has debris, the ship's; solid elsewhere.</summary>
+    private bool OpenOutside => Rules.Debris;
+
+    public int StructureAt(Spot at) => CellOf(at) is int cell ? StructureAt(cell) : Structure.Empty;
+    public bool Solid(Spot at) => CellOf(at) is int cell ? Solid(cell) : !OpenOutside;
+    public bool Blocks(Spot at) => CellOf(at) is int cell ? Blocks(cell) : !OpenOutside;
+    public Material? BackAt(Spot at) => CellOf(at) is int cell ? BackAt(cell) : OpenOutside ? null : Materials.Get(Materials.DefaultHull);
 
     private static readonly Material?[] ByCode = Enumerable.Range(0, Materials.All.Max(m => m.Code) + 1)
         .Select(code => Materials.All.FirstOrDefault(m => m.Code == code)).ToArray();

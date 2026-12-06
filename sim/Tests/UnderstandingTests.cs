@@ -34,7 +34,7 @@ public class UnderstandingTests
     {
         var w = new Scenario(Registry.Wreck).Run();
         Assert.Empty(w.M.Knowledge.KnownIds(0));
-        w.Do(new Enter(w.M.Crew.Spawn)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
         Assert.Equal(["helmet", "screwdriver", "suit"], w.M.Knowledge.KnownIds(0).Order(StringComparer.Ordinal));
         Assert.False(w.Run(5).M.Research.Knows(0, Placement.Wall("scrap")));
         w.M.Knowledge.Find(0, "scrapChunk");
@@ -108,7 +108,7 @@ public class UnderstandingTests
     public void AMachineOnAnotherSurfaceGrantsForTheWholeWorld()
     {
         var w = Room();
-        w.Do(new Enter(w.M.Crew.Spawn)).Do(new OpenSurface(Surfaces.TestStrip.Id)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Do(new OpenSurface(Surfaces.TestStrip.Id)).Run();
         var there = w.On(1);
         int cell = Enumerable.Range(0, there.Grid.Width * there.Grid.Height).First(c => there.Grid.PlacementProblem(c, Bench) == null);
         there.Grid.Place(cell, Bench);

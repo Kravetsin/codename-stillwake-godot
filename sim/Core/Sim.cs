@@ -15,7 +15,7 @@ public sealed class World
     /// added; a save of another format is refused. A field added with its default needs no bump: an older build refuses
     /// it as unknown (<see cref="Load"/>), this one reads an older save's lack of it as the default.
     /// </summary>
-    public const int SaveFormat = 77;
+    public const int SaveFormat = 78;
 
     /// <summary>How many ticks a second of game time holds: the host releases them at this pace.</summary>
     public const int TicksPerSecond = 20;
@@ -71,7 +71,7 @@ public sealed class World
         Tick = tick;
         _surfaces.Add(Attach(new Surface(0, kind, 0), modules));
         _own.Add(typeof(OpenSurface), (_ => null, c => Open((OpenSurface)c)));
-        _own.Add(typeof(Transfer), (c => TransferProblem((Transfer)c), c => Move(c.From, ((Transfer)c).To, ((Transfer)c).Cell)));
+        _own.Add(typeof(Transfer), (c => TransferProblem((Transfer)c), c => Move(c.From, ((Transfer)c).To, ((Transfer)c).At)));
         // Every surface runs the ship's modules, so the ship's commands are every module command there is.
         CommandTypes = CommandTypesOf(modules);
         Json = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, IncludeFields = false };
@@ -282,10 +282,10 @@ public sealed class World
     }
 
     /// <summary>
-    /// Moves <paramref name="peer"/> to <paramref name="to"/>, at <paramref name="cell"/> or its spawn: what each module
+    /// Moves <paramref name="peer"/> to <paramref name="to"/>, at <paramref name="at"/> or its spawn: what each module
     /// carrying a peer's own holds of it leaves its surface and arrives at its twin, in run order.
     /// </summary>
-    private void Move(int peer, int to, int? cell)
+    private void Move(int peer, int to, Spot? at)
     {
         int from = SurfaceOf(peer);
         if (from == to) return;
@@ -296,7 +296,7 @@ public sealed class World
             // Every surface runs the same modules: a twin missing is our bug.
             var twin = there.FirstOrDefault(t => t.Id == m.Id) as ICarries
                 ?? throw new InvalidOperationException($"Surface {to} has no {m.Id} to carry peer {peer}'s into.");
-            twin.Arrive(peer, leaving.Depart(peer), cell);
+            twin.Arrive(peer, leaving.Depart(peer), at);
         }
         if (to == 0) _where.Remove(peer);
         else _where[peer] = to;
@@ -305,7 +305,8 @@ public sealed class World
     /// <summary>
     /// Draws a command of the world's own, as peer <paramref name="from"/> would send it, for the desync and save
     /// suites: now and then a strip or a small planet opened, while there are few, else a transfer, to a surface there is or the one
-    /// past the last, so both refusals are drawn, at a cell or the spawn.
+    /// past the last, so both refusals are drawn, at a spot or the spawn: near the grid's corner, or now and then anywhere up to past
+    /// <c>Space.Reach</c> every way, where it is clamped.
     /// </summary>
     public Command Fuzz(Rng rng, int from)
     {
@@ -313,8 +314,11 @@ public sealed class World
         if (CanOpen && _surfaces.Count(s => !s.Surface.Closed) < FuzzedSurfaces && rng.Below(3) == 0)
             return new OpenSurface(rng.Below(3) switch { 0 => Content.Surfaces.TestStrip.Id, 1 => Content.PlanetTypes.Small.Id, _ => Content.PlanetTypes.SmallSpire.Id }) { From = from };
         int to = (int)rng.Below((uint)_surfaces.Count + 1);
-        int? cell = rng.Below(3) == 0 ? (int)rng.Below(400) : null;
-        return new Transfer(to, cell) { From = from };
+        Spot? at = rng.Below(3) != 0 ? null : rng.Below(4) != 0 ? new Spot((int)rng.Below(20), (int)rng.Below(20)) : new Spot(Far(rng), Far(rng));
+        return new Transfer(to, at) { From = from };
+
+        // Past Reach from a grid of any size, so the clamp is drawn too.
+        static int Far(Rng rng) => (int)rng.Below(2UL * Content.Space.Reach + 8192) - Content.Space.Reach - 4096;
     }
 
     private Running Attach(Surface surface, IReadOnlyList<Module> modules)

@@ -21,7 +21,7 @@ public class CanisterCooldownTests
     private static Scenario Low()
     {
         var w = new Scenario(Vacuum).GiveItems(0, (CrewSpec.Canister, 3)).GiveItems(1, (CrewSpec.Canister, 3));
-        w.Do(new Enter(1) { From = 0 }).Do(new Enter(1) { From = 1 }).Run();
+        w.Do(new EnterCell(1) { From = 0 }).Do(new EnterCell(1) { From = 1 }).Run();
         HeroOf(w, 0).Air = 5;
         HeroOf(w, 1).Air = 5;
         return w;
@@ -60,7 +60,7 @@ public class CanisterCooldownTests
     public void ACreativeHeroBreathesOneAfterAnother()
     {
         var w = new Scenario(Vacuum).Do(new SetCreative(true) { From = 0 });
-        w.Do(new Enter(1) { From = 0 }).Run();
+        w.Do(new EnterCell(1) { From = 0 }).Run();
         for (int i = 0; i < 3; i++)
         {
             HeroOf(w).Air = 5;
@@ -74,7 +74,7 @@ public class CanisterCooldownTests
     public void RefusesAFullSuitFirstThenTheCooldownThenNoCanister()
     {
         var w = new Scenario(Vacuum).GiveItems(0, (CrewSpec.Canister, 1));
-        w.Do(new Enter(1) { From = 0 }).Run();
+        w.Do(new EnterCell(1) { From = 0 }).Run();
         HeroOf(w).Air = 5;
         Breathe(w);
         HeroOf(w).Air = w.M.Crew.CapacityOf(0);
@@ -90,7 +90,7 @@ public class CanisterCooldownTests
     public void ARefusedCanisterStartsNoCooldown()
     {
         var w = new Scenario(Vacuum);
-        w.Do(new Enter(1) { From = 0 }).Run();
+        w.Do(new EnterCell(1) { From = 0 }).Run();
         HeroOf(w).Air = 5;
         Breathe(w);
         Assert.Equal(["items.notEnough"], Reasons(w));
@@ -125,7 +125,7 @@ public class CanisterCooldownTests
         return Prop.ForAll(steps.ToArbitrary(), all =>
         {
             var w = new Scenario(Vacuum).GiveItems(0, (CrewSpec.Canister, 20)).GiveItems(1, (CrewSpec.Canister, 20));
-            w.Do(new Enter(1) { From = 0 }).Do(new Enter(1) { From = 1 }).Run();
+            w.Do(new EnterCell(1) { From = 0 }).Do(new EnterCell(1) { From = 1 }).Run();
             var last = new int?[2];
             int tick = 0;
             void Tick()

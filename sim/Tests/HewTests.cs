@@ -219,7 +219,7 @@ public class HewTests
             " #####              ",
         ])).Run(DebrisSpec.Every);
         foreach (var p in w.M.Debris.Pieces) (p.Speed, p.Vx) = (0, 0);
-        return w.Do(new Enter(4 * 20 + 12)).Run();
+        return w.Do(new EnterCell(4 * 20 + 12)).Run();
     }
 
     [Fact]

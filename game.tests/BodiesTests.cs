@@ -22,7 +22,7 @@ public class BodiesTests
     /// <summary>Peer <paramref name="peer"/>'s hero brought to <paramref name="cell"/>, run until it passes out.</summary>
     private static TestWorld DieAt(TestWorld w, int cell, int peer = 0)
     {
-        w.Step(new Enter(cell) { From = peer });
+        w.Step(new EnterCell(cell) { From = peer });
         for (int i = 0; i < 2000 && (w.M.Crew.HeroOf(peer)?.Out ?? 0) == 0; i++) w.Step();
         Assert.True(w.M.Crew.HeroOf(peer)!.Out > 0);
         return w;

@@ -41,7 +41,7 @@ public class BodyTests
     private static Scenario Aboard(int cell, bool suited = false)
     {
         var w = new Scenario(PodRoom) { Bare = !suited }.GiveItems(0, ("scrap", 3));
-        return w.Do(new Enter(cell) { From = 0 }).Run();
+        return w.Do(new EnterCell(cell) { From = 0 }).Run();
     }
 
     /// <summary>The first planet with every band at <paramref name="degrees"/>, its air too: open ground reads them by day.</summary>
@@ -64,7 +64,7 @@ public class BodyTests
     public void ABareHeroByTheHullFeelsAHundredDegreesAndPaysOnlyItsBreath()
     {
         var w = Breaths(Aboard(Beyond), 5);
-        Assert.Equal((100, 0), (w.M.Crew.Felt(0, Beyond), w.M.Crew.Heat(0, Beyond)));
+        Assert.Equal((100, 0), (w.M.Crew.Felt(0, w.SpotOf(Beyond)), w.M.Crew.Heat(0, w.SpotOf(Beyond))));
         Assert.Equal((Lungs - 5, 0, 0), (HeroOf(w).Air, HeroOf(w).Out, HeroOf(w).Gasp));
     }
 
@@ -77,7 +77,7 @@ public class BodyTests
         Assert.Equal((Content.Crew.PassOut - 1, 0, 0), (HeroOf(w).Out, HeroOf(w).Air, HeroOf(w).Gasp));
         Assert.Equal(("scrap", 3), (Assert.Single(w.M.Items.Floor).Item, w.M.Items.Floor[0].Count));
         w.Run(Content.Crew.PassOut - 1);
-        Assert.Equal((w.M.Crew.Spawn, Lungs, 0), (HeroOf(w).Cell, HeroOf(w).Air, HeroOf(w).Out));
+        Assert.Equal((w.SpotOf(w.M.Crew.Spawn), Lungs, 0), (HeroOf(w).At, HeroOf(w).Air, HeroOf(w).Out));
     }
 
     [Fact]
@@ -138,7 +138,7 @@ public class BodyTests
     private static Scenario Down()
     {
         var w = new Scenario(Ship) { Bare = true };
-        w.Do(new Enter(w.M.Crew.Spawn)).Do(new OpenSurface(Strip.Id)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Do(new OpenSurface(Strip.Id)).Run();
         w.Wear(0, Content.Helmet.Basic);
         return w.Do(new Transfer(1)).Run();
     }
@@ -148,16 +148,16 @@ public class BodyTests
     {
         // The night dust storm: the open sky 20° colder still, its grit 2 a breath (surface-storms); the cold felt more, paid in nothing.
         var (stormy, calm) = (Down(), Down());
-        stormy.Do(new Enter(Open)).Do(new SetTime(NightAt)).Do(new StretchNow(Content.Stretches.DustStorm.Id)).Run(Content.Stretches.DustStorm.Warning);
-        calm.Do(new Enter(Open)).Do(new SetTime(NightAt)).Run(Content.Stretches.DustStorm.Warning);
+        stormy.Do(new EnterCell(Open)).Do(new SetTime(NightAt)).Do(new StretchNow(Content.Stretches.DustStorm.Id)).Run(Content.Stretches.DustStorm.Warning);
+        calm.Do(new EnterCell(Open)).Do(new SetTime(NightAt)).Run(Content.Stretches.DustStorm.Warning);
         Hero a = stormy.On(1).Crew.HeroOf(0)!, b = calm.On(1).Crew.HeroOf(0)!;
-        Assert.Equal(2, stormy.On(1).Crew.GritAt(Open));
+        Assert.Equal(2, stormy.On(1).Crew.GritAt(stormy.SpotOf(Open, 1)));
         (a.Air, b.Air) = (Scenario.Full, Scenario.Full);
         stormy.Run(5 * Content.Crew.BreathEvery);
         calm.Run(5 * Content.Crew.BreathEvery);
         Assert.Equal(2 * 5, b.Air - a.Air);
         // The helmet keeps this night's cold out (gear-roles): the storm's is colder, and still costs no air.
-        int cold = stormy.On(1).Crew.TemperatureAt(Open), still = calm.On(1).Crew.TemperatureAt(Open);
+        int cold = stormy.On(1).Crew.TemperatureAt(stormy.SpotOf(Open, 1)), still = calm.On(1).Crew.TemperatureAt(calm.SpotOf(Open, 1));
         Assert.True(cold < still, $"{cold}° in the storm, {still}° calm");
     }
 }

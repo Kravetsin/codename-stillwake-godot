@@ -375,7 +375,7 @@ public class AimTests
         var grab = new Grab(piece.Id);
         // The sim knows no hero outside yet.
         Assert.Equal(new Use(grab, "debris.notOutside"), Aiming.AimAt(w.M, 0, CellHero(x - 4, y), MiddleOf(x, y))?.Press);
-        w.Step(new Sim.Crew.Enter(y * 24 + x - 4));
+        w.Step(new EnterCell(y * 24 + x - 4));
         var aim = Aiming.AimAt(w.M, 0, CellHero(x - 4, y), MiddleOf(x, y));
         Assert.Equal(new Use(grab, null), aim?.Press);
         Assert.Equal(piece.Id, aim?.Piece);
@@ -430,7 +430,7 @@ public class AimTests
         });
         var wreck = w.M.Debris.Pieces[0];
         int x = wreck.X / Unit, y = wreck.Y / Unit;
-        w.Step(new Sim.Crew.Enter(y * 24 + x - 4));
+        w.Step(new EnterCell(y * 24 + x - 4));
         return (w, w.M.Debris.Pieces[0], CellHero(x - 4, y));
     }
 
@@ -504,7 +504,7 @@ public class AimTests
             }
             debris["nextId"] = items.Length + 1;
         });
-        w.Step(new Sim.Crew.Enter(15 * 2 * FieldWidth + 13));
+        w.Step(new EnterCell(15 * 2 * FieldWidth + 13));
         return (w, HeroOn(6, 7));
     }
 

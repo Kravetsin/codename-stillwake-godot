@@ -28,7 +28,7 @@ public class CutterTests
     {
         var w = new Scenario(DebrisZonesTests.Open(20, 8, 1, 1, w: 1, h: 1), seed).Run(DebrisSpec.Every);
         w.M.Debris.Pieces[0].Item = Kind;
-        return w.GiveItems(0, (Axe, 1), (Drill, 1), (Cutter, 1)).Do(new SetCreative(true)).Do(new Enter(1 * 20 + 12)).Run();
+        return w.GiveItems(0, (Axe, 1), (Drill, 1), (Cutter, 1)).Do(new SetCreative(true)).Do(new EnterCell(1 * 20 + 12)).Run();
     }
 
     /// <summary><paramref name="times"/> hits of <paramref name="tool"/> by hero 0, wielded and an electric one run first, all on the tick to come.</summary>

@@ -40,7 +40,7 @@ public class CapeTests
     {
         var w = new Scenario(PodRoom) { Bare = !suited };
         if (caped) w.Wear(0, Cape);
-        w.Do(new Enter(Beyond) { From = 0 }).Run();
+        w.Do(new EnterCell(Beyond) { From = 0 }).Run();
         return Breaths(w, 1);
     }
 
@@ -58,7 +58,7 @@ public class CapeTests
     public void TheCapeIsWornInItsOwnSlotBesideAJetpackAndRefusedOnTheBack()
     {
         var w = new Scenario(PodRoom).Wear(0, Content.Jetpack.Item).GiveItems(0, (Cape, 1));
-        w.Do(new Enter(Beyond) { From = 0 }).Run();
+        w.Do(new EnterCell(Beyond) { From = 0 }).Run();
         int bag = w.M.Items.Inventory(0).ToList().FindIndex(s => s?.Item == Cape);
         w.Do(new Move(new Items.Place(bag), new Target(BackSlot), 1) { From = 0 }).Run();
         Assert.Equal("items.notEquipment", w.Refusals.Single().Reason);
@@ -75,7 +75,7 @@ public class CapeTests
         // The hull's −100° on a bare hero's 0°: 100 felt; caped, 95 (body-temperature).
         var bare = InVacuum(caped: false);
         var caped = InVacuum(caped: true);
-        Assert.Equal((100, 95), (bare.M.Crew.Felt(0, HeroOf(bare).Cell), caped.M.Crew.Felt(0, HeroOf(caped).Cell)));
+        Assert.Equal((100, 95), (bare.M.Crew.Felt(0, HeroOf(bare).At), caped.M.Crew.Felt(0, HeroOf(caped).At)));
         Assert.Equal((Lungs - 1, Lungs - 1), (HeroOf(bare).Air, HeroOf(caped).Air));
         // The cold is no blow: nothing of it is kept for the cape's guard.
         Assert.Equal(0, HeroOf(caped).Spared);

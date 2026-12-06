@@ -83,7 +83,7 @@ public sealed partial class CreaturesModule
     internal bool Grounded(Spec.Shape s, int x, int y)
     {
         int half = s.Width * Unit / 2;
-        for (int column = Down(Middle(x) - half, Unit); column <= Down(Middle(x) + half - 1, Unit); column++)
+        for (int column = Spot.Down(Middle(x) - half, Unit); column <= Spot.Down(Middle(x) + half - 1, Unit); column++)
             if (Solid(column, y + 1)) return true;
         return false;
     }
@@ -97,10 +97,10 @@ public sealed partial class CreaturesModule
         return true;
     }
 
-    /// <summary>Peer <paramref name="peer"/>'s hero's reported cell as a column and row; null for none on the grid.</summary>
+    /// <summary>Peer <paramref name="peer"/>'s hero's reported spot as a column and row; null for none on the grid.</summary>
     internal (int X, int Y)? HeroAt(int peer, bool awake = false) =>
-        _crew.HeroOf(peer) is { } hero && (!awake || hero.Out == 0) && hero.Cell >= 0 && hero.Cell < _grid.Width * _grid.Height
-            ? (hero.Cell % _grid.Width, hero.Cell / _grid.Width) : null;
+        _crew.HeroOf(peer) is { } hero && (!awake || hero.Out == 0) && _grid.CellOf(hero.At) != null
+            ? (hero.At.X, hero.At.Y) : null;
 
     private void Live()
     {
@@ -159,19 +159,18 @@ public sealed partial class CreaturesModule
         return false;
     }
 
-    /// <summary>Every hero's reported cell, in id order, as a column and row; one off the grid, which only the fuzz holds, is nowhere.</summary>
+    /// <summary>Every hero's reported spot, in id order, as a column and row; one off the grid is nowhere yet (space-layers A-4).</summary>
     private void FindHeroes()
     {
         _heroes.Clear();
         _awake.Clear();
         _peers.Clear();
-        int width = _grid.Width, cells = width * _grid.Height;
         var heroes = _crew.Heroes;
         for (int i = 0; i < heroes.Count; i++)
         {
-            int cell = heroes[i].Cell;
-            if (cell < 0 || cell >= cells) continue;
-            _heroes.Add((cell % width, cell / width));
+            var at = heroes[i].At;
+            if (_grid.CellOf(at) == null) continue;
+            _heroes.Add((at.X, at.Y));
             _awake.Add(heroes[i].Out == 0);
             _peers.Add(heroes[i].Id);
         }
@@ -208,7 +207,7 @@ public sealed partial class CreaturesModule
     /// </summary>
     private bool Kept(Creature c)
     {
-        int x = Down(c.X, Unit), y = Down(c.Y - 1, Unit);
+        int x = Spot.Down(c.X, Unit), y = Spot.Down(c.Y - 1, Unit);
         bool near = false;
         foreach (var at in _heroes)
         {
@@ -324,7 +323,7 @@ public sealed partial class CreaturesModule
     /// <summary>The hero nearest <paramref name="c"/> by box distance in cells, the first in id order at a tie, and how far; none with none on the grid.</summary>
     internal ((int X, int Y)? Hero, int Distance) Nearest(Creature c, bool awake = false)
     {
-        int x = Down(c.X, Unit), y = Down(c.Y - 1, Unit);
+        int x = Spot.Down(c.X, Unit), y = Spot.Down(c.Y - 1, Unit);
         (int X, int Y)? nearest = null;
         int best = int.MaxValue;
         for (int i = 0; i < _heroes.Count; i++)
@@ -374,8 +373,8 @@ public sealed partial class CreaturesModule
     internal bool Overlaps(Spec.Shape s, int x, int y)
     {
         int half = s.Width * Unit / 2;
-        int left = Down(x - half, Unit), right = Down(x + half - 1, Unit);
-        int top = Down(y - s.Height * Unit, Unit), bottom = Down(y - 1, Unit);
+        int left = Spot.Down(x - half, Unit), right = Spot.Down(x + half - 1, Unit);
+        int top = Spot.Down(y - s.Height * Unit, Unit), bottom = Spot.Down(y - 1, Unit);
         for (int row = top; row <= bottom; row++)
             for (int column = left; column <= right; column++)
                 if (Solid(column, row)) return true;
@@ -389,8 +388,8 @@ public sealed partial class CreaturesModule
     internal bool InSpace(Spec.Shape s, int x, int y)
     {
         int half = s.Width * Unit / 2, width = _grid.Width;
-        int left = Down(x - half, Unit), right = Down(x + half - 1, Unit);
-        int top = Down(y - s.Height * Unit, Unit), bottom = Down(y - 1, Unit);
+        int left = Spot.Down(x - half, Unit), right = Spot.Down(x + half - 1, Unit);
+        int top = Spot.Down(y - s.Height * Unit, Unit), bottom = Spot.Down(y - 1, Unit);
         if (left < 0 || top < 0 || right >= width || bottom >= _grid.Height) return false;
         for (int row = top; row <= bottom; row++)
             for (int column = left; column <= right; column++)

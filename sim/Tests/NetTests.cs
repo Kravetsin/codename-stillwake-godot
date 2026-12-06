@@ -167,7 +167,7 @@ public class NetTests
     [Fact]
     public void LetsAPieceOnALinePassThrough()
     {
-        var w = Quiet().Do(new Enter(At(12, 4)) { From = 1 }).Run();
+        var w = Quiet().Do(new EnterCell(At(12, 4)) { From = 1 }).Run();
         var piece = Drift(w, "scrapChunk", Middle);
         w.Do(new Hook(piece.Id, 0, 0) { From = 1 }).Run(2);
         Assert.Empty(w.Refusals);
@@ -318,8 +318,8 @@ public class NetTests
     public void CollectsForAHeroInsideTheShipThroughTheWall()
     {
         var w = Caught(Quiet(), "hullPlate");
-        w.Do(new Enter(At(3, 7)) { From = 3 }).Run();
-        Assert.NotEqual(Rooms.RoomsModule.Space, w.M.Rooms.RoomAt(w.M.Crew.HeroOf(3)!.Cell));
+        w.Do(new EnterCell(At(3, 7)) { From = 3 }).Run();
+        Assert.NotEqual(Rooms.RoomsModule.Space, w.M.Rooms.RoomAt(w.M.Crew.HeroOf(3)!.At));
         w.Do(new Collect(NetId(w)) { From = 3 }).Run();
         Assert.Empty(w.Refusals);
         Assert.Equal(1, Count(w, "hullPlate", 3));

@@ -35,7 +35,7 @@ public class TreadWheelTests
     private static (TestWorld W, int Wheel) World()
     {
         var w = new TestWorld(Layout.Parse(Rows).Doubled());
-        w.Step(new Enter(At(11, 9)));
+        w.Step(new EnterCell(At(11, 9)));
         return (w, w.M.Grid.MachinesOf("treadWheel").Single().Id);
     }
 

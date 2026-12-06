@@ -97,7 +97,7 @@ public class SpiderAboardTests
         /// <summary>Peer <paramref name="peer"/>'s hero's body's middle in cell (<paramref name="x"/>, <paramref name="y"/>), as its client reports it.</summary>
         public Aboard Hero(int x, int y, int peer = 0)
         {
-            W.Do(new Enter(Cell(x, y)) { From = peer });
+            W.Do(new EnterCell(Cell(x, y)) { From = peer });
             return this;
         }
 
@@ -662,11 +662,11 @@ public class SpiderAboardTests
             if (t % 30 == 0)
             {
                 // The hero somewhere aboard: by a shelf every other time, else on a room's floor; now and then a blow on a spider, a doorway set.
-                if (byShelves.Count > 0 && rng.Below(2) == 0) w.Do(new Enter(byShelves[(int)rng.Below((uint)byShelves.Count)]));
+                if (byShelves.Count > 0 && rng.Below(2) == 0) w.Do(new EnterCell(byShelves[(int)rng.Below((uint)byShelves.Count)]));
                 else
                 {
                     var r = rooms[(int)rng.Below((uint)rooms.Count)];
-                    w.Do(new Enter((M + Body(r.Floor)) * v.Grid.Width + M + r.Left + (int)rng.Below((uint)r.Width)));
+                    w.Do(new EnterCell((M + Body(r.Floor)) * v.Grid.Width + M + r.Left + (int)rng.Below((uint)r.Width)));
                 }
                 var all = v.Creatures.Creatures;
                 if (rng.Below(3) == 0 && all.Count > 0) w.Do(new Strike(all[(int)rng.Below((uint)all.Count)].Id, Content.Weapons.Axe.Item));
@@ -715,7 +715,7 @@ public class SpiderAboardTests
         {
             for (int i = 0; i < ticks; i++) Both();
         }
-        Both(new Enter(a.Crew.Spawn));
+        Both(new EnterCell(a.Crew.Spawn).On(a.Grid));
         Both(new Find("freighter", Wrecked: false));
         var contact = a.Places.Contacts[^1];
         Both(new Jump(contact.Id));
@@ -728,19 +728,19 @@ public class SpiderAboardTests
         var room = vessel.Compartments[dock.Room];
         int body = M + Body(room.Floor), id = spider.Id;
         // Woken by a step in, its hero then behind the door on its left, shut: a pry.
-        Both(new Enter(body * width + M + room.Left + 1));
+        Both(new Enter(M + room.Left + 1, body));
         Run(Wake + 5);
         int door = (M + room.Top) * width + M + room.Left - 2;
-        Both(new Enter(body * width + M + room.Left - 6));
+        Both(new Enter(M + room.Left - 6, body));
         if (Doorways.IsOpen(v.Grid.StructureAt(door))) Both(new SetDoor(door, false));
         Run(Prowl.Pry + 60);
         Both(new Strike(id, Content.Weapons.Axe.Item));
         // Up a deck: a hunt up the well.
         var hatch = vessel.Hatches.Where(h => h.Y < room.Floor && h.Y > room.Top - Content.Vessels.Pitch - 1).Single();
-        Both(new Enter((M + Body(hatch.Y)) * width + M + hatch.X + 6));
+        Both(new Enter(M + hatch.X + 6, M + Body(hatch.Y)));
         var hunting = v.Creatures.Creatures.Single(c => c.Id == id);
         for (int i = 0; i < 600 && hunting.Posture != Posture.Climbing; i++) Both();
-        Both(new Enter(a.Crew.Spawn) { From = 1 });
+        Both(new EnterCell(a.Crew.Spawn) { From = 1 }.On(a.Grid));
         Both(new Transfer(surface) { From = 1 });
         // Saved as it climbs, its hold on the well kept in what is saved.
         Assert.Equal(Posture.Climbing, hunting.Posture);

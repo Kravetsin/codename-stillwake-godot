@@ -41,7 +41,7 @@ internal sealed class SwarmDrive : DriveRule
         }
         const int unit = CreaturesModule.Unit;
         int x = c.X, y = c.Y - spec.Body.Height * unit / 2;
-        if (m.NearestOut(CreaturesModule.Down(c.X, unit), CreaturesModule.Down(c.Y - 1, unit)) is not var (peer, at, distance))
+        if (m.NearestOut(Spot.Down(c.X, unit), Spot.Down(c.Y - 1, unit)) is not var (peer, at, distance))
         {
             Patrol(m, c, spec, swarm);
             return true;

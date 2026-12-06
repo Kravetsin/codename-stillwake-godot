@@ -9,11 +9,11 @@ using Foods = Stillwake.Content.Foods;
 namespace Stillwake.Sim.Crew;
 
 /// <summary>
-/// The sender's hero is at <c>Cell</c>: sent when the hero enters another room as its client sees it,
-/// and first of all when it wakes, which brings it in with its air full, bare on its peer's first hero; and as its report, at most every
-/// <c>Crew.ReportEvery</c> ticks while its body is in another cell than the sim's (0050).
+/// The sender's hero is at the spot (<c>X</c>, <c>Y</c>), clamped to <c>Space.Reach</c> past the grid: sent when the hero enters
+/// another room as its client sees it, and first of all when it wakes, which brings it in with its air full, bare on its peer's
+/// first hero; and as its report, at most every <c>Crew.ReportEvery</c> ticks while its body is at another spot than the sim's (0050).
 /// </summary>
-public sealed record Enter(int Cell) : Command;
+public sealed record Enter(int X, int Y) : Command;
 
 /// <summary>
 /// The sender's peer has left the session: its hero goes, and its colour with it; off the ship, what it carried
@@ -78,46 +78,48 @@ public interface ICrewQueries
 {
     /// <summary>Where heroes are made: the lifepod's hatch, else the map's first S, or cell 0 on a map with neither.</summary>
     int Spawn { get; }
-    /// <summary>Whether a hero in <paramref name="cell"/> draws the lifepod's air: within <c>Crew.PodReach</c> of it.</summary>
-    bool ByPod(int cell);
+    /// <summary>Whether a hero at <paramref name="at"/> draws the lifepod's air: within <c>Crew.PodReach</c> of it.</summary>
+    bool ByPod(Spot at);
     /// <summary>
-    /// <paramref name="cell"/>'s temperature in degrees (2026-11-14-temperature-in-degrees): <c>Temperature.Deep</c> off the grid,
-    /// <c>Temperature.Room</c> aired; afloat <c>Temperature.Hull</c> by the ship, falling to space's at the field's line and on
-    /// to the deep's at the world's edge (body-temperature); on a planet its depth's (<c>Terrain.TemperatureOf</c>), the top band <c>SkyNow.Chill</c> colder
-    /// where the cell has no back wall. What moves a hero's body, which its client keeps.
+    /// <paramref name="at"/>'s temperature in degrees (2026-11-14-temperature-in-degrees): <c>Temperature.Room</c> aired; afloat
+    /// <c>Temperature.Hull</c> by the ship, falling to space's at the field's line and on to the deep's <c>Field.Deep</c> past it,
+    /// off the grid too (body-temperature); on a planet its depth's (<c>Terrain.TemperatureOf</c>); <c>SkyNow.Chill</c> colder under
+    /// the <see cref="OpenSky"/>. <c>Temperature.Deep</c> off a grid whose outside is solid, or that has no build zone. What moves a
+    /// hero's body, which its client keeps.
     /// </summary>
-    int TemperatureAt(int cell);
+    int TemperatureAt(Spot at);
     /// <summary>
-    /// The thousandths of its speed a hero walks and runs at in <paramref name="cell"/>: <c>SkyNow.Pace</c> where the sky's chill
+    /// The thousandths of its speed a hero walks and runs at <paramref name="at"/>: <c>SkyNow.Pace</c> where the sky's chill
     /// reaches (<see cref="TemperatureAt"/>'s open sky), so a storm slows it out in the open and not under a back wall; whole elsewhere.
     /// </summary>
-    int PaceAt(int cell);
+    int PaceAt(Spot at);
     /// <summary>
-    /// Whether the sky reaches <paramref name="cell"/>: on the grid, in the top band, with no back wall. Night, the stretches and
-    /// lightning reach only there (night-chills): a back wall or a cave deeper down shelters.
+    /// Whether the sky reaches <paramref name="at"/>: no back wall there (the grid's answer off it: open space on the ship), and on a
+    /// planet in the top band. Night, the stretches and lightning reach only there (night-chills): a back wall or a cave deeper
+    /// down shelters.
     /// </summary>
-    bool OpenSky(int cell);
+    bool OpenSky(Spot at);
     /// <summary>
     /// The coldest hero <paramref name="peer"/> withstands, in degrees: <c>Temperature.BareLow</c> plus its helmet's and body's
     /// <c>Low</c> (gear-roles), <c>Cape.Warmth</c> lower with the cape on.
     /// </summary>
     int LowOf(int peer);
     /// <summary>
-    /// The degrees <paramref name="cell"/> is colder than hero <paramref name="peer"/> withstands (<see cref="LowOf"/>), 0 within
+    /// The degrees <paramref name="at"/> is colder than hero <paramref name="peer"/> withstands (<see cref="LowOf"/>), 0 within
     /// it, and 0 with no hero: each draws its body, kept by its client, <c>Temperature.Sway</c> hundredths under <c>Temperature.Normal</c> (body-temperature).
     /// </summary>
-    int Felt(int peer, int cell);
+    int Felt(int peer, Spot at);
     /// <summary>
     /// The hottest hero <paramref name="peer"/> withstands, in degrees (2026-11-14-heat-limits): <c>Temperature.BareHigh</c> plus its
     /// helmet's and body's <c>High</c> (gear-roles), <c>Cape.Warmth</c> lower with the cape on.
     /// </summary>
     int HighOf(int peer);
     /// <summary>
-    /// The degrees <paramref name="cell"/> is hotter than hero <paramref name="peer"/> withstands (<see cref="HighOf"/>), 0 within
+    /// The degrees <paramref name="at"/> is hotter than hero <paramref name="peer"/> withstands (<see cref="HighOf"/>), 0 within
     /// it, and 0 with no hero: each draws its body, kept by its client, <c>Temperature.Sway</c> hundredths over <c>Temperature.Normal</c>, never felt
     /// with <see cref="Felt"/> at once (body-temperature).
     /// </summary>
-    int Heat(int peer, int cell);
+    int Heat(int peer, Spot at);
     /// <summary>Why hero <paramref name="peer"/> cannot succumb to its body's cold or heat now (<see cref="Succumb"/>); null when it can.</summary>
     string? SuccumbProblem(int peer);
     /// <summary>Hero <paramref name="id"/>, played by that peer; null while the sim has none (TypeScript's <c>hero</c>).</summary>
@@ -217,12 +219,13 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
         Handles<Enter>(_ => null, c =>
         {
             var hero = HeroOf(c.From);
+            var at = new Spot(c.X, c.Y).Reached(_grid.Width, _grid.Height);
             if (hero != null)
             {
-                hero.Cell = c.Cell;
+                hero.At = at;
                 return;
             }
-            hero = new Hero { Id = c.From, Cell = c.Cell };
+            hero = new Hero { Id = c.From, At = at };
             Add(hero);
             _playersOps.Dress(c.From);
             _playersOps.Print(c.From);
@@ -264,7 +267,7 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
             hero.Surplus = Math.Min(Diet.SurplusMost, hero.Surplus + Math.Max(0, kcal - room) * Diet.SurplusTicks);
             // A fruit eaten raw draws the rolls its crushing would: its seed back now and then (fruit-not-biomass).
             if (Content.Items.Get(c.Item).Byproducts is { } kept && Loots.Roll(kept, Random) is { Count: > 0 } back)
-                _itemsOps.GiveOrDrop(c.From, back, hero.Cell);
+                _itemsOps.GiveOrDrop(c.From, back, hero.At);
         });
         Handles<Succumb>(c => SuccumbProblem(c.From), c => PassOut(HeroOf(c.From)!));
         Handles<SuitMode>(c => c.On ? SuitModeProblem(c.From) : HeroOf(c.From) == null ? "crew.noHero" : null, c => HeroOf(c.From)!.SuitOn = c.On);
@@ -286,7 +289,7 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
                     hero.Out -= 1;
                     if (hero.Out == 0)
                     {
-                        hero.Cell = State.Spawn;
+                        hero.At = _grid.SpotOf(State.Spawn);
                         _playersOps.Print(hero.Id);
                         // Printed again in what it died in, hungry: the suit is gear (2026-10-27-suits-are-worn).
                         (hero.Air, hero.Shape) = (CapacityOf(hero.Id), null);
@@ -331,9 +334,11 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
                 int owed = hero.Owed + BreathCost(hero);
                 int breathes = owed / 1000;
                 int lack = capacity - hero.Air;
-                int pod = ByPod(hero.Cell) ? Math.Min(Content.Crew.PodRefill, breathes + lack) : 0;
+                int pod = ByPod(hero.At) ? Math.Min(Content.Crew.PodRefill, breathes + lack) : 0;
                 int want = Math.Min(breathes + Math.Min(FillOf(capacity), lack), breathes + lack - pod);
-                int taken = want > 0 ? atmosphere.Breathe(hero.Cell, want) : 0;
+                // Off the grid there is no room air to draw: only a cell holds it.
+                int? cell = _grid.CellOf(hero.At);
+                int taken = want > 0 && cell is int c ? atmosphere.Breathe(c, want) : 0;
                 int net = pod + taken - breathes;
                 // Whether air made the breath, so a hero with none of its own breathes on: room air, the pod's, the regen suit.
                 bool covered = net >= 0;
@@ -342,7 +347,7 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
                 if (net < 0 && !beat) net = 0;
                 // Off the beat a breath owes only where air made it: in vacuum the shares move on the beat alone, or they would pile
                 // up off it and every beat would pay whole.
-                if (beat || covered && (_air.AiredAt(hero.Cell) || ByPod(hero.Cell))) hero.Owed = owed % 1000;
+                if (beat || covered && (cell is int aired && _air.AiredAt(aired) || ByPod(hero.At))) hero.Owed = owed % 1000;
                 // The regen suit gives back what the breath took, paid from the belt after any tool's draw; never the grit.
                 if (net < 0 && SuitOn(hero.Id) && _items.WornIn(hero.Id, Content.Suit.Slot) == Content.Suit.Regen)
                 {
@@ -352,8 +357,8 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
                 }
                 // A storm's grit grinds out the suit's own air, thin air or not; the cold and the heat move the body, not the air
                 // (body-temperature).
-                int cold = GritAt(hero.Cell);
-                int burn = Burns(hero.Cell) ? Content.Lava.Burn : 0;
+                int cold = GritAt(hero.At);
+                int burn = Burns(hero.At) ? Content.Lava.Burn : 0;
                 if (burn > 0) Hurt(hero, Harm.Burn);
                 int left = hero.Air + net - cold;
                 hero.Air = Math.Max(0, left - burn);
@@ -418,8 +423,7 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
         hero.Thrusting = false;
         _itemsOps.StopRunning(hero.Id);
         _itemsOps.StopToys(hero.Id);
-        bool onGrid = hero.Cell >= 0 && hero.Cell < _grid.Width * _grid.Height;
-        _itemsOps.LeaveBody(hero.Id, onGrid ? hero.Cell : State.Spawn);
+        _itemsOps.LeaveBody(hero.Id, _grid.CellOf(hero.At) != null ? hero.At : _grid.SpotOf(State.Spawn));
     }
 
     public void Shock(int peer, int units, Harm harm)
@@ -525,73 +529,75 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
         return new() { Pod = pods[0], Spawn = pods[0] + y * layout.Width + x };
     }
 
-    /// <summary>Whether <paramref name="cell"/> is within <c>Crew.PodReach</c> cells of every side of the pod, either way.</summary>
-    public bool ByPod(int cell)
+    /// <summary>Whether <paramref name="at"/> is within <c>Crew.PodReach</c> cells of every side of the pod, either way.</summary>
+    public bool ByPod(Spot at)
     {
-        if (State.Pod is not int pod || cell < 0 || _grid.MachineAt(pod) is not { } machine) return false;
+        if (State.Pod is not int pod || _grid.MachineAt(pod) is not { } machine) return false;
         var spec = Content.Machines.Get(machine.Kind);
-        int width = _grid.Width;
-        int x = cell % width, y = cell / width, left = pod % width, top = pod / width;
-        int dx = Math.Max(0, Math.Max(left - x, x - (left + spec.Width - 1)));
-        int dy = Math.Max(0, Math.Max(top - y, y - (top + spec.Height - 1)));
+        var (left, top) = _grid.SpotOf(pod);
+        int dx = Math.Max(0, Math.Max(left - at.X, at.X - (left + spec.Width - 1)));
+        int dy = Math.Max(0, Math.Max(top - at.Y, at.Y - (top + spec.Height - 1)));
         return Math.Max(dx, dy) <= Content.Crew.PodReach;
     }
 
     /// <summary>
-    /// Whether a hero reported at <paramref name="cell"/> touches lava: a wall of it there or up to <c>Lava.Reach</c> rows under
+    /// Whether a hero reported at <paramref name="at"/> touches lava: a wall of it there or up to <c>Lava.Reach</c> rows under
     /// it, where the feet of a hero standing on it are. Off the grid nothing burns.
     /// </summary>
-    public bool Burns(int cell)
+    public bool Burns(Spot at)
     {
+        if (_grid.CellOf(at) is not int cell) return false;
         int width = _grid.Width, size = width * _grid.Height;
-        if (cell < 0 || cell >= size) return false;
-        for (int at = cell, i = 0; i <= Content.Lava.Reach && at < size; i++, at += width)
-            if (_grid.WallAt(at) is { Hurts: true }) return true;
+        for (int under = cell, i = 0; i <= Content.Lava.Reach && under < size; i++, under += width)
+            if (_grid.WallAt(under) is { Hurts: true }) return true;
         return false;
     }
 
-    public int TemperatureAt(int cell)
+    public int TemperatureAt(Spot at)
     {
-        int width = _grid.Width;
-        if (cell < 0 || cell >= width * _grid.Height) return Content.Temperature.Deep;
-        if (_air.AiredAt(cell)) return Content.Temperature.Room;
-        int row = cell / width;
-        int degrees = Rules is Content.PlanetType planet ? Terrain.TemperatureOf(planet, row) : Rules.Floats ? Afloat(cell) : Rules.Temperatures[0];
-        return OpenSky(cell) ? degrees - _sky.Now.Chill : degrees;
+        int? cell = _grid.CellOf(at);
+        // Off a grid whose outside is solid, a planet's or a vessel's, or one with no build zone to measure from: the deep, as ever.
+        if (cell is null && (_grid.Solid(at) || NoZone)) return Content.Temperature.Deep;
+        if (cell is int aired && _air.AiredAt(aired)) return Content.Temperature.Room;
+        int degrees = Rules is Content.PlanetType planet ? Terrain.TemperatureOf(planet, at.Y) : Rules.Floats ? Afloat(at) : Rules.Temperatures[0];
+        return OpenSky(at) ? degrees - _sky.Now.Chill : degrees;
     }
 
-    public int PaceAt(int cell) =>
-        cell < 0 || cell >= _grid.Width * _grid.Height || _air.AiredAt(cell) || !OpenSky(cell) ? 1000 : _sky.Now.Pace;
+    public int PaceAt(Spot at) => Aired(at) || !OpenSky(at) ? 1000 : _sky.Now.Pace;
 
-    /// <summary>Units of a hero's own air a breath the running storm's grit grinds out at <paramref name="cell"/>: under the open sky, unaired; 0 elsewhere.</summary>
-    public int GritAt(int cell) =>
-        cell < 0 || cell >= _grid.Width * _grid.Height || _air.AiredAt(cell) || !OpenSky(cell) ? 0 : _sky.Now.Grit;
+    /// <summary>Units of a hero's own air a breath the running storm's grit grinds out at <paramref name="at"/>: under the open sky, unaired; 0 elsewhere.</summary>
+    public int GritAt(Spot at) => Aired(at) || !OpenSky(at) ? 0 : _sky.Now.Grit;
 
-    public bool OpenSky(int cell) =>
-        cell >= 0 && cell < _grid.Width * _grid.Height
-        && (Rules is not Content.PlanetType deep || Terrain.BandOf(deep, cell / _grid.Width) == 0) && _grid.BackAt(cell) == null;
+    public bool OpenSky(Spot at) =>
+        _grid.BackAt(at) == null && (Rules is not Content.PlanetType deep || Terrain.BandOf(deep, at.Y) == 0);
+
+    /// <summary>Whether <paramref name="at"/> is a cell holding room air; never off the grid.</summary>
+    private bool Aired(Spot at) => _grid.CellOf(at) is int cell && _air.AiredAt(cell);
+
+    /// <summary>Whether the grid has no build zone of its own: a test map's, its zone the whole grid.</summary>
+    private bool NoZone => _grid.Zone == new Box(0, 0, _grid.Width - 1, _grid.Height - 1);
 
     /// <summary>
-    /// An airless cell's degrees afloat: <c>Temperature.Hull</c> in the zone and a vessel's box, falling straight to the kind's own
+    /// An airless spot's degrees afloat: <c>Temperature.Hull</c> in the zone and a vessel's box, falling straight to the kind's own
     /// (space's, <c>Temperature.Space</c>) at the field's line, <c>Field.Margin</c> cells out by the farther axis; past it on to
-    /// <c>Temperature.Deep</c> at the world's edge, by the deeper axis's share of the way there (body-temperature). Rounded toward
-    /// the warmer. A field reaching past the grid, as a test map's, has no deep.
+    /// <c>Temperature.Deep</c> <c>Field.Deep</c> cells further, by the deeper axis's share of the way there (body-temperature), on the
+    /// grid or off it. Rounded toward the warmer.
     /// </summary>
-    private int Afloat(int cell)
+    private int Afloat(Spot at)
     {
-        int width = _grid.Width, height = _grid.Height, x = cell % width, y = cell / width;
         var zone = _grid.Zone;
-        int beyond = Math.Max(Math.Max(zone.Left - x, x - zone.Right), Math.Max(zone.Top - y, y - zone.Bottom));
+        int beyond = Math.Max(Math.Max(zone.Left - at.X, at.X - zone.Right), Math.Max(zone.Top - at.Y, at.Y - zone.Bottom));
         int far = Rules.Temperatures[0], near = Content.Temperature.Hull, margin = Content.Field.Margin;
         if (beyond <= margin) return near + (far - near) * Math.Max(0, beyond) / margin;
+        var deep = Content.Field.Deep;
         int left = zone.Left - margin, right = zone.Right + margin, top = zone.Top - margin, bottom = zone.Bottom + margin;
-        int deep = Math.Max(Math.Max(Share(left - x, left), Share(x - right, width - 1 - right)),
-            Math.Max(Share(top - y, top), Share(y - bottom, height - 1 - bottom)));
-        return far + (Content.Temperature.Deep - far) * deep / 1000;
+        int share = Math.Max(Math.Max(Share(left - at.X, deep.X), Share(at.X - right, deep.X)),
+            Math.Max(Share(top - at.Y, deep.Y), Share(at.Y - bottom, deep.Y)));
+        return far + (Content.Temperature.Deep - far) * share / 1000;
     }
 
-    /// <summary><paramref name="beyond"/> cells past the field's line of the <paramref name="span"/> from it to the grid's edge, in thousandths, rounded down; none inside.</summary>
-    private static int Share(int beyond, int span) => beyond <= 0 || span <= 0 ? 0 : Math.Min(1000, beyond * 1000 / span);
+    /// <summary><paramref name="beyond"/> cells past the field's line of the <paramref name="span"/> from it to the deep, in thousandths, rounded down; none inside.</summary>
+    private static int Share(int beyond, int span) => beyond <= 0 || span <= 0 ? 0 : (int)Math.Min(1000, (long)beyond * 1000 / span);
 
     public int LowOf(int peer) => Caped(peer, Content.Temperature.BareLow + (Worn(peer, Content.Helmet.Slot)?.Low ?? 0) + (Worn(peer, Content.Suit.Slot)?.Low ?? 0));
 
@@ -603,9 +609,9 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
     /// <summary>A limit with the cape's warmth taken off it, cold's or heat's alike (2026-11-14-heat-limits).</summary>
     private int Caped(int peer, int limit) => _items.Equipped(peer, Content.Cape.Item) ? limit - Content.Cape.Warmth : limit;
 
-    public int Felt(int peer, int cell) => HeroOf(peer) == null ? 0 : Math.Max(0, LowOf(peer) - TemperatureAt(cell));
+    public int Felt(int peer, Spot at) => HeroOf(peer) == null ? 0 : Math.Max(0, LowOf(peer) - TemperatureAt(at));
 
-    public int Heat(int peer, int cell) => HeroOf(peer) == null ? 0 : Math.Max(0, TemperatureAt(cell) - HighOf(peer));
+    public int Heat(int peer, Spot at) => HeroOf(peer) == null ? 0 : Math.Max(0, TemperatureAt(at) - HighOf(peer));
 
     private string? ColourProblem(int peer, int colour)
     {
@@ -633,17 +639,13 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
     /// </summary>
     private void Drain(Hero hero)
     {
-        if (!Rules.Floats || hero.Wanted == 0 || hero.Wanted >= hero.Need || !InBelt(hero.Cell)) return;
+        if (!Rules.Floats || hero.Wanted == 0 || hero.Wanted >= hero.Need || !InBelt(hero.At)) return;
         hero.Wanted = Math.Max(0, hero.Wanted - Content.Wanted.Drain);
     }
 
-    /// <summary>Whether <paramref name="cell"/> lies in <c>Wanted.Belt</c> round the middle of the grid.</summary>
-    private bool InBelt(int cell)
-    {
-        int width = _grid.Width, height = _grid.Height;
-        if (cell < 0 || cell >= width * height) return false;
-        return Math.Abs(cell % width - width / 2) <= Content.Wanted.Belt.X && Math.Abs(cell / width - height / 2) <= Content.Wanted.Belt.Y;
-    }
+    /// <summary>Whether <paramref name="at"/> lies in <c>Wanted.Belt</c> round the middle of the grid.</summary>
+    private bool InBelt(Spot at) =>
+        Math.Abs(at.X - _grid.Width / 2) <= Content.Wanted.Belt.X && Math.Abs(at.Y - _grid.Height / 2) <= Content.Wanted.Belt.Y;
 
     /// <summary>Fills <paramref name="hero"/>'s meter by <paramref name="worth"/>, never past its need, drawn first; filled now, its alarm drawn.</summary>
     private void Fill(Hero hero, long worth)
@@ -775,15 +777,15 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
     }
 
     /// <summary>
-    /// Takes the hero <paramref name="carried"/> as it left, air, breath and thrust, at <paramref name="cell"/> or the
+    /// Takes the hero <paramref name="carried"/> as it left, air, breath and thrust, at <paramref name="at"/> (clamped to <c>Space.Reach</c>) or the
     /// spawn. A peer with no hero brings none: its client sends <see cref="Enter"/> as anywhere.
     /// </summary>
-    public void Arrive(int peer, object? carried, int? cell)
+    public void Arrive(int peer, object? carried, Spot? at)
     {
         if (carried is not Hero hero) return;
         // A seat's hero is on one surface only: one here already is our bug.
         if (HeroOf(peer) != null) throw new InvalidOperationException($"crew: peer {peer} arrives where its hero is already");
-        hero.Cell = cell ?? State.Spawn;
+        hero.At = at is { } spot ? spot.Reached(_grid.Width, _grid.Height) : _grid.SpotOf(State.Spawn);
         Add(hero);
     }
 

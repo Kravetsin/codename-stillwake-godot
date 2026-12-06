@@ -515,7 +515,7 @@ public class ItemsTests
     public void GivesWhatFitsAndLetsTheRestFallStillWhereItWasGivenAsIfDroppedThere()
     {
         var w = new Scenario(".....\n=====").GiveItems(0, ("canister", (Inventory.Slots - 1) * StackOf("canister")));
-        var given = w.M.Items.GiveOrDrop(0, [("scrap", StackOf("scrap") + 7), ("iron", 0)], w.At(2, 0));
+        var given = w.M.Items.GiveOrDrop(0, [("scrap", StackOf("scrap") + 7), ("iron", 0)], w.SpotOf(w.At(2, 0)));
         Assert.Equal(StackOf("scrap"), Count(w, "scrap"));
         // What it gave is what went into the inventory: none of nothing, and not what fell.
         Assert.Equal([("scrap", StackOf("scrap"))], given);

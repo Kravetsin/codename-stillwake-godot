@@ -39,7 +39,7 @@ public class StormsTests
     private static Scenario Down()
     {
         var w = new Scenario(Ship);
-        w.Do(new Enter(w.M.Crew.Spawn)).Do(new OpenSurface(Strip.Id)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Do(new OpenSurface(Strip.Id)).Run();
         return w.Do(new Transfer(1)).Run();
     }
 
@@ -65,7 +65,7 @@ public class StormsTests
     {
         Assert.Equal((Storm.First, Storm.Gap, Storm.Duration, Storm.Warning), (Rain.First, Rain.Gap, Rain.Duration, Rain.Warning));
         var w = new Scenario(Ship);
-        w.Do(new Enter(w.M.Crew.Spawn)).Do(new OpenSurface(Strip.Id)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Do(new OpenSurface(Strip.Id)).Run();
         // Opened on the strip's first tick: the dust storm chosen, its wait drawn and counted down from it.
         Assert.Equal([Storm.Id, Rain.Id], S(w).Opened);
         Assert.Equal(Storm.Id, S(w).Next);
@@ -221,18 +221,18 @@ public class StormsTests
         int shelter = crew.Spawn;
         Assert.NotNull(w.On(1).Grid.BackAt(shelter));
         Assert.Null(w.On(1).Grid.BackAt(Open));
-        Assert.Equal((12, 12), (crew.TemperatureAt(Open), crew.TemperatureAt(shelter)));
+        Assert.Equal((12, 12), (crew.TemperatureAt(w.SpotOf(Open, 1)), crew.TemperatureAt(w.SpotOf(shelter, 1))));
         w.Do(new SetTime(NightAt)).Run();
-        Assert.Equal((-8, 12), (crew.TemperatureAt(Open), crew.TemperatureAt(shelter)));
+        Assert.Equal((-8, 12), (crew.TemperatureAt(w.SpotOf(Open, 1)), crew.TemperatureAt(w.SpotOf(shelter, 1))));
         w.Do(new StretchNow(Rain.Id)).Run(Rain.Warning);
         Assert.Equal(Rain.Id, Now(w).Stretch);
-        Assert.Equal((-13, 12), (crew.TemperatureAt(Open), crew.TemperatureAt(shelter)));
+        Assert.Equal((-13, 12), (crew.TemperatureAt(w.SpotOf(Open, 1)), crew.TemperatureAt(w.SpotOf(shelter, 1))));
         w.Do(new SetTime(0)).Run();
-        Assert.Equal((7, 12), (crew.TemperatureAt(Open), crew.TemperatureAt(shelter)));
+        Assert.Equal((7, 12), (crew.TemperatureAt(w.SpotOf(Open, 1)), crew.TemperatureAt(w.SpotOf(shelter, 1))));
         // Off on the tick it ends.
         w.Run(S(w).Left);
         Assert.Null(Now(w).Stretch);
-        Assert.Equal(12, crew.TemperatureAt(Open));
+        Assert.Equal(12, crew.TemperatureAt(w.SpotOf(Open, 1)));
     }
 
 
@@ -243,23 +243,23 @@ public class StormsTests
         var w = Down();
         var crew = w.On(1).Crew;
         int shelter = crew.Spawn;
-        Assert.Equal((1000, 1000), (crew.PaceAt(Open), crew.PaceAt(shelter)));
+        Assert.Equal((1000, 1000), (crew.PaceAt(w.SpotOf(Open, 1)), crew.PaceAt(w.SpotOf(shelter, 1))));
         w.Do(new StretchNow(Storm.Id)).Run();
         Assert.Equal(Storm.Id, Now(w).Coming);
-        Assert.Equal(1000, crew.PaceAt(Open));
+        Assert.Equal(1000, crew.PaceAt(w.SpotOf(Open, 1)));
         w.Run(Storm.Warning);
         Assert.Equal(Storm.Id, Now(w).Stretch);
-        Assert.Equal((500, 1000), (crew.PaceAt(Open), crew.PaceAt(shelter)));
+        Assert.Equal((500, 1000), (crew.PaceAt(w.SpotOf(Open, 1)), crew.PaceAt(w.SpotOf(shelter, 1))));
         w.Run(S(w).Left);
         Assert.Null(Now(w).Stretch);
-        Assert.Equal(1000, crew.PaceAt(Open));
+        Assert.Equal(1000, crew.PaceAt(w.SpotOf(Open, 1)));
     }
 
     [Fact]
     public void BelowThePlanetsTopBandAStormChangesNothing()
     {
         var garden = TemperatureTests.OpenGround(TemperatureTests.InBand(1), night: true);
-        int cell = garden.M.Crew.HeroOf(0)!.Cell;
+        var cell = garden.M.Crew.HeroOf(0)!.At;
         Assert.Null(garden.M.Grid.BackAt(cell));
         garden.Do(new StretchNow(Storm.Id)).Run(Storm.Warning);
         Assert.Equal((Storm.Id, Storm.Chill + Day.Chill), (garden.M.Sky.Now.Stretch, garden.M.Sky.Now.Chill));
@@ -275,8 +275,8 @@ public class StormsTests
     {
         var stormy = Down();
         var calm = Down();
-        stormy.Do(new Enter(Open)).Do(new SetTime(time)).Do(new StretchNow(storm.Id)).Run(storm.Warning);
-        calm.Do(new Enter(Open)).Do(new SetTime(0)).Run(storm.Warning);
+        stormy.Do(new EnterCell(Open)).Do(new SetTime(time)).Do(new StretchNow(storm.Id)).Run(storm.Warning);
+        calm.Do(new EnterCell(Open)).Do(new SetTime(0)).Run(storm.Warning);
         Assert.Equal(storm.Id, Now(stormy).Stretch);
         Assert.Null(Now(calm).Stretch);
         int lost = 0, ticks = 0;
@@ -290,7 +290,7 @@ public class StormsTests
             ticks++;
         }
         Assert.InRange(ticks, storm.Duration.Least - 1, storm.Duration.Most);
-        Assert.Equal(Open, stormy.On(1).Crew.HeroOf(0)!.Cell);
+        Assert.Equal(stormy.SpotOf(Open, 1), stormy.On(1).Crew.HeroOf(0)!.At);
         return lost;
     }
 
@@ -321,22 +321,22 @@ public class StormsTests
         int shelter = crew.Spawn;
         w.Do(new StretchNow(Storm.Id)).Run();
         Assert.Equal(Storm.Id, Now(w).Coming);
-        Assert.Equal(0, crew.GritAt(Open));
+        Assert.Equal(0, crew.GritAt(w.SpotOf(Open, 1)));
         w.Run(Storm.Warning);
         Assert.Equal(Storm.Id, Now(w).Stretch);
-        Assert.Equal((2, 0), (crew.GritAt(Open), crew.GritAt(shelter)));
+        Assert.Equal((2, 0), (crew.GritAt(w.SpotOf(Open, 1)), crew.GritAt(w.SpotOf(shelter, 1))));
         w.Run(S(w).Left);
         Assert.Null(Now(w).Stretch);
-        Assert.Equal(0, crew.GritAt(Open));
+        Assert.Equal(0, crew.GritAt(w.SpotOf(Open, 1)));
         w.Do(new StretchNow(Rain.Id)).Run(Rain.Warning + 1);
-        Assert.Equal((Rain.Id, 0), (Now(w).Stretch, crew.GritAt(Open)));
+        Assert.Equal((Rain.Id, 0), (Now(w).Stretch, crew.GritAt(w.SpotOf(Open, 1))));
     }
 
     [Fact]
     public void GritRunsAHeroInTheOpenOutOfAirIntoItsLastBreath()
     {
         var w = Down();
-        w.Do(new Enter(Open)).Do(new StretchNow(Storm.Id)).Run(Storm.Warning);
+        w.Do(new EnterCell(Open)).Do(new StretchNow(Storm.Id)).Run(Storm.Warning);
         var hero = w.On(1).Crew.HeroOf(0)!;
         w.Run(25 * Content.Crew.BreathEvery);
         Assert.Equal(0, hero.Air);

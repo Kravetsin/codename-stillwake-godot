@@ -63,7 +63,7 @@ public sealed partial class CreaturesModule
         int x, y, heading = (int)rng.Below(Content.Headings.Turn);
         if (rng.Below(4) == 0 && WreckCell(rng) is int at)
             (x, y, heading) = (at % _grid.Width * Unit - 4 * Unit, at / _grid.Width * Unit + Unit / 2, 0);
-        else if (_crew.HeroOf(from)?.Cell is int cell && cell >= 0 && cell < _grid.Width * _grid.Height)
+        else if (HeroCell(from) is int cell)
             (x, y) = (cell % _grid.Width * Unit - 4 * Unit + (int)rng.Below(8 * Unit), cell / _grid.Width * Unit - 4 * Unit + (int)rng.Below(8 * Unit));
         else (x, y) = ((int)rng.Below((uint)(_grid.Width + 2) * Unit) - Unit, (int)rng.Below((uint)(_grid.Height + 2) * Unit) - Unit);
         return new Fire(tool, x, y, heading) { From = from };

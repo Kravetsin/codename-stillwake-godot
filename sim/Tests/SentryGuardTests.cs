@@ -19,7 +19,7 @@ public class SentryGuardTests(ITestOutputHelper output)
     /// <summary>Open space 160 cells by 80, a cell a character: no hull, so no stream of debris.</summary>
     private static readonly string Space = string.Join('\n', Enumerable.Repeat(new string('.', Width), 80));
 
-    private static Scenario World() => new Scenario(Space, cells: true).Do(new Enter(40 * Width + 4)).Run();
+    private static Scenario World() => new Scenario(Space, cells: true).Do(new EnterCell(40 * Width + 4)).Run();
 
     private static Piece Out(Scenario w, string item, int x, int y, int? id = null)
     {
@@ -136,7 +136,7 @@ public class SentryGuardTests(ITestOutputHelper output)
         Assert.Equal((stand.Lo, stand.Hi), (lo, hi));
         Assert.True(turns >= 2, $"{turns} turns");
         // A hero near: alerted, it holds still.
-        w.Do(new Enter(37 * Width + c.X / Unit - 4)).Run();
+        w.Do(new EnterCell(37 * Width + c.X / Unit - 4)).Run();
         Assert.True(CreaturesModule.Alerted(c));
         int held = c.X;
         w.Run(Tune.Sentry.Brain.OfType<Tune.Guard>().Single().AlertTicks - 2);
@@ -158,7 +158,7 @@ public class SentryGuardTests(ITestOutputHelper output)
         string[] kinds = [.. Tune.Derelicts.Kinds.Select(k => k.Item)];
         for (int t = 0; t < 60 * 60 * Sim.World.TicksPerSecond; t++)
         {
-            if (t % Spec.Crew.ReportEvery == 0) w.Do(new Enter(400 * map.Width + 2000));
+            if (t % Spec.Crew.ReportEvery == 0) w.Do(new EnterCell(400 * map.Width + 2000));
             if (t % 1200 == 1199) w.Do(new Refill());
             w.Run();
             if (t % 20 != 0) continue;

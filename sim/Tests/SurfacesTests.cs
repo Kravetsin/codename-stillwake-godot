@@ -39,7 +39,7 @@ public class SurfacesTests
     private static Scenario Opened()
     {
         var w = new Scenario(Ship);
-        return w.Do(new Enter(w.M.Crew.Spawn)).Do(new OpenSurface(Strip)).Run();
+        return w.Do(new EnterCell(w.M.Crew.Spawn)).Do(new OpenSurface(Strip)).Run();
     }
 
     /// <summary>Where peer <paramref name="peer"/>'s hero and items are: every surface holding any of them, by id.</summary>
@@ -65,7 +65,7 @@ public class SurfacesTests
     public void BuysFromAnotherSurface()
     {
         var w = new Scenario(Layout.Parse(Ship.Split('\n')) with { Known = Content.Research.StartKnown }, doubled: true);
-        w.Do(new Enter(w.M.Crew.Spawn)).Do(new OpenSurface(Strip)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Do(new OpenSurface(Strip)).Run();
         w.M.Knowledge.Earn(100_000);
         var surface = w.World.Surfaces[^1].Id;
         w.Do(new Transfer(surface)).Run();
@@ -159,13 +159,13 @@ public class SurfacesTests
         Assert.Empty(w.Refusals);
         Assert.Equal(1, w.World.SurfaceOf(0));
         Assert.Null(w.M.Crew.HeroOf(0));
-        Assert.Equal(m.Crew.Spawn, m.Crew.HeroOf(0)!.Cell);
+        Assert.Equal(m.Grid.SpotOf(m.Crew.Spawn), m.Crew.HeroOf(0)!.At);
 
-        w.Do(new Transfer(0, w.At(3, 2)) { Surface = 1 }).Run();
+        w.Do(new Transfer(0, w.SpotOf(w.At(3, 2))) { Surface = 1 }).Run();
         Assert.Empty(w.Refusals);
         Assert.Equal(0, w.World.SurfaceOf(0));
         Assert.Null(m.Crew.HeroOf(0));
-        Assert.Equal(w.At(3, 2), w.M.Crew.HeroOf(0)!.Cell);
+        Assert.Equal(w.SpotOf(w.At(3, 2)), w.M.Crew.HeroOf(0)!.At);
     }
 
     [Fact]
@@ -205,7 +205,7 @@ public class SurfacesTests
     public void APlanetAskedForOpensOnceByTheShipAndTakesWhoIsSentToIt()
     {
         var w = new Scenario(Ship);
-        w.Do(new Enter(w.M.Crew.Spawn)).Do(new SetCreative(true)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Do(new SetCreative(true)).Run();
         var where = w.M.Landing.Where;
         int id = where.OpenPlanet(Content.Landing.Planet, null);
         Assert.Equal(id, where.OpenPlanet(Content.Landing.Planet, null));
@@ -221,7 +221,7 @@ public class SurfacesTests
     public void SurfacesAskedForOpenAfterThePhasesInTheOrderAskedAndTakeWhoIsSentThere()
     {
         var w = new Scenario(Ship);
-        w.Do(new Enter(w.M.Crew.Spawn)).Do(new Enter(w.M.Crew.Spawn + 1) { From = 1 }).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Do(new EnterCell(w.M.Crew.Spawn + 1) { From = 1 }).Run();
         var where = w.M.Landing.Where;
         int shuttle = where.Open("vessel.shuttle", 7), freighter = where.Open("vessel.freighter", 8);
         Assert.Equal((1, 2), (shuttle, freighter));
@@ -242,7 +242,7 @@ public class SurfacesTests
         static Surface Planet(bool vessel)
         {
             var w = new Scenario(Ship);
-            w.Do(new Enter(w.M.Crew.Spawn)).Run();
+            w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
             if (vessel) w.M.Landing.Where.Open("vessel.shuttle", 7);
             int id = w.M.Landing.Where.OpenPlanet(Content.Landing.Planet, null);
             Assert.Equal(id, w.M.Landing.Where.OpenPlanet(Content.Landing.Planet, null));
@@ -309,7 +309,7 @@ public class SurfacesTests
         // Back aboard, its inventory with it: coming back, it wakes at the ship's spawn with what it had.
         Assert.Equal(0, w.World.SurfaceOf(0));
         Assert.Equal(new Stack("scrap", 7), w.M.Items.Inventory(0).First(s => s?.Item == "scrap"));
-        w.Do(new Enter(w.M.Crew.Spawn) { Surface = 0 }).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn) { Surface = 0 }).Run();
         Assert.Empty(w.Refusals);
         Assert.NotNull(w.M.Crew.HeroOf(0));
         Assert.Equal([0], Holding(w, 0));
@@ -324,7 +324,7 @@ public class SurfacesTests
         // Up in the sky, its suit all but empty: the next breath its thin air makes it pay starts its last
         // breath, which passes it out.
         int sky = 10 * StripWidth + 28;
-        w.Do(new Enter(sky) { Surface = 1 }).Run();
+        w.Do(new EnterCell(sky) { Surface = 1 }).Run();
         m.Crew.HeroOf(0)!.Air = 1;
         w.Run(Content.Surfaces.TestStrip.ThinAir!.Value * Content.Crew.BreathEvery);
         w.Run(Content.Crew.LastBreath);
@@ -336,7 +336,7 @@ public class SurfacesTests
         Assert.Equal(0, w.World.SurfaceOf(0));
         Assert.Null(m.Crew.HeroOf(0));
         var hero = w.M.Crew.HeroOf(0)!;
-        Assert.Equal((w.M.Crew.Spawn, Scenario.Full, 0), (hero.Cell, hero.Air, hero.Out));
+        Assert.Equal((w.SpotOf(w.M.Crew.Spawn), Scenario.Full, 0), (hero.At, hero.Air, hero.Out));
         // The gear it kept came with it; the body stays on the strip.
         Assert.Equal(new Stack(Content.Weapons.Axe.Item, 1), w.M.Items.Inventory(0).First(s => s?.Item == Content.Weapons.Axe.Item));
         Assert.Contains(new Stack(Content.Screwdrivers.Basic.Item, 1), w.M.Items.Inventory(0));
@@ -350,7 +350,7 @@ public class SurfacesTests
         var w = Opened();
         w.Do(new Transfer(1)).Run();
         // Hero 1 comes in aboard while hero 0, in the first colour, is on the strip.
-        w.Do(new Enter(w.M.Crew.Spawn) { From = 1 }).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn) { From = 1 }).Run();
         Assert.Equal(0, w.M.Players.ColourOf(0));
         Assert.Equal(1, w.M.Players.ColourOf(1));
         w.Do(new PickColour(0) { From = 1 }).Run();
@@ -375,7 +375,7 @@ public class SurfacesTests
     public void SavesLoadsAndPlaysOnAWorldOfTwoSurfacesToTheSameHash()
     {
         var w = Opened().GiveItems(0, ("scrap", 3));
-        w.Do(new Transfer(1)).Do(new Enter(w.M.Crew.Spawn) { From = 2 }).Run(30);
+        w.Do(new Transfer(1)).Do(new EnterCell(w.M.Crew.Spawn) { From = 2 }).Run(30);
         var save = w.World.Save();
         var root = JsonNode.Parse(save)!.AsObject();
         Assert.Equal(["format", "tick", "rng", "slices", "surfaces", "where"], root.Select(p => p.Key));
@@ -387,7 +387,7 @@ public class SurfacesTests
         Assert.Equal([1], Holding(copy, 0));
         for (int i = 0; i < 60; i++)
         {
-            Command[] commands = i % 20 == 0 ? [new Enter(i) { From = 0 }, new Exert(i % 40 == 0) { From = 2 }, new OpenSurface(Strip)] : [];
+            Command[] commands = i % 20 == 0 ? [new Enter(i, 0) { From = 0 }, new Exert(i % 40 == 0) { From = 2 }, new OpenSurface(Strip)] : [];
             w.World.Step(commands);
             copy.World.Step(commands);
         }

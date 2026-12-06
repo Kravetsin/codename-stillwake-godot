@@ -127,7 +127,7 @@ public class BudgetTests(ITestOutputHelper output)
         double flood = flooding.Elapsed.TotalMilliseconds;
         var w = new Scenario(Layout.Parse(["......", ".S....", "######"]));
         int ship = w.World.Save().Length;
-        w.Do(new Crew.Enter(w.M.Crew.Spawn)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
         long before = GC.GetTotalMemory(forceFullCollection: true);
         var opening = Time(w.World, 1, _ => [new OpenSurface(Content.PlanetTypes.First.Id)]);
         long memory = GC.GetTotalMemory(forceFullCollection: true) - before;
@@ -160,7 +160,7 @@ public class BudgetTests(ITestOutputHelper output)
     public void KeepsAPlanetsTickWithFortyCreaturesUnderBudget()
     {
         var w = new Scenario(Layout.Parse(["......", ".S....", "######"]));
-        w.Do(new Crew.Enter(w.M.Crew.Spawn)).Do(new OpenSurface(Content.PlanetTypes.First.Id)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Do(new OpenSurface(Content.PlanetTypes.First.Id)).Run();
         w.Do(new Transfer(1)).Run();
         var m = w.On(1);
         w.Do(new Items.SetCreative(true)).Run();
@@ -197,13 +197,13 @@ public class BudgetTests(ITestOutputHelper output)
     public void KeepsAPlanetsTickWithFourCatchersSearchingThroughRockUnderBudget()
     {
         var w = new Scenario(Layout.Parse(["......", ".S....", "######"]));
-        w.Do(new Crew.Enter(w.M.Crew.Spawn)).Do(new OpenSurface(Content.PlanetTypes.First.Id)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Do(new OpenSurface(Content.PlanetTypes.First.Id)).Run();
         w.Do(new Transfer(1)).Run();
         var m = w.On(1);
         w.Do(new Items.SetCreative(true)).Run();
         var idle = Time(w.World, 300, _ => []);
         int width = m.Grid.Width, spawn = m.Crew.Spawn, row = spawn / width, deep = spawn + 40 * width;
-        w.Do(new Crew.Enter(deep)).Run();
+        w.Do(new EnterCell(deep)).Run();
         var catcher = Content.Creatures.Catcher;
         foreach (int dx in (int[])[-80, -60, 60, 80])
         {
@@ -212,7 +212,7 @@ public class BudgetTests(ITestOutputHelper output)
             w.Do(new Creatures.Release(catcher.Id, y * width + x)).Run();
         }
         Assert.Equal(4, m.Creatures.Creatures.Count(c => c.Species == catcher.Id));
-        var hunting = Time(w.World, 400, t => t % 10 == 0 ? [new Crew.Enter(deep)] : []);
+        var hunting = Time(w.World, 400, t => t % 10 == 0 ? [new EnterCell(deep).On(m.Grid)] : []);
         output.WriteLine($"the first planet idle {idle.Mean:F3} ms a tick; with four catchers searching {hunting.Mean:F3} ms mean, {hunting.Max:F3} ms max");
         Assert.True(hunting.Mean < Within(2), $"a planet's tick with four catchers took {hunting.Mean:F3} ms");
     }
@@ -226,7 +226,7 @@ public class BudgetTests(ITestOutputHelper output)
     public void KeepsAPlanetsTickWithALakePouringOutUnderBudget()
     {
         var w = new Scenario(Layout.Parse(["......", ".S....", "######"]));
-        w.Do(new Crew.Enter(w.M.Crew.Spawn)).Do(new OpenSurface(Content.PlanetTypes.First.Id)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Do(new OpenSurface(Content.PlanetTypes.First.Id)).Run();
         w.Do(new Transfer(1)).Run();
         w.Do(new Items.SetCreative(true)).Run();
         var m = w.On(1);
@@ -285,7 +285,7 @@ public class BudgetTests(ITestOutputHelper output)
         var w = new Scenario(Layout.Parse(rows).WithMaterials(string.Join("\n", looks)).OnPlanet());
         string charge = Content.Shots.Thrown.Item;
         int unit = Creatures.CreaturesModule.Unit;
-        for (int peer = 0; peer < 3; peer++) w.Do(new Crew.Enter(19 * width + 10 + peer) { From = peer }).GiveItems(peer, (charge, 2)).Wields(charge, peer);
+        for (int peer = 0; peer < 3; peer++) w.Do(new EnterCell(19 * width + 10 + peer) { From = peer }).GiveItems(peer, (charge, 2)).Wields(charge, peer);
         // One thrown first, untimed, so the timed tick is not the first to run a burst.
         w.Run().Do(new Creatures.Fire(charge, 120 * unit + unit / 2, 17 * unit + unit / 2, 64)).Run(10);
         int before = Enumerable.Range(20 * width, (height - 20) * width).Count(c => w.M.Grid.WallAt(c) == null);
@@ -380,7 +380,7 @@ public class BudgetTests(ITestOutputHelper output)
         Scenario HeroesOut()
         {
             var w = new Scenario(Registry.Wreck);
-            for (int i = 0; i < heroes.Length; i++) w.Do(new Sim.Crew.Enter(heroes[i].Y * w.M.Grid.Width + heroes[i].X) { From = i });
+            for (int i = 0; i < heroes.Length; i++) w.Do(new Sim.Crew.Enter(heroes[i].X, heroes[i].Y) { From = i });
             return w.Run();
         }
         var bare = new Scenario(Registry.Wreck).Run();
@@ -425,7 +425,7 @@ public class BudgetTests(ITestOutputHelper output)
     {
         var w = new Scenario(Registry.Wreck).Breathing();
         (int X, int Y)[] heroes = [(500, 250), (1550, 250), (500, 800), (1550, 800)];
-        for (int i = 0; i < heroes.Length; i++) w.Do(new Sim.Crew.Enter(heroes[i].Y * w.M.Grid.Width + heroes[i].X) { From = i });
+        for (int i = 0; i < heroes.Length; i++) w.Do(new Sim.Crew.Enter(heroes[i].X, heroes[i].Y) { From = i });
         w.Run();
         var creatures = (Sim.Creatures.CreaturesState)w.M.Creatures.Slice;
         var debris = (Sim.Debris.DebrisState)w.M.Debris.Slice;

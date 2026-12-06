@@ -68,7 +68,7 @@ public partial class AsteroidDemo : CanvasLayer
         root["slices"]!["crew"]!["heroes"] = new JsonArray(new JsonObject
         {
             ["id"] = 0,
-            ["cell"] = start,
+            ["at"] = new JsonObject { ["x"] = sx, ["y"] = sy },
             // The helmet holds the air (2026-10-27-suits-are-worn); the suit has no tank.
             ["air"] = Spec.Crew.Lungs + Spec.Items.Get(Spec.Helmet.Basic).Tank,
             ["out"] = 0,

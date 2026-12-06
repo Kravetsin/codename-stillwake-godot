@@ -40,7 +40,7 @@ public class BurstTests
             .S....
             ######
             """, 1);
-        w.Do(new Enter(w.M.Crew.Spawn)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
         w.Do(new OpenSurface(PlanetTypes.SmallSpire.Id)).Run();
         w.Do(new Transfer(1)).Run();
         if (breathing) w.Do(new SetCreative(true)).Run();
@@ -118,7 +118,7 @@ public class BurstTests
     public void OnAVesselWorldAPlayersBurstIsInFull()
     {
         var w = new Scenario(Registry.Wreck);
-        w.Do(new Enter(w.M.Crew.Spawn)).Do(new Find("shuttle")).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Do(new Find("shuttle")).Run();
         w.Do(new Jump(w.M.Places.Contacts[^1].Id)).Run();
         var v = w.On(w.World.SurfaceOf(0));
         // The first wall of the vessel's middle row.

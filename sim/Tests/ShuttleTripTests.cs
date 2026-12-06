@@ -70,7 +70,7 @@ public class ShuttleTripTests
         w.M.Grid.Place(Home, Craft);
         // Filled as a pipe would: the test reaches past the hopper's can a tick.
         w.M.Fuel.Fill(Shuttle(w.M), fuel);
-        for (int peer = 0; peer < heroes; peer++) w.Do(new Enter(Spots[peer]) { From = peer });
+        for (int peer = 0; peer < heroes; peer++) w.Do(new EnterCell(Spots[peer]) { From = peer });
         w.Do(new Find("shuttle")).Run();
         var slice = (PlacesState)w.M.Places.Slice;
         slice.Contacts[^1] = slice.Contacts[^1] with { Offset = Offset };
@@ -575,7 +575,7 @@ public class ShuttleTripTests
             var shuttles = m.Grid.MachinesOf(Craft.Kind);
             Command? c = rng.Below(9) switch
             {
-                0 => new Enter(Spots[peer]) { From = peer },
+                0 => new EnterCell(Spots[peer]) { From = peer }.On(m.Grid),
                 1 or 2 => new Board(shuttles.Count > 0 ? shuttles[0].Id : 1) { From = peer },
                 3 => new Alight { From = peer },
                 4 => w.M.Places.Contacts.Count > 0 ? new SetCourse(w.M.Places.Contacts[^1].Id) { From = peer } : new Find("shuttle") { From = peer },

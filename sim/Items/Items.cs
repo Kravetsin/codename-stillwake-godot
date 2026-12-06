@@ -105,8 +105,12 @@ public interface IItemsOps
     IReadOnlyList<(string Item, int Count)> SmeltOut(int id);
     void Output(int id, IReadOnlyList<(string Item, int Count)> cost);
     void TakeInputs(int id, IReadOnlyList<(string Item, int Count)> cost);
-    /// <summary>Gives what fits, the rest falling at <paramref name="cell"/>; <paramref name="noted"/> false for a gain its caller shows itself (<see cref="ItemsModule.Gains"/>).</summary>
-    IReadOnlyList<(string Item, int Count)> GiveOrDrop(int peer, IReadOnlyList<(string Item, int Count)> cost, int cell, bool noted = true);
+    /// <summary>
+    /// Gives what fits, the rest falling at <paramref name="at"/>; <paramref name="noted"/> false for a gain its caller shows itself
+    /// (<see cref="ItemsModule.Gains"/>). Off the grid the rest is gone and nothing is noted, as a stack past the grid's edge is, until
+    /// floating loot leaves the grid (space-layers A-3).
+    /// </summary>
+    IReadOnlyList<(string Item, int Count)> GiveOrDrop(int peer, IReadOnlyList<(string Item, int Count)> cost, Spot at, bool noted = true);
     IReadOnlyList<(string Item, int Count)> GiveWhatFits(int peer, IReadOnlyList<(string Item, int Count)> cost);
     void DropAt(int peer, IReadOnlyList<(string Item, int Count)> cost, int cell);
     void Spray(IReadOnlyList<(string Item, int Count)> loot, int cell, int away, int most = Content.Floor.SprayMost);
@@ -116,7 +120,7 @@ public interface IItemsOps
     void StopRunning(int peer);
     /// <summary>Switches off every toy <paramref name="peer"/> has on: crew's, as its hero passes out or leaves (inventor-toys).</summary>
     void StopToys(int peer);
-    void LeaveBody(int peer, int cell);
+    void LeaveBody(int peer, Spot at);
     void Kit(int peer);
     Stack? TakeFrom(int id, int slot, int count);
     int PutIn(int id, Stack stack);
@@ -278,7 +282,7 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
     }
 
     /// <summary>Takes what <paramref name="peer"/> carried as it left: the tool it ran runs on here and its toys stay on, its belt paying from this tick.</summary>
-    public void Arrive(int peer, object? carried, int? cell)
+    public void Arrive(int peer, object? carried, Spot? at)
     {
         if (carried is not Carried c) return;
         // A seat's inventory is on one surface only: one here already is our bug.
@@ -288,8 +292,8 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
         SetHand(peer, c.Hand);
         if (c.Running is { } item)
         {
-            int at = State.Running.FindIndex(r => r.Peer > peer);
-            State.Running.Insert(at < 0 ? State.Running.Count : at, new Runner { Peer = peer, Item = item });
+            int index = State.Running.FindIndex(r => r.Peer > peer);
+            State.Running.Insert(index < 0 ? State.Running.Count : index, new Runner { Peer = peer, Item = item });
         }
         foreach (string toy in c.Toys) SwitchOn(peer, toy);
     }
@@ -588,17 +592,19 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
     }
 
     /// <summary>
-    /// Gives <paramref name="peer"/> as much of <paramref name="cost"/> as fits; the rest falls on <paramref name="cell"/>, as if
-    /// <paramref name="peer"/> dropped it. Returns what went into the inventory, by item in the order the cost first names it.
+    /// Gives <paramref name="peer"/> as much of <paramref name="cost"/> as fits; the rest falls at <paramref name="at"/>, as if
+    /// <paramref name="peer"/> dropped it there, or is gone off the grid. Returns what went into the inventory, by item in the order
+    /// the cost first names it.
     /// </summary>
-    public IReadOnlyList<(string Item, int Count)> GiveOrDrop(int peer, IReadOnlyList<(string Item, int Count)> cost, int cell, bool noted = true)
+    public IReadOnlyList<(string Item, int Count)> GiveOrDrop(int peer, IReadOnlyList<(string Item, int Count)> cost, Spot at, bool noted = true)
     {
         if (Stacks.IsNothing(cost)) return [];
         Obtained(cost);
         var (slots, left) = Stacks.PlacedSome(Inventory(peer), cost, Own(peer));
         Stacks.SetInventory(State, peer, slots);
-        DropAt(peer, left, cell);
         var given = Given(cost, left);
+        if (_grid.CellOf(at) is not int cell) return given;
+        DropAt(peer, left, cell);
         if (noted) Note(peer, given, cell);
         return given;
     }
@@ -759,13 +765,14 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
     }
 
     /// <summary>
-    /// <paramref name="peer"/>'s hero died in <paramref name="cell"/> (0061): every stack in its own slots that is
+    /// <paramref name="peer"/>'s hero died at <paramref name="at"/> (0061): every stack in its own slots that is
     /// not <c>Gear</c> falls there, still, in slot order, for anyone to pick up at once, each a part of one
     /// <see cref="Body"/> named by the peer and this tick. Gear and what is worn stay. Nothing for a creative peer,
-    /// from whom nothing is ever taken; nothing to leave leaves no body. The caller passes a cell on the grid.
+    /// from whom nothing is ever taken; nothing to leave leaves no body. The caller passes a spot on the grid.
     /// </summary>
-    public void LeaveBody(int peer, int cell)
+    public void LeaveBody(int peer, Spot at)
     {
+        int cell = _grid.CellOf(at) ?? throw new InvalidOperationException($"A body left off the grid, at {at}.");
         if (Creative(peer)) return;
         var slots = Inventory(peer).ToArray();
         var left = new List<Stack>();

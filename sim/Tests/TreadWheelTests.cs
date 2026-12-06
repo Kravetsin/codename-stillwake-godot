@@ -44,7 +44,7 @@ public class TreadWheelTests
 
     /// <summary>Peer <paramref name="peer"/>'s hero in the room, seated in the wheel.</summary>
     private static Scenario Ridden(Scenario w, int peer = 0) =>
-        w.Do(new Enter(w.At(5, 4)) { From = peer }).Run().Do(new Board(Wheel(w)) { From = peer }).Run();
+        w.Do(new EnterCell(w.At(5, 4)) { From = peer }).Run().Do(new Board(Wheel(w)) { From = peer }).Run();
 
     [Fact]
     public void IsASixBySixDrumOfPlanksAGearAndACoilThatSeatsAHeroAndMakesFourAnywhere()
@@ -124,7 +124,7 @@ public class TreadWheelTests
         var built = w.M.Grid.MachinesOf("treadWheel").Single(m => m.Id != drawn);
         Assert.Equal(0, w.M.Power.NetworkOf(built.Cell)!.Supply);
         // Cabled: ridden, it makes.
-        w.Do(new Enter(w.At(9, 4))).Run().Do(new Board(built.Id)).Do(new Exert(true)).Run();
+        w.Do(new EnterCell(w.At(9, 4))).Run().Do(new Board(built.Id)).Do(new Exert(true)).Run();
         Assert.Equal(Makes, w.M.Power.NetworkOf(built.Cell)!.Supply);
         Assert.Empty(w.Refusals);
     }
@@ -161,7 +161,7 @@ public class TreadWheelTests
         int burner = w.M.Grid.MachinesOf("burnerGenerator").Single().Id;
         for (int i = 0; i < 2000 && !w.M.Atmosphere.AiredAt(w.At(1, 4)); i++) w.Run();
         int wheel = Wheel(w);
-        w.Do(new Enter(w.At(2, 2))).Run().Do(new Board(wheel)).Do(new Exert(true)).Run(2);
+        w.Do(new EnterCell(w.At(2, 2))).Run().Do(new Board(wheel)).Do(new Exert(true)).Run(2);
         int from = w.M.Items.Inventory(0).ToList().FindIndex(s => s?.Item == "planks");
         w.Do(new Move(new Items.Place(from), new Target(Machines.Get("burnerGenerator").FuelSlot!.Value, burner), 2)).Run(3);
         var network = w.M.Power.NetworkOf(w.M.Grid.MachineById(wheel)!.Cell)!;
@@ -178,7 +178,7 @@ public class TreadWheelTests
         w.Do(new Launch()).Run();
         Assert.Equal(["landing.notSeated"], Reasons(w));
         Assert.Equal(Wheel(w), w.M.Landing.SeatOf(0));
-        w.Do(new Enter(w.At(7, 4)) { From = 1 }).Run().Do(new Board(Wheel(w)) { From = 1 }).Run();
+        w.Do(new EnterCell(w.At(7, 4)) { From = 1 }).Run().Do(new Board(Wheel(w)) { From = 1 }).Run();
         Assert.Equal(["landing.notSeated", "landing.taken"], Reasons(w));
     }
 
@@ -213,7 +213,7 @@ public class TreadWheelTests
         {
             var w = World().Run();
             int wheel = Wheel(w);
-            w.Do(new Enter(w.At(5, 4))).Run();
+            w.Do(new EnterCell(w.At(5, 4))).Run();
             foreach (var act in acts)
             {
                 Command? sent = act switch

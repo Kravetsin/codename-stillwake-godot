@@ -48,7 +48,7 @@ public class UpgradesTests
     public void AFreshHeroInTheWreckOwnsTheStartingSlotsAndEachBagUpgradeWithNothingToPairWith()
     {
         var w = new Scenario(Registry.Wreck with { Meteors = false });
-        w.Do(new Stillwake.Sim.Crew.Enter(w.M.Crew.Spawn)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
         Assert.NotNull(w.M.Crew.HeroOf(0));
         Assert.All(Enumerable.Range(0, Inventory.Start), i => Assert.True(w.M.Items.SlotOpen(0, new Slot(i)), $"slot {i}"));
         Assert.False(w.M.Items.SlotOpen(0, new Slot(Inventory.Start)));

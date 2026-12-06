@@ -53,7 +53,7 @@ public class CatchersTests
 
     /// <summary>Hero <paramref name="peer"/> on the ground's top at column <paramref name="x"/>, out of creative mode.</summary>
     private static Scenario Arrive(Scenario w, int x, int peer = 0, int y = Ground - 1) =>
-        w.Do(new Enter(Cell(x, y)) { From = peer }).Do(new SetCreative(false) { From = peer }).Run();
+        w.Do(new EnterCell(Cell(x, y)) { From = peer }).Do(new SetCreative(false) { From = peer }).Run();
 
     /// <summary>Hero <paramref name="peer"/>'s meter set full, its need the least.</summary>
     private static void Full(Scenario w, int peer = 0)
@@ -67,7 +67,7 @@ public class CatchersTests
     {
         for (int t = 0; t < ticks; t++)
         {
-            if (t % 10 == 0) w.Do(new Enter(Cell(x + t / 10 % 2, y)) { From = peer });
+            if (t % 10 == 0) w.Do(new EnterCell(Cell(x + t / 10 % 2, y)) { From = peer });
             w.Run();
         }
     }
@@ -75,7 +75,7 @@ public class CatchersTests
     private static Creature? CatcherOf(Scenario w, int peer) =>
         w.M.Creatures.Creatures.SingleOrDefault(c => c.Species == Catcher.Id && CreaturesModule.Hunting(c) == peer);
 
-    private static int Column(Creature c) => CreaturesModule.Down(c.X, Unit);
+    private static int Column(Creature c) => Spot.Down(c.X, Unit);
 
     /// <summary>The worth of what hero <paramref name="peer"/> carries and what lies about.</summary>
     private static long Worth(Scenario w, int peer = 0) =>
@@ -204,7 +204,7 @@ public class CatchersTests
         // A hero in the middle of a field too narrow for the ring: nothing comes, and the hunt waits.
         var w = new Scenario(Layout.Parse([.. Enumerable.Repeat(new string(' ', 100), 20), new string('#', 100)]) with { Kind = Spec.Surfaces.TestStrip.Id });
         // Its own grid's cell, 100 wide: Cell counts on the 480-wide field's, which would stand it off this one, in space's cold.
-        w.Do(new Enter(19 * 100 + 50) { From = 0 }).Do(new SetCreative(false) { From = 0 }).Run();
+        w.Do(new EnterCell(19 * 100 + 50) { From = 0 }).Do(new SetCreative(false) { From = 0 }).Run();
         Full(w);
         w.Run(4 * Tune.Beat);
         Assert.Empty(w.M.Creatures.Creatures);
@@ -226,7 +226,7 @@ public class CatchersTests
         int far = int.MaxValue;
         for (int t = 0; t < 200 && c.Act == null; t++)
         {
-            w.Do(new Enter(Cell(154 + t / 10 % 2, Ground + 9)));
+            w.Do(new EnterCell(Cell(154 + t / 10 % 2, Ground + 9)));
             w.Run();
             far = Math.Min(far, Math.Abs(Column(c) - 154));
         }
@@ -253,7 +253,7 @@ public class CatchersTests
         int hurts = HeroOf(w).Hurts;
         for (int t = 0; t < 120 && !w.M.Items.Floor.Any(s => s.Item == "scrapChunk"); t++)
         {
-            if (t % 10 == 0) w.Do(new Enter(Cell(40, Ground - 3)));
+            if (t % 10 == 0) w.Do(new EnterCell(Cell(40, Ground - 3)));
             w.Run();
             lobbed |= w.M.Creatures.Shots.Any(s => s.Projectile == Hunt.Lob.Projectile);
         }
@@ -281,7 +281,7 @@ public class CatchersTests
         var trace = new System.Text.StringBuilder();
         for (int t = 0; t < 400 && c.Act == null; t++)
         {
-            if (t % 10 == 0) w.Do(new Enter(Cell(40 + t / 10 % 2, Ground - 1)));
+            if (t % 10 == 0) w.Do(new EnterCell(Cell(40 + t / 10 % 2, Ground - 1)));
             w.Run();
             trace.Append($"{c.X / 1000.0:F2},{c.Y / 1000.0:F2}/{c.VX},{c.VY} ");
             if (Math.Abs(Column(c) - 40) <= Hunt.Strike + 2) continue;
@@ -303,7 +303,7 @@ public class CatchersTests
         int afoot = 0, ticks = 0;
         for (; ticks < 400 && c.Act == null; ticks++)
         {
-            if (ticks % 10 == 0) w.Do(new Enter(Cell(40, Ground - 1)));
+            if (ticks % 10 == 0) w.Do(new EnterCell(Cell(40, Ground - 1)));
             w.Run();
             if (w.M.Creatures.Afoot(c)) afoot++;
         }
@@ -323,9 +323,9 @@ public class CatchersTests
         int deepest = 0;
         for (int t = 0; t < 400 && c.Act == null; t++)
         {
-            if (t % 10 == 0) w.Do(new Enter(Cell(40, Ground - 1)));
+            if (t % 10 == 0) w.Do(new EnterCell(Cell(40, Ground - 1)));
             w.Run();
-            deepest = Math.Max(deepest, CreaturesModule.Down(c.Y - 1, Unit));
+            deepest = Math.Max(deepest, Spot.Down(c.Y - 1, Unit));
         }
         Assert.NotNull(c.Act);
         Assert.True(w.M.Creatures.FightOf(c).Blinked > 0);
@@ -344,7 +344,7 @@ public class CatchersTests
         for (int t = 0; t < 360 && c.Act == null && ahead == int.MinValue; t++)
         {
             int x = Math.Min(W - 20, 60 + (t + 1) * 3 / 2);
-            w.Do(new Enter(Cell(x, Ground - 3)));
+            w.Do(new EnterCell(Cell(x, Ground - 3)));
             w.Run();
             var fight = w.M.Creatures.FightOf(c);
             if (fight.Ghost >= 0) ghost = fight.Ghost;
@@ -353,7 +353,7 @@ public class CatchersTests
         }
         // Outrun at 30 cells a second, past its sprint, it gathered where it stood and was there, its ghost's spot.
         Assert.True(ahead >= 12, $"landed {ahead} ahead: {trace}");
-        Assert.Equal(ghost, CreaturesModule.Down(c.Y - 1, Unit) * W + Column(c));
+        Assert.Equal(ghost, Spot.Down(c.Y - 1, Unit) * W + Column(c));
     }
 
     /// <summary>However often it lags, its blinks are at least <c>Every</c> apart, gathering still and spent after (catcher-combat).</summary>
@@ -370,7 +370,7 @@ public class CatchersTests
             // The hero outruns it, and steps on past it wherever it comes near.
             x += t % 2 == 0 ? 2 : 1;
             if (Math.Abs(Column(c) - x) < 25 || x > W - 20) x = Column(c) + 60 > W - 20 ? 20 : Column(c) + 60;
-            w.Do(new Enter(Cell(x, Ground - 3)));
+            w.Do(new EnterCell(Cell(x, Ground - 3)));
             var before = (c.X, c.Y);
             w.Run();
             var fight = w.M.Creatures.FightOf(c);
@@ -395,12 +395,12 @@ public class CatchersTests
         var c = w.M.Creatures.Creatures.Single();
         for (int t = 0; t < 300 && c.Act == null; t++)
         {
-            if (t % 10 == 0) w.Do(new Enter(Cell(40, Ground - 11)));
+            if (t % 10 == 0) w.Do(new EnterCell(Cell(40, Ground - 11)));
             w.Run();
         }
         Assert.NotNull(c.Act);
         Assert.True(w.M.Creatures.FightOf(c).Blinked > 0);
-        Assert.True(CreaturesModule.Down(c.Y - 1, Unit) <= Ground - 9, $"row {CreaturesModule.Down(c.Y - 1, Unit)}");
+        Assert.True(Spot.Down(c.Y - 1, Unit) <= Ground - 9, $"row {Spot.Down(c.Y - 1, Unit)}");
     }
 
     [Fact]
@@ -413,7 +413,7 @@ public class CatchersTests
         for (int y = 0; y < Ground; y++) w.Do(new Place(Cell(90, y), Placement.Wall("scrap")));
         for (int t = 0; t < 600 && c.Act == null; t++)
         {
-            if (t % 10 == 0) w.Do(new Enter(Cell(40, Ground - 1)));
+            if (t % 10 == 0) w.Do(new EnterCell(Cell(40, Ground - 1)));
             w.Run();
         }
         Assert.NotNull(c.Act);
@@ -432,7 +432,7 @@ public class CatchersTests
         bool aimed = false;
         for (int t = 0; t < 200 && c.Act == null && arc == null; t++)
         {
-            if (t % 10 == 0) w.Do(new Enter(Cell(40, Ground - 3)));
+            if (t % 10 == 0) w.Do(new EnterCell(Cell(40, Ground - 3)));
             w.Run();
             var fight = w.M.Creatures.FightOf(c);
             aimed |= fight.Aims;
@@ -473,7 +473,7 @@ public class CatchersTests
         int near = 0;
         for (int t = 0; t < 200 && w.M.Creatures.Creatures.Count > 0; t++)
         {
-            if (t % 10 == 0) w.Do(new Enter(Cell(40, Ground - 1)));
+            if (t % 10 == 0) w.Do(new EnterCell(Cell(40, Ground - 1)));
             w.Run();
             if (Math.Abs(Column(c) - 40) >= Hunt.Strike - 1) continue;
             near++;
@@ -495,12 +495,12 @@ public class CatchersTests
         Arc? arc = null;
         for (int t = 0; t < 200 && c.Act == null && arc == null; t++)
         {
-            if (t % 10 == 0) w.Do(new Enter(Cell(40, Ground - 3)));
+            if (t % 10 == 0) w.Do(new EnterCell(Cell(40, Ground - 3)));
             w.Run();
             arc = w.M.Creatures.Arcs.FirstOrDefault(a => a.Left == a.Lingers);
         }
         Assert.NotNull(arc);
-        Assert.InRange(CreaturesModule.Down(arc!.X1, Unit), wall, wall + 1);
+        Assert.InRange(Spot.Down(arc!.X1, Unit), wall, wall + 1);
     }
 
     /// <summary>
@@ -560,7 +560,7 @@ public class CatchersTests
     {
         // The first planet, saved as its edits; its catcher made to lag, or its salvo due.
         var w = new Scenario("......\n.S....\n######");
-        w.Do(new Enter(w.M.Crew.Spawn)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
         w.Do(new OpenSurface(Spec.PlanetTypes.First.Id)).Run();
         w.Do(new Transfer(1)).Run();
         var hero = w.On(1).Crew.HeroOf(0)!;
@@ -750,7 +750,7 @@ public class CatchersTests
     {
         // The first planet: wide enough for the ring, grown, saved as its edits.
         var w = new Scenario("......\n.S....\n######");
-        w.Do(new Enter(w.M.Crew.Spawn)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
         w.Do(new OpenSurface(Spec.PlanetTypes.First.Id)).Run();
         w.Do(new Transfer(1)).Run();
         var hero = w.On(1).Crew.HeroOf(0)!;
@@ -781,7 +781,7 @@ public class CatchersTests
             for (int t = 0; t < 1500; t++)
             {
                 var hero = w.M.Crew.HeroOf(0)!;
-                if (rng.Below(4) == 0) w.Do(new Enter(Cell(30 + (int)rng.Below(20), rng.Below(2) == 0 ? Ground - 1 : Ground + 7)));
+                if (rng.Below(4) == 0) w.Do(new EnterCell(Cell(30 + (int)rng.Below(20), rng.Below(2) == 0 ? Ground - 1 : Ground + 7)));
                 if (rng.Below(300) == 0) w.M.Crew.CallOff(0);
                 int before = hero.Wanted;
                 w.Run();
@@ -807,7 +807,7 @@ public class CatchersTests
 
     /// <summary>Hero <paramref name="peer"/> at (<paramref name="x"/>, <paramref name="y"/>) in space, out of creative mode.</summary>
     private static Scenario Afloat(Scenario w, int x, int y, int peer = 0) =>
-        w.Do(new Enter(At(x, y)) { From = peer }).Do(new SetCreative(false) { From = peer }).Run();
+        w.Do(new EnterCell(At(x, y)) { From = peer }).Do(new SetCreative(false) { From = peer }).Run();
 
     /// <summary>A sealed room of hull round (<paramref name="x"/>, <paramref name="y"/>): eleven cells across inside, eight down.</summary>
     private static char? Room(int cx, int cy, int x, int y) =>
@@ -823,7 +823,7 @@ public class CatchersTests
         w.Run(3 * Spec.Crew.BreathEvery);
         Assert.Equal(Spec.Market.WorthOf("opal"), hero.Wanted);
         // In the belt round the grid's middle it drains a breath at a time, to none.
-        w.Do(new Enter(At(SW / 2 + Spec.Wanted.Belt.X, SH / 2))).Run(3 * Spec.Crew.BreathEvery - 1);
+        w.Do(new EnterCell(At(SW / 2 + Spec.Wanted.Belt.X, SH / 2))).Run(3 * Spec.Crew.BreathEvery - 1);
         Assert.Equal(Spec.Market.WorthOf("opal") - 3 * Spec.Wanted.Drain, hero.Wanted);
         w.Run(Spec.Crew.BreathEvery * Spec.Market.WorthOf("opal") / Spec.Wanted.Drain);
         Assert.Equal(0, hero.Wanted);
@@ -847,7 +847,7 @@ public class CatchersTests
 
     /// <summary>The distance in cells from <paramref name="c"/>'s middle to cell (<paramref name="x"/>, <paramref name="y"/>), on the longer axis: what its range is kept by.</summary>
     private static int Far(Creature c, int x, int y) =>
-        Math.Max(Math.Abs(x - Column(c)), Math.Abs(y - CreaturesModule.Down(c.Y - Catcher.Body.Height * Unit / 2, Unit)));
+        Math.Max(Math.Abs(x - Column(c)), Math.Abs(y - Spot.Down(c.Y - Catcher.Body.Height * Unit / 2, Unit)));
 
     /// <summary>
     /// It comes out of view in open space and flies to its range, never to its hero's cell: it settles 20 to 35 cells off, seeing it,
@@ -893,7 +893,7 @@ public class CatchersTests
         var c = CatcherOf(w, 0)!;
         (c.VX, c.VY) = (-Hunt.Speed, 0);
         int at = Column(c);
-        w.Do(new Enter(At(at + 60, SH / 2 - 20))).Run();
+        w.Do(new EnterCell(At(at + 60, SH / 2 - 20))).Run();
         int ticks = 1, farthest = Column(c);
         for (; ticks < 100 && c.VX < 0; ticks++)
         {
@@ -956,7 +956,7 @@ public class CatchersTests
         if (under) for (y = bottom; !g.Solid(y * width + mx); y--) ;
         else for (x = left; !g.Solid(my * width + x); x++) ;
         (x, y) = under ? (mx, y + 7) : (x - 3, my);
-        w.Do(new Enter(y * width + x)).Do(new SetCreative(false)).Run();
+        w.Do(new EnterCell(y * width + x)).Do(new SetCreative(false)).Run();
         Full(w);
         w.Run(Tune.Beat + 1);
         var c = CatcherOf(w, 0)!;
@@ -990,7 +990,7 @@ public class CatchersTests
         int width = g.Width;
         var hull = Enumerable.Range(0, width * g.Height).Where(g.Solid).ToArray();
         int left = hull.Min(i => i % width), top = hull.Min() / width, bottom = hull.Max() / width;
-        w.Do(new Enter((top + 28) * width + left + 57)).Do(new SetCreative(false)).Run();
+        w.Do(new EnterCell((top + 28) * width + left + 57)).Do(new SetCreative(false)).Run();
         Full(w);
         w.Run(Tune.Beat + 1);
         var c = CatcherOf(w, 0)!;
@@ -1028,7 +1028,7 @@ public class CatchersTests
         for (; t < 200 && m.FightOf(c).Blinked == 0; t++) w.Run();
         Assert.NotEqual(0, m.FightOf(c).Blinked);
         Assert.InRange(t, Hunt.LagAfter, Hunt.LagAfter + Hunt.Blink.Gather + Tune.Paths.Replan + 2);
-        Assert.True(Math.Max(Math.Abs(Column(c) - cx), Math.Abs(CreaturesModule.Down(c.Y - 1, Unit) - cy)) > 6, "still in its cage");
+        Assert.True(Math.Max(Math.Abs(Column(c) - cx), Math.Abs(Spot.Down(c.Y - 1, Unit) - cy)) > 6, "still in its cage");
         Assert.True(m.InSpace(Catcher.Body, c.X, c.Y));
     }
 
@@ -1097,7 +1097,7 @@ public class CatchersTests
             // A cell a tick, a turn round a 20-cell loop every 6 s.
             double a = 2 * Math.PI * t / 120;
             (x, y) = (SW / 2 + (int)(20 * Math.Cos(a)), SH / 2 + (int)(20 * Math.Sin(a)));
-            w.Do(new Enter(At(x, y))).Run();
+            w.Do(new EnterCell(At(x, y))).Run();
             if (Struck(w, c) is not { } arc) continue;
             fired++;
             if (OffBeam(arc, x, y) <= 1.5) crossed++;
@@ -1165,7 +1165,7 @@ public class CatchersTests
         var c = CatcherOf(w, 0)!;
         while (Math.Abs(c.VX) < Hunt.Speed / 2) w.Run();
         // Its hero darts at it, within its strike in line.
-        w.Do(new Enter(At(Column(c) - Hunt.Strike + 4, CreaturesModule.Down(c.Y, Unit) - 2)));
+        w.Do(new EnterCell(At(Column(c) - Hunt.Strike + 4, Spot.Down(c.Y, Unit) - 2)));
         int vx = 0;
         for (int t = 0; t < 40 && c.Act == null; t++)
         {
@@ -1243,8 +1243,8 @@ public class CatchersTests
         {
             // A turn round it every 3 s, 25 cells off: 2 radians a second.
             double a = 2 * Math.PI * t / round;
-            int x = Column(c) + (int)(25 * Math.Cos(a)), y = CreaturesModule.Down(c.Y, Unit) - 2 + (int)(25 * Math.Sin(a));
-            w.Do(new Enter(At(Math.Clamp(x, 1, SW - 2), Math.Clamp(y, 1, SH - 2)))).Run();
+            int x = Column(c) + (int)(25 * Math.Cos(a)), y = Spot.Down(c.Y, Unit) - 2 + (int)(25 * Math.Sin(a));
+            w.Do(new EnterCell(At(Math.Clamp(x, 1, SW - 2), Math.Clamp(y, 1, SH - 2)))).Run();
             if (Struck(w, c) != null) shots++;
         }
         Assert.InRange(shots, ticks / Hunt.Gunfire.Every - 2, ticks / Hunt.Gunfire.Every + 1);
@@ -1270,10 +1270,10 @@ public class CatchersTests
         for (int t = 0; t < 600 && arc == null; t++)
         {
             // A cell a tick across the line from it.
-            double dx = x - Column(c), dy = y - (CreaturesModule.Down(c.Y, Unit) - 2), far = Math.Max(1, Math.Sqrt(dx * dx + dy * dy));
+            double dx = x - Column(c), dy = y - (Spot.Down(c.Y, Unit) - 2), far = Math.Max(1, Math.Sqrt(dx * dx + dy * dy));
             if (turns && !turned && w.M.Creatures.FightOf(c).Held >= 0) (way, turned) = (-way, true);
             (x, y) = (Math.Clamp(x - way * dy / far, 2, SW - 3), Math.Clamp(y + way * dx / far, 2, SH - 3));
-            w.Do(new Enter(At((int)x, (int)y))).Run();
+            w.Do(new EnterCell(At((int)x, (int)y))).Run();
             arc = Struck(w, c);
         }
         Assert.NotNull(arc);
@@ -1293,7 +1293,7 @@ public class CatchersTests
             var m = w.M.Creatures;
             for (int t = 0; t < 900; t++)
             {
-                if (t % 40 == 0) w.Do(new Enter(At(SW / 2 - 150 + (int)rng.Below(300), SH / 2 - 40 + (int)rng.Below(80))));
+                if (t % 40 == 0) w.Do(new EnterCell(At(SW / 2 - 150 + (int)rng.Below(300), SH / 2 - 40 + (int)rng.Below(80))));
                 w.Run();
                 foreach (var c in m.Creatures)
                 {
@@ -1398,7 +1398,7 @@ public class CatchersTests
             Assert.True(Math.Abs(Rays.FineApart(heading, shot.Heading!.Value)) <= Homes.Turn, $"{heading} to {shot.Heading}");
             heading = shot.Heading!.Value;
             dodging |= shot.Y / Unit - hy <= 16;
-            if (dodging) w.Do(new Enter(At(++x, hy)));
+            if (dodging) w.Do(new EnterCell(At(++x, hy)));
         });
         Assert.True(dodging);
         Assert.False(end.Met);
@@ -1452,7 +1452,7 @@ public class CatchersTests
         Afloat(w, hx + 40, hy - 20, peer: 1);
         // Headed east between them: its quarry 40 cells below-right, the other 20 above-right; it turns up, counterclockwise.
         var m = w.M.Creatures;
-        w.Do(new Enter(At(hx + 40, hy + 40)));
+        w.Do(new EnterCell(At(hx + 40, hy + 40)));
         m.Launch(c, Hunt.Missile.Projectile, m.Middle(hx), m.Middle(hy), 0, Hunt.Missile.Flight);
         w.Run();
         Assert.Equal(-Homes.Turn & (Rays.FineTurn - 1), MissileOf(w)!.Heading);
