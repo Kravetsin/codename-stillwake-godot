@@ -33,7 +33,7 @@ public class ModulesTests
     [InlineData(7u)]
     [InlineData(2026u)]
     // Saved with loot seen far off (Debris' StacksSeen) as the fuzz stands today; OpenSpaceDebrisTests holds that case for sure.
-    [InlineData(22u)]
+    [InlineData(36u)]
     public void SavesLoadsAndPlaysOnTheSame(uint seed)
     {
         var rng = new Rng(new RngState { S = seed });
@@ -174,7 +174,7 @@ public class ModulesTests
     { DebrisAtStart = Content.Debris.Max };
 
     [Theory]
-    [InlineData(4u)]
+    [InlineData(1u)]
     [InlineData(11u)]
     public void SavesLoadsAndKeepsTwoWorldsAlikeWhileDebrisNetsCatchAndAreCollected(uint seed)
     {

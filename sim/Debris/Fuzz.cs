@@ -12,11 +12,11 @@ public sealed partial class DebrisModule
     /// breaks, or hook it anywhere from twice its box out, so the clamp works. A feed is as full as the host player sends, of pieces
     /// out and gone, moved a little or flung off the grid, and lines kept and stale; from a guest it is refused. A quarter of the
     /// draws instead collect from a debris net, mostly one that stands, else any machine id or none: on a map without nets, refused.
-    /// One in four first lets one of the sender's items float by its hero out past the ship (<see cref="FloatBy"/>).
+    /// With the sender's hero out past the ship, one in four first lets one of its items float by it (<see cref="FloatBy"/>).
     /// </summary>
     public override Command? Fuzz(Rng rng, int from)
     {
-        if (rng.Below(4) == 0 && FloatBy(rng, from) is { } drop) return drop;
+        if (FloatBy(rng, from) is { } drop) return drop;
         if (rng.Below(4) == 0)
         {
             var nets = _grid.MachinesWith(MachineTrait.Catches);
@@ -51,14 +51,15 @@ public sealed partial class DebrisModule
 
     /// <summary>
     /// One of the sender's first stack let go still within two cells of its hero out of <see cref="NearShip"/>, so loot floats where
-    /// a hero sees it and is saved as seen (<c>StacksSeen</c>); null with no such hero or nothing held.
+    /// a hero sees it and is saved as seen (<c>StacksSeen</c>), one time in four; null with no such hero or nothing held, drawing
+    /// nothing then, so the fuzz by the ship draws as before.
     /// </summary>
     private Drop? FloatBy(Rng rng, int from)
     {
         var slots = _held.Inventory(from);
         int slot = 0;
         while (slot < Content.Inventory.Slots && slots[slot] == null) slot++;
-        if (_crew.HeroOf(from) is not { } hero || slot == Content.Inventory.Slots || NearShip.Contains(hero.At.X, hero.At.Y)) return null;
+        if (_crew.HeroOf(from) is not { } hero || slot == Content.Inventory.Slots || NearShip.Contains(hero.At.X, hero.At.Y) || rng.Below(4) != 0) return null;
         var at = new Spot(hero.At.X + (int)rng.Below(5) - 2, hero.At.Y + (int)rng.Below(5) - 2);
         return new Drop(new Place(slot), 1, at, 0) { From = from };
     }
