@@ -7,7 +7,7 @@
 | `Debris.cs` | The module, its queries and operations: `Grab`, `Catch`, `HewWrecks`, `HewPieces`, `Unreel`, `Hit`, `Found`. |
 | `Drift.cs` | The system: pieces move, are caught or gone; zones and deliveries spawn. |
 | `Lines.cs` | Lines and the host player's feed: `Hook`, `Wind`, `LetGo`, `Moved`. |
-| `Fuzz.cs` | The commands the desync suite draws. |
+| `Fuzz.cs` | Commands for the desync suite. |
 | `Nets.cs` | The nets: the catch, `Collect`, a net gone. |
 | `State.cs` | The saved slice and its records: `Piece`, `Line`, `Beat`, `FoundKind`, `NetEntry`, `DebrisState`. |
 
@@ -15,7 +15,7 @@ Pieces drifting by in zones and the mafia's deliveries; caught by hand or net, t
 
 - **Depends on:** `Grid` (size, `Version`, the log, the hull, machines), `Crew` (heroes;
   `Loot` of what one breaks), `Knowledge` (deliveries), `Rooms` (what is space), `Items` (`GiveOrDrop`,
-  `GiveWhatFits`, `DropAt`), `Sky` (the stretch running). Runs after `Hazards`, before `Furnace`. Creatures reads it
+  `GiveWhatFits`, `DropAt`), `Sky` (the stretch running), `Chips`. Runs after `Hazards`, before `Furnace`. Creatures reads it
   (`Breaks`) and changes it (`Unreel`, `Hit`, `TakeBursting`).
 - **State** (`DebrisState`, saved): `Pieces` in id order, each `{ Id, Zone, Item, X, Y, Speed, Start, End, Damage,
   Cut, Struck, SeenAt, Delivery, Angle, Spin, Vx, Vy }`, in thousandths of a cell; `NextId`, never reused; `Clock`; `Beats`, each zone's next due
@@ -34,18 +34,18 @@ each stretch's (`ByHull`, stretches-of-space).
 
 - Each tick: a gone net drops its catch; a line whose hero is gone, out or in a room goes; each piece moves by `Vx`,
   `Vy` (`-Speed`, 0 as spawned), turning by `Spin`; one past its `End` is gone once no view holds it, off the grid at once;
-  then the catch, in id order; then each zone, in content order, on its beat (0052).
+  then the catch, in id order; then each zone, in content order, on its beat.
 - **Tumble** (debris-tumble): `Angle`, `Spin` from the id (`TumbleOf`); a wreck is met by its turned box (`Shape`).
 - **No zone on a surface without debris** (`Surfaces.Kind.Debris`, 0076): nothing spawns.
-- **A hero's view** (`Debris.View`): no zone spawns or removes a piece in one but at the grid's edge (0052).
-- **A beat** is due `Every` plus `Below(Jitter + 1)` on. A zone with no beat gets one (0052).
+- **A hero's view** (`Debris.View`): no zone spawns or removes a piece in one but at the grid's edge.
+- **A beat** is due `Every` plus `Below(Jitter + 1)` on. A zone with no beat gets one.
   A stretch's zone beats only while it runs, out of the streams' box else; the `ship` stream's is `Thins` times longer meanwhile.
 - **Stream and band beats** spawn while fewer than `Max` of the zone are out and there is a hull (0048). Draws: row, kind, speed. A piece starts `Lead` right of the hull, ends `Lead` left
-  of it; a start in a hero's view is pushed past every view it lands in (0052). A band row off the grid spawns nothing but takes its draws (0054).
+  of it; a start in a hero's view is pushed past every view it lands in. A band row off the grid spawns nothing but takes its draws (0054).
 - **The far field's beat** (0052): each tick, each hero on the grid in id order while fewer than `Max` are out, but
   one in a stream's box or with `PerHero` in its `Keep` box: a point on its ring, a kind
   by its tier, a speed; off the grid, in a stream's box or a view, none. `End` 0, `SeenAt` the clock.
-- **Despawn**, far pieces only (0052): on a line or seen in some hero's `Keep` box, it stays; else while in a `Hard` box,
+- **Despawn**, far pieces only: on a line or seen in some hero's `Keep` box, it stays; else while in a `Hard` box,
   seen under `Linger` ago.
 - **First tick:** `Layout.DebrisAtStart` of the stream goes out (at most `Max`), spread along its way.
 - **`Grab(Piece)`** (0034): the sender gets the item, or a container's `Loot`, the rest at the
@@ -54,7 +54,7 @@ each stretch's (`ByHull`, stretches-of-space).
   `HewWrecks(Tool, X, Y, Heading)`: each fan ray strikes the first wreck whose turned box
   it crosses, or stops at a wall; `HewPieces(Tool, Pieces)` (tool-edge) each listed, reach unchecked.
   One whose middle is not in space is passed. Each takes `Damage` once (0098) through `Hit`; at its hit points its `Loot` falls
-  under its middle, anyone's; a `Bursts` kind queues its burst for Creatures. Salvaging hits add to `Cut`; broken with some,
+  under its middle, anyone's, and `Chips.Drop` for the breaker; a `Bursts` kind queues its burst for Creatures. Salvaging hits add to `Cut`; broken with some,
   `Below(hp) < Cut` wins each line half again.
   Refused `debris.notOutside`, `debris.nothingToHit`, `items.flat`, then `items.notRunning` (0055).
 - **Deliveries** (mafia-deliveries): on the ship, before the beats, the first queued one with

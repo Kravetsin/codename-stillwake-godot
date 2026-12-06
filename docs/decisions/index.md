@@ -224,8 +224,8 @@ stale. Read an ADR only when a README, plan or this list points you to it. A new
 | [pixels-unsupported](2026-11-03-pixels-unsupported.md) | The pixel art is unsupported | accepted |  |
 | [power-driver](2026-11-03-power-driver.md) | The power driver works a square | accepted |  |
 | [salvage-drones](2026-11-03-salvage-drones.md) | Salvage drones | accepted | salvage-trips (in part) |
-| [the-heavy-helmet](2026-11-03-the-heavy-helmet.md) | The heavy helmet and richer canisters | accepted | food-and-the-body, helmets-traced (in part) |
-| [the-regen-suit](2026-11-03-the-regen-suit.md) | The regen suit and the suit's mode | accepted |  |
+| [the-heavy-helmet](2026-11-03-the-heavy-helmet.md) | The heavy helmet and richer canisters | accepted | food-and-the-body, helmets-traced, chip-board (in part) |
+| [the-regen-suit](2026-11-03-the-regen-suit.md) | The regen suit and the suit's mode | accepted | chip-board (in part) |
 | [credit-counter](2026-11-04-credit-counter.md) | The credit chip stands upright and larger, and changing numbers count with a flare | accepted |  |
 | [door-swing](2026-11-04-door-swing.md) | A door takes no other toggle while it moves | accepted |  |
 | [driver-icons](2026-11-04-driver-icons.md) | Tool icons from large pictures; no square over a whole thing | accepted |  |
@@ -367,7 +367,7 @@ stale. Read an ADR only when a README, plan or this list points you to it. A new
 | [the-thermometer](2026-11-14-the-thermometer.md) | The thermometer: a frost star and the degrees, a row under the charge | superseded | body-temperature, hud-dials |
 | [tool-card-pictures](2026-11-14-tool-card-pictures.md) | A tool's card shows its picture enlarged | accepted |  |
 | [tool-in-hand](2026-11-14-tool-in-hand.md) | The tool in hand is the one that works | accepted |  |
-| [air-segments](2026-11-15-air-segments.md) | Air segments | accepted |  |
+| [air-segments](2026-11-15-air-segments.md) | Air segments | accepted | chip-board (in part) |
 | [blade-sparks](2026-11-15-blade-sparks.md) | A struck wreck sparks where the blade's trail lies on it | accepted | spark-rule (in part) |
 | [builders-raw](2026-11-15-builders-raw.md) | The screwdriver, power driver and blasting charge drawn raw | accepted |  |
 | [crew-shuttle](2026-11-15-crew-shuttle.md) | The crew shuttle stands on a launch platform | accepted |  |
@@ -448,3 +448,4 @@ stale. Read an ADR only when a README, plan or this list points you to it. A new
 | [toy-stage](2026-12-03-toy-stage.md) | A mechanic's feel is found in a toy | accepted |  |
 | [terminal-market](2026-12-04-terminal-market.md) | The black market is a terminal: every lot open, paid in credits and resources, sold to at once | accepted |  |
 | [satiety-bar](2026-12-05-satiety-bar.md) | One satiety bar in kcal, no food buffs | accepted |  |
+| [chip-board](2026-12-06-chip-board.md) | The chip board: each hero's processor of chips | accepted |  |

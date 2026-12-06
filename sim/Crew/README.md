@@ -13,15 +13,19 @@
 Heroes: where (as each client says), breathing, passing out.
 
 - **Depends on:** `Atmosphere` (`Breathe`, `AiredAt`); `Grid` (`Width`, `Height`, `Zone`, `WallAt`, `BackAt`, `MachineAt`); `Items` (`Equipped`, `WornIn`,
-  `ShortOf`, `Creative`; ops `Take`, `Drain`, `StopRunning`, `LeaveBody`, `Kit`, `GiveOrDrop`); `Players` (`Worn`, ops); `Sky` (`Now`).
+  `ShortOf`, `Creative`; ops `Take`, `Drain`, `StopRunning`, `LeaveBody`, `Kit`, `GiveOrDrop`); `Players` (`Worn`, ops); `Sky` (`Now`); `Chips` (`TotalsOf`, `On`).
 - **State** (`CrewState`, all saved): `Spawn` — the first lifepod's hatch (`Content.Crew.PodHatch`), else the
   first `S`, else cell 0; `Pod` — its top-left or null (`Fixed`); `Clock`; `Heroes` — by peer id, in id
   order.
 
 ## Rules
 
-- **Air** (air-segments): `Hero.Air`, "the suit", in parts (`PartsOf`): lungs, the helmet's `Tank`;
-  spent last first, a part gone taking its fill (`Shape`). Recut first each tick, awake.
+- **Air** (air-segments, chip-board): `Hero.Air`, "the suit", in parts (`PartsOf`): the lungs (`Crew.Lungs`), then the chips'
+  air total (`AirPart.Chips`), capacity never under `Chips.AirFloor`; spent last first, a part gone taking its fill (`Shape`).
+  Helmets and bodies hold no air, only degrees. Recut first each tick, awake.
+- **The chips** (chip-board): `SituationOf(peer)` (running, vacuum, planet, low air, hungry) goes to `Chips`; `ChipsOf` its
+  totals. Dark lungs: air 0 and the last breath runs anywhere, by the pod and aired rooms too; `Refill` refused. Dark
+  stomach: `Eat` refused, the bar drains. `RunOf` = `max(Chips.RunFloor, 1000 + 10 × Run)`‰, the client's speed.
 - **Enter and report**: `Enter(Cell)` puts the sender's hero at `Cell`, made full (bare, empty on a peer's
   first) if none. Sent on a new room or air side, each `Crew.ReportEvery` ticks off its cell, `ReportThreatened` threatened.
 - **The breath**: every `Crew.BreathEvery` ticks, in id order, each awake hero breathes: by
@@ -37,12 +41,13 @@ Heroes: where (as each client says), breathing, passing out.
 - **Exertion:** `Exert(On)`, sent running or on a wheel: a breath costs `Crew.Exerted`.
 - **The jetpack**: `Thrust(On)`, sent as thrust changes; awake, thrusting pays a unit a
   `Jetpack.TicksPerUnit` ticks, before the breath; cleared with no jetpack, on a planet or out.
-- **The suit's mode** (regen-suit): `SuitMode(On)` sets `Hero.SuitOn` (a body with `Switch`); on, the regen suit gives back a
-  breath, after the thin-air clamp, up to `Suit.RegenMost`, `Suit.RegenCost` power-ticks a unit (`Drain`, after any tool).
+- **The regen chip** (chip-board): a fed chip with `Regen` gives back up to its total a breath, after the thin-air clamp,
+  `Chips.RegenCost` power-ticks a unit (`Drain`, after any tool).
 - **A canister** (food-and-the-body): `Refill` takes one, adds `Crew.CanisterRefill` up to capacity,
   sets `CanisterIn` to `Crew.CanisterCooldown`, counted down; creative neither takes nor cools.
 - **Satiety** (satiety-bar): `Hero.Satiety`, kcal up to `Diet.Capacity`, loses 1 on each `Diet.DrainEvery`-th tick of `Clock`
-  (`SlowEvery` while `Hero.Surplus` lasts, counted down; `IntervalOf` alone sets it), awake; creative holds it full. `Eat(Item)`
+  (`SlowEvery` while `Hero.Surplus` lasts, counted down; `IntervalOf` alone sets it, shortened by the chips' `Hunger`
+  percent, rounded down, never under `Diet.ShortestDrain`), awake; creative holds it full. `Eat(Item)`
   adds the food's `Kcal`; past a full bar each kcal is `Diet.SurplusTicks` of `Surplus`, up to `Diet.SurplusMost`; never
   refused for a full bar. A fruit rolls its `Byproducts`, given or dropped. A print wakes at 0 (hungry-respawn). Hungry (0,
   awake), a sprint costs `Diet.HungrySprint`; thousandths go to `Owed`, whole units paid. `Works` (Building's `Work`) adds
@@ -53,7 +58,7 @@ Heroes: where (as each client says), breathing, passing out.
   `Hull` in the zone, `Temperatures[0]` at the field's line, `Deep` at its edge; on a planet `Terrain.TemperatureOf`, open
   sky (band 0, no `BackAt`) `Chill` colder. `Felt` under `LowOf`, `Heat` over `HighOf` (`Bare*` + helmet's + suit's, gear-roles; `Cape.Warmth`
   lower) cost no air: they move the client's body; its death is `Succumb`. `PaceAt`, `GritAt`: a storm's
-  `Pace`, `Grit` there, unaired; grit paid from the suit after the regen suit (mild-surface).
+  `Pace`, `Grit` there, unaired; grit paid from the suit after the regen chip (mild-surface).
 - **Lava burns**: lava at the cell or `Lava.Reach` rows under (`Burns`) costs the suit `Lava.Burn` more a breath.
 - **A shock** (`Shock`), **a blow** (`Blow`, Creatures') take an awake hero's air, then its last breath; none in
   creative. Hurts (hurts-are-shown), lava too: `Hero.Hurts` counts, `Hero.Hurt` the last's `Harm`.
@@ -63,18 +68,17 @@ Heroes: where (as each client says), breathing, passing out.
   `Wanted` up to `Need` (drawn at 0); afloat, not full, drains `Wanted.Drain` a breath in `Wanted.Belt`. Filled,
   `Coming` counts `Wanted.ComingLeast..Most` breaths down. `SignalOf`: `Calm`, `Coming`, `Hunted`. `CallOff` empties it (out,
   departing, a hunt's end); `Track` (dev).
-- **Creative mode** (`Items`): air fills each tick, awake. **Order:** after `Atmosphere`, `Sky`, in simulation.
+- **Creative mode** (`Items`): air fills each tick, awake, whatever is dark. **Order:** after `Atmosphere`, `Sky`, in simulation.
 
 ## API
 
-- **Queries** (`ICrewQueries`): `Spawn`; `ByPod(cell)`; `CapacityOf`, `PartsOf(peer)`; `Hungry(peer)`; `TemperatureAt`, `PaceAt`, `LowOf`, `Felt` (frost), `HighOf`, `Heat`, `OpenSky`;
-  `SuitOn`, `SuitModeProblem`, `SuccumbProblem`; `SignalOf(peer)`, `Hunted(peer)`;
+- **Queries** (`ICrewQueries`): `Spawn`; `ByPod(cell)`; `CapacityOf`, `PartsOf(peer)`, `SituationOf`, `ChipsOf`, `RunOf`; `Hungry(peer)`; `TemperatureAt`, `PaceAt`, `LowOf`, `Felt` (frost), `HighOf`, `Heat`, `OpenSky`;
+  `SuccumbProblem`; `SignalOf(peer)`, `Hunted(peer)`;
   `HeroOf(id)` or null; `Heroes`, live, by id. On the module: `Burns`, `GritAt`, `RefillProblem`, `EatProblem`: the client sends none they refuse.
 - **Commands:** `Enter(Cell)`, `ChooseLook(Look)`, `ChooseSkins(Ids)`, never refused; `PickColour(Colour)` —
   `crew.noHero`, `crew.noSuchColour`, `crew.colourTaken`; `Leave`, `Exert(On)`, `Track` — `crew.noHero`; `Thrust(On)` —
-  `crew.noHero`, `crew.noJetpack`; `Refill` — `crew.noHero`/out, `crew.suitFull`, `crew.canisterCooling`, `items.notEnough`; `Eat(Item)` — `crew.noHero`/out, `crew.notFood`,
-  `items.notEnough`; `Succumb` — `crew.noHero`/out/creative; `SuitMode(On)` —
-  `crew.noHero`, on `crew.noSuitMode`. **Ops** (`ICrewOps`) add `Loot(peer, yield)`, `CallOff(peer)`, `Works(peer)`.
+  `crew.noHero`, `crew.noJetpack`; `Refill` — `crew.noHero`/out, `crew.noLungs`, `crew.suitFull`, `crew.canisterCooling`, `items.notEnough`; `Eat(Item)` — `crew.noHero`/out, `crew.notFood`,
+  `crew.noStomach`, `items.notEnough`; `Succumb` — `crew.noHero`/out/creative. **Ops** (`ICrewOps`) add `Loot(peer, yield)`, `CallOff(peer)`, `Works(peer)`.
 - **Fuzz:** every command, refusal; `Enter` off grid.
 
 ## Invariants
