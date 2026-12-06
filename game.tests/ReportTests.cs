@@ -26,6 +26,9 @@ public class ReportTests
     /// <summary>The cell a body's middle is in in the block (x, y) of a map <paramref name="width"/> characters wide: its bottom right.</summary>
     private static int At(int x, int y, int width = 9) => (2 * y + 1) * 2 * width + 2 * x + 1;
 
+    /// <summary>The <see cref="Enter"/> of <paramref name="cell"/> on a grid <paramref name="width"/> cells wide.</summary>
+    private static Enter Entered(int cell, int width = 18) => new(cell % width, cell / width);
+
     /// <summary>A hero standing on the floor of the block (x, y), in its middle.</summary>
     private static Hero HeroIn(int x, int y) => new(x * Block + Unit, (y + 1) * Block, 0, 0, false, 1);
 
@@ -34,7 +37,7 @@ public class ReportTests
 
     /// <summary>What <see cref="Report.Of"/> says at world tick <paramref name="tick"/>, the last report sent at <paramref name="reported"/>: by default just now.</summary>
     private static Command? ReportOf(Registry m, Hero hero, int tick = 0, int reported = 0) =>
-        Report.Of(m.Crew, m.Rooms, m.Atmosphere, m.Grid.Width, 0, hero, tick, reported);
+        Report.Of(m.Crew, m.Rooms, m.Atmosphere, m.Grid, 0, hero, tick, reported);
 
     /// <summary>Sends what <see cref="Report.Of"/> says, if anything, and runs the tick.</summary>
     private static void Tell((Registry M, World World) s, Hero hero)
@@ -70,10 +73,10 @@ public class ReportTests
     public void EntersAHeroTheSimDoesNotKnowYetThenOnlyWhenItsRoomChanges()
     {
         var s = TwoRooms();
-        Assert.Equal(new Enter(At(1, 3)), ReportOf(s.M, HeroIn(1, 4)));
+        Assert.Equal(Entered(At(1, 3)), ReportOf(s.M, HeroIn(1, 4)));
         Tell(s, HeroIn(1, 4));
         Assert.Null(ReportOf(s.M, HeroIn(3, 4)));
-        Assert.Equal(new Enter(At(6, 3)), ReportOf(s.M, HeroIn(6, 4)));
+        Assert.Equal(Entered(At(6, 3)), ReportOf(s.M, HeroIn(6, 4)));
     }
 
     [Fact]
@@ -91,7 +94,7 @@ public class ReportTests
         Assert.False(air.AiredAt(At(7, 3)));
         Tell(s, HeroIn(3, 4));
         Assert.Null(ReportOf(s.M, HeroIn(2, 4)));
-        Assert.Equal(new Enter(At(7, 3)), ReportOf(s.M, HeroIn(7, 4)));
+        Assert.Equal(Entered(At(7, 3)), ReportOf(s.M, HeroIn(7, 4)));
     }
 
     [Fact]
@@ -101,10 +104,10 @@ public class ReportTests
         var s = WorldFrom(Layout.Parse(["............", "############", "#OOO.......#", "#OOO.......#", "#OOO.......#", "############"]).Doubled());
         int At12(int x, int y) => At(x, y, 12);
         Tell(s, HeroIn(9, 4));
-        Assert.Null(Report.Of(s.M.Crew, s.M.Rooms, s.M.Atmosphere, 24, 0, HeroIn(8, 4), 0, 0));
-        Assert.Equal(new Enter(At12(4, 3)), Report.Of(s.M.Crew, s.M.Rooms, s.M.Atmosphere, 24, 0, HeroIn(4, 4), 0, 0));
+        Assert.Null(Report.Of(s.M.Crew, s.M.Rooms, s.M.Atmosphere, s.M.Grid, 0, HeroIn(8, 4), 0, 0));
+        Assert.Equal(Entered(At12(4, 3), 24), Report.Of(s.M.Crew, s.M.Rooms, s.M.Atmosphere, s.M.Grid, 0, HeroIn(4, 4), 0, 0));
         Tell(s, HeroIn(4, 4));
-        Assert.Equal(new Enter(At12(5, 3)), Report.Of(s.M.Crew, s.M.Rooms, s.M.Atmosphere, 24, 0, HeroIn(5, 4), 0, 0));
+        Assert.Equal(Entered(At12(5, 3), 24), Report.Of(s.M.Crew, s.M.Rooms, s.M.Atmosphere, s.M.Grid, 0, HeroIn(5, 4), 0, 0));
     }
 
     [Fact]
@@ -118,7 +121,7 @@ public class ReportTests
         Tell(s, HeroIn(2, 4));
         s.World.Step([new SetDoor(Door, false)]);
         // Shut, the left room is a room of its own again, with the id the joined room had.
-        Assert.Equal(new Enter(At(2, 3)), ReportOf(s.M, HeroIn(2, 4)));
+        Assert.Equal(Entered(At(2, 3)), ReportOf(s.M, HeroIn(2, 4)));
     }
 
     // The report past the field (0050).
@@ -130,11 +133,11 @@ public class ReportTests
         Tell(s, HeroIn(1, 4));
         int every = Stillwake.Content.Crew.ReportEvery;
         Assert.Null(ReportOf(s.M, HeroIn(3, 4), tick: 100, reported: 100 - every + 1));
-        Assert.Equal(new Enter(At(3, 3)), ReportOf(s.M, HeroIn(3, 4), tick: 100, reported: 100 - every));
+        Assert.Equal(Entered(At(3, 3)), ReportOf(s.M, HeroIn(3, 4), tick: 100, reported: 100 - every));
         // Where the sim already has it, nothing however long ago.
         Assert.Null(ReportOf(s.M, HeroIn(1, 4), tick: 1000, reported: 0));
         // The room path waits for no clock.
-        Assert.Equal(new Enter(At(6, 3)), ReportOf(s.M, HeroIn(6, 4), tick: 100, reported: 100));
+        Assert.Equal(Entered(At(6, 3)), ReportOf(s.M, HeroIn(6, 4), tick: 100, reported: 100));
     }
 
     [Fact]
@@ -146,13 +149,24 @@ public class ReportTests
         for (int x = 0; x < 50; x++)
         {
             var hero = HeroIn(x, 2);
-            var said = Report.Of(s.M.Crew, s.M.Rooms, s.M.Atmosphere, 120, 0, hero, s.World.Tick, reported);
+            var said = Report.Of(s.M.Crew, s.M.Rooms, s.M.Atmosphere, s.M.Grid, 0, hero, s.World.Tick, reported);
             if (said != null) (reported, sent) = (s.World.Tick, sent + 1);
             s.World.Step(said != null ? [said] : []);
         }
         // A block a tick for 50 ticks: the first report brings it in, then one every 20 ticks.
         Assert.Equal(3, sent);
-        Assert.Equal(At(40, 1, 60), s.M.Crew.HeroOf(0)!.Cell);
+        Assert.Equal(Entered(At(40, 1, 60), 120), new Enter(s.M.Crew.HeroOf(0)!.At.X, s.M.Crew.HeroOf(0)!.At.Y));
+    }
+
+    [Fact]
+    public void AHeroPastTheReachIsReportedOnceAtTheClampedSpotNotOnEveryClock()
+    {
+        var s = TwoRooms();
+        int reach = Stillwake.Content.Space.Reach;
+        var far = new Hero((s.M.Grid.Width + reach + 50) * Unit, 4 * Unit, 0, 0, false, 1);
+        Tell(s, far);
+        Assert.Equal(new Spot(s.M.Grid.Width - 1 + reach, far.BodySpot.Y), s.M.Crew.HeroOf(0)!.At);
+        Assert.Null(ReportOf(s.M, far, tick: 1000, reported: 0));
     }
 
     // Threatened: Terraria's way (2026-10-26-creatures-are-composed).
@@ -164,9 +178,9 @@ public class ReportTests
         Assert.Equal(Stillwake.Content.Crew.ReportEvery, Report.Every(threatened: false));
         var s = TwoRooms();
         Tell(s, HeroIn(1, 4));
-        Assert.Equal(new Enter(At(3, 3)), Report.Of(s.M.Crew, s.M.Rooms, s.M.Atmosphere, s.M.Grid.Width, 0, HeroIn(3, 4), 101, 100, Report.Every(true)));
-        Assert.Null(Report.Of(s.M.Crew, s.M.Rooms, s.M.Atmosphere, s.M.Grid.Width, 0, HeroIn(3, 4), 100, 100, Report.Every(true)));
-        Assert.Null(Report.Of(s.M.Crew, s.M.Rooms, s.M.Atmosphere, s.M.Grid.Width, 0, HeroIn(1, 4), 101, 100, Report.Every(true)));
+        Assert.Equal(Entered(At(3, 3)), Report.Of(s.M.Crew, s.M.Rooms, s.M.Atmosphere, s.M.Grid, 0, HeroIn(3, 4), 101, 100, Report.Every(true)));
+        Assert.Null(Report.Of(s.M.Crew, s.M.Rooms, s.M.Atmosphere, s.M.Grid, 0, HeroIn(3, 4), 100, 100, Report.Every(true)));
+        Assert.Null(Report.Of(s.M.Crew, s.M.Rooms, s.M.Atmosphere, s.M.Grid, 0, HeroIn(1, 4), 101, 100, Report.Every(true)));
     }
 
     /// <summary>
@@ -183,13 +197,13 @@ public class ReportTests
         for (int t = 0; t < 120; t++)
         {
             var hero = new Hero(2 * Unit + t * perTick, 4 * Unit, perTick, 0, false, 1);
-            if (Report.Of(s.M.Crew, s.M.Rooms, s.M.Atmosphere, width, 0, hero, t, reported, Report.Every(threatened)) is { } said)
+            if (Report.Of(s.M.Crew, s.M.Rooms, s.M.Atmosphere, s.M.Grid, 0, hero, t, reported, Report.Every(threatened)) is { } said)
             {
                 reported = t;
                 (landing.TryGetValue(t + trip, out var due) ? due : landing[t + trip] = []).Add(said);
             }
             s.World.Step(landing.GetValueOrDefault(t) ?? []);
-            if (t > 30 && s.M.Crew.HeroOf(0) is { } known) widest = Math.Max(widest, hero.BodyCell(width) % width - known.Cell % width);
+            if (t > 30 && s.M.Crew.HeroOf(0) is { } known) widest = Math.Max(widest, hero.BodyCell(width) % width - known.At.X);
         }
         return widest;
     }

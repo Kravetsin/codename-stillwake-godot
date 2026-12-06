@@ -35,7 +35,7 @@ public class DeathTests
     /// <summary>Peer <paramref name="peer"/>'s hero brought to <paramref name="cell"/> and run until it passes out there.</summary>
     internal static Scenario DieAt(Scenario w, int cell, int peer = 0)
     {
-        w.Do(new Enter(cell) { From = peer }).Run();
+        w.Do(new EnterCell(cell) { From = peer }).Run();
         for (int i = 0; i < 2 * Scenario.Full * Content.Crew.BreathEvery && HeroOf(w, peer).Out == 0; i++) w.Run();
         Assert.Equal(Content.Crew.PassOut, HeroOf(w, peer).Out);
         return w;
@@ -62,7 +62,7 @@ public class DeathTests
         Assert.True(w.M.Items.Equipped(0, "battery"));
         // It wakes at the spawn with what it kept.
         w.Run(Content.Crew.PassOut);
-        Assert.Equal((0, Spawn), (HeroOf(w).Out, HeroOf(w).Cell));
+        Assert.Equal((0, w.SpotOf(Spawn)), (HeroOf(w).Out, HeroOf(w).At));
         Assert.Equal(0, Count(w, 0, "scrap"));
     }
 
@@ -101,7 +101,7 @@ public class DeathTests
     [Fact]
     public void NeverDiesInCreativeModeAndLeavesNoBodyWithNothingButGear()
     {
-        var creative = Laden(Room()).Do(new SetCreative(true)).Do(new Enter(Inside) { From = 0 });
+        var creative = Laden(Room()).Do(new SetCreative(true)).Do(new EnterCell(Inside) { From = 0 });
         creative.Run(2 * Scenario.Full * Content.Crew.BreathEvery);
         Assert.Equal((0, Scenario.Full), (HeroOf(creative).Out, HeroOf(creative).Air));
         Assert.Empty(Floor(creative));
@@ -238,11 +238,11 @@ public class DeathTests
         {
             // Peer 1 has room for ten scrap and no slot free: what it picks up of a body, it picks up in part.
             var w = Laden(Room()).GiveItems(0, ("planks", 20)).GiveItems(1, ("scrap", StackOf("scrap") - 10), ("canister", StackOf("canister") * (Content.Inventory.Slots - 2)), ("harpoon", 1));
-            w.Do(new Enter(run.First) { From = 0 });
+            w.Do(new EnterCell(run.First) { From = 0 });
             var total = Total(w);
             foreach (var s in run.Steps)
             {
-                if (s.Type == "enter") w.Do(new Enter(s.Cell) { From = s.Peer });
+                if (s.Type == "enter") w.Do(new EnterCell(s.Cell) { From = s.Peer });
                 else if (s.Type == "pick") w.Do(new PickUp(s.Id < Floor(w).Count ? Floor(w)[s.Id].Id : 999) { From = s.Peer });
                 for (int t = 0; t < Math.Max(1, s.Ticks); t++) Tick(w, ref total);
                 Assert.Equal(total, Total(w));

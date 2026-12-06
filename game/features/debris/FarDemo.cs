@@ -56,7 +56,7 @@ public partial class FarDemo(DebrisView view, Func<(Client Client, Registry M)?>
         root["slices"]!["crew"]!["heroes"] = new JsonArray(new JsonObject
         {
             ["id"] = 0,
-            ["cell"] = start,
+            ["at"] = new JsonObject { ["x"] = sx, ["y"] = sy },
             // A new hero's air: the lungs less the seals' (chip-board).
             ["air"] = Chips.ChipBoard.NewHeroAir,
             ["out"] = 0,
@@ -106,6 +106,6 @@ public partial class FarDemo(DebrisView view, Func<(Client Client, Registry M)?>
         foreach (var p in m.Debris.Pieces)
             if (p.Zone == Spec.Debris.Far.Id) far++;
         var (drawn, made) = view.Pictures;
-        GD.Print($"FAR {_seconds:F0}s tick {client.World.Tick}: {m.Debris.Pieces.Count} pieces out, {far} far; {drawn} drawn, {made} pictures made; hero at {hero?.Cell % m.Grid.Width},{hero?.Cell / m.Grid.Width}");
+        GD.Print($"FAR {_seconds:F0}s tick {client.World.Tick}: {m.Debris.Pieces.Count} pieces out, {far} far; {drawn} drawn, {made} pictures made; hero at {hero?.At.X},{hero?.At.Y}");
     }
 }

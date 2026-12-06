@@ -195,7 +195,7 @@ public sealed partial class BuildingModule
         {
             if (peer is int sender)
             {
-                _itemsOps.GiveOrDrop(sender, yields, plant.Cell);
+                _itemsOps.GiveOrDrop(sender, yields, _grid.SpotOf(plant.Cell));
                 _crewOps.Loot(sender, yields);
             }
             else _itemsOps.DropAt(FloorStack.Nobody, yields, plant.Cell);
@@ -276,6 +276,6 @@ public sealed partial class BuildingModule
     {
         if (_resonators.Count == 0 || State.Clock % Content.Crew.BreathEvery != 0) return;
         foreach (var hero in _crew.Heroes)
-            if (hero.Out == 0 && Zaps(hero.Cell)) _crewOps.Shock(hero.Id, Ruins.Zap, Harm.Shock);
+            if (hero.Out == 0 && _grid.CellOf(hero.At) is int cell && Zaps(cell)) _crewOps.Shock(hero.Id, Ruins.Zap, Harm.Shock);
     }
 }

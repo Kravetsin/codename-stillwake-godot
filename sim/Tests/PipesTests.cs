@@ -31,7 +31,7 @@ public class PipesTests
     public void RefusesPipesAndValvesAwayFromTheShip()
     {
         var w = new Scenario(Layout.Parse(["........", ".######.", ".#.S..#.", ".######."]));
-        w.Do(new Crew.Enter(w.M.Crew.Spawn)).Do(new OpenSurface(Content.PlanetTypes.Small.Id)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Do(new OpenSurface(Content.PlanetTypes.Small.Id)).Run();
         w.GiveItems(0, (Content.Piping.Item, 4), ("gear", 4)).Do(new Transfer(1)).Run();
         var m = w.On(1);
         int ground = m.Crew.Spawn + m.Grid.Width;

@@ -8,6 +8,34 @@ public sealed record Place(int Cell, Placement Placement) : Command;
 public sealed record ClearAt(int Cell, string Layer) : Command;
 
 /// <summary>
+/// <see cref="Enter"/> named by a cell of the map, as tests draw places: <see cref="Scenario.Do"/> sends it as the spot that cell is
+/// on the sender's surface, a cell off the grid rounded down to the spot past its edge. Never reaches the world.
+/// </summary>
+public sealed record EnterCell(int Cell) : Command
+{
+    /// <summary>The <see cref="Enter"/> it names on <paramref name="grid"/>, from the same sender.</summary>
+    public Enter On(IGridQueries grid)
+    {
+        var (x, y) = Spots.Of(grid, Cell);
+        return new Enter(x, y) { From = From };
+    }
+}
+
+/// <summary>Places named by a cell of the map, as tests draw them, made spots.</summary>
+public static class Spots
+{
+    /// <summary>The spot of <paramref name="cell"/> on <paramref name="grid"/>: a cell off the grid rounded down to the spot past its edge.</summary>
+    public static Spot Of(IGridQueries grid, int cell)
+    {
+        int y = Spot.Down(cell, grid.Width);
+        return new(cell - y * grid.Width, y);
+    }
+
+    /// <summary>The spot of <paramref name="cell"/> on surface <paramref name="surface"/>'s grid (<see cref="Of(IGridQueries, int)"/>).</summary>
+    public static Spot SpotOf(this Scenario w, int cell, int surface = 0) => Of(w.On(surface).Grid, cell);
+}
+
+/// <summary>
 /// Builds and clears at once, for tests: what building does through a hero's work. With building in
 /// the world it builds nowhere a blueprint claims, as no build can: the blueprint's work would throw.
 /// </summary>
@@ -115,6 +143,7 @@ public sealed class Scenario
 
     public Scenario Do(Command c)
     {
+        if (c is EnterCell named) c = named.On(On(World.SurfaceOf(c.From)).Grid);
         // Only a peer seated aboard: one carried to another surface keeps what it carries there.
         if (c is Enter && !Bare && World.SurfaceOf(c.From) == 0 && M.Crew.HeroOf(c.From) == null && _dressed.Add(c.From)) Suit(c.From);
         _pending.Add(c);

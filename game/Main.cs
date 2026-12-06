@@ -343,7 +343,7 @@ public partial class Main : Node2D, ITogether
             int CanisterIn() => _session is Session s ? _m.Crew.HeroOf(s.Client.Id)?.CanisterIn ?? 0 : 0;
             _items.Panel.CanisterIn = CanisterIn;
             // Its own layer, above the world: read from whatever registry the session runs now.
-            var gauge = new SuitGauge(() => _session is Session s ? Danger.Read(_m.Crew, _m.Atmosphere, s.Client.Id) : (1, 1, SuitDanger.None, true),
+            var gauge = new SuitGauge(() => _session is Session s ? Danger.Read(_m.Crew, _m.Grid, _m.Atmosphere, s.Client.Id) : (1, 1, SuitDanger.None, true),
                 CanisterIn, () => _session is Session s ? _m.Crew.PartsOf(s.Client.Id) : [], _hands.Ui);
             AddChild(gauge);
             // The hero's satiety, the vitals' third dial (satiety).
@@ -351,13 +351,13 @@ public partial class Main : Node2D, ITogether
                 ? (fed.Satiety, fed.Surplus, _m.Crew.Hungry(s.Client.Id)) : null, _hands.Ui));
             // The hero's body, the vitals' second dial (the-thermometer, body-temperature); gone while it is passed out.
             AddChild(new Thermometer(() => _session is Session s && _m.Crew.HeroOf(s.Client.Id) is { Out: 0 } && _hero is { Placed: true } h
-                ? (ThermometerReading?)Thermometers.Read(_m.Crew, s.Client.Id, h.Current.BodyCell(_m.Grid.Width), h.Body, h.BodyGasp) : null, _hands.Ui));
+                ? (ThermometerReading?)Thermometers.Read(_m.Crew, s.Client.Id, h.Current.BodySpot, h.Body, h.BodyGasp) : null, _hands.Ui));
             if (_hero is { } breathing) gauge.BreathesAgain += breathing.BreathesAgain;
             // The place's cold or heat on the screen at once; the body follows it on the thermometer and the suit (body-temperature).
             AddChild(new Frost(() => _session is Session s && _hero is { Placed: true } h && !_m.Items.Creative(s.Client.Id)
-                ? Report.Cold(_m.Crew.Felt(s.Client.Id, h.Current.BodyCell(_m.Grid.Width))) : 0));
+                ? Report.Cold(_m.Crew.Felt(s.Client.Id, h.Current.BodySpot)) : 0));
             AddChild(new Haze(() => _session is Session s && _hero is { Placed: true } h && !_m.Items.Creative(s.Client.Id)
-                ? Report.Heat(_m.Crew.Heat(s.Client.Id, h.Current.BodyCell(_m.Grid.Width))) : 0));
+                ? Report.Heat(_m.Crew.Heat(s.Client.Id, h.Current.BodySpot)) : 0));
             // The chip board on its key (chip-board): this player's processor, each edit a command; a drop shown by a toast.
             AddChild(_chips = new Features.Chips.ChipsWindow(() => _session is Session s ? new Features.Chips.ChipsWorld(_m.Chips, _m.Crew, s.Client.Id) : null,
                 command => _session?.Client.Send(command), () => !_hands.Ui.MenuOpen.Get()));

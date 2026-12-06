@@ -577,6 +577,24 @@ public static class Migrations
             Renamed(root, "regenSuit", "suit");
             return root;
         },
+        // 78 → 79 (space-layers A-1): a hero is at a spot in the plane, not a grid cell. Each hero's cell becomes its column and row
+        // by the width of its own surface's grid, rounded down, so one the fuzz left off the grid stays off it.
+        root =>
+        {
+            foreach (var slices in new[] { root["slices"]! }.Concat((root["surfaces"]?.AsArray() ?? []).Select(s => s!["slices"]).OfType<JsonNode>()))
+            {
+                if (slices["crew"]?["heroes"] is not JsonArray heroes || slices["grid"]?["width"] is not JsonValue w) continue;
+                int width = w.GetValue<int>();
+                foreach (var hero in heroes)
+                {
+                    if (hero!["cell"] is not JsonValue saved) continue;
+                    int cell = saved.GetValue<int>(), y = Spot.Down(cell, width);
+                    hero.AsObject().Remove("cell");
+                    hero["at"] = new JsonObject { ["x"] = cell - y * width, ["y"] = y };
+                }
+            }
+            return root;
+        },
     ];
 
     /// <summary><paramref name="node"/> with every string value <paramref name="from"/> in it, however deep, made <paramref name="to"/>.</summary>

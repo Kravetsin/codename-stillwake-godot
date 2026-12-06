@@ -73,7 +73,7 @@ public class RuinsTests
     private static Scenario WithHeroes()
     {
         var w = Chamber();
-        return w.Do(new Enter(w.At(2, 3)) { From = 0 }).Do(new Enter(w.At(6, 2)) { From = 1 }).Run();
+        return w.Do(new EnterCell(w.At(2, 3)) { From = 0 }).Do(new EnterCell(w.At(6, 2)) { From = 1 }).Run();
     }
 
     private static int Suit(Scenario w, int peer) => w.M.Crew.HeroOf(peer)!.Air;
@@ -169,7 +169,7 @@ public class RuinsTests
     {
         // Hero 0 beamed down to a small planet, its one spire grown with it.
         var w = new Scenario(".S..\n####", 3);
-        w.Do(new Enter(w.M.Crew.Spawn)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
         w.Do(new OpenSurface(Content.PlanetTypes.SmallSpire.Id)).Run();
         w.Do(new Transfer(1)).Run(2);
         var cradle = w.On(1).Building.Relics.Single(r => r.Kind == Ruins.Cradle);

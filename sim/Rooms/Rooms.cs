@@ -32,6 +32,10 @@ public interface IRoomsQueries
     /// planet, where gravity holds everywhere (0076).
     /// </summary>
     bool Afloat(int cell);
+    /// <summary>The room <paramref name="at"/> is in (<see cref="RoomAt(int)"/>); off the grid, the grid's answer for outside: <see cref="RoomsModule.Space"/> open, null solid.</summary>
+    int? RoomAt(Spot at);
+    /// <summary>Whether something at <paramref name="at"/> floats (<see cref="Afloat(int)"/>), off the grid as the grid's answer for outside says.</summary>
+    bool Afloat(Spot at);
     Room? RoomById(int id);
     /// <summary>Every room, in id order.</summary>
     IReadOnlyList<Room> All { get; }
@@ -106,6 +110,9 @@ public sealed class RoomsModule : Module<RoomsState>, IRoomsQueries
 
     public bool Afloat(int cell) => Rules.Floats && RoomAt(cell) is int room && (room == Space || _grid.BackAt(cell) == null);
 
+    public int? RoomAt(Spot at) => _grid.CellOf(at) is int cell ? RoomAt(cell) : _grid.Solid(at) ? null : Space;
+
+    public bool Afloat(Spot at) => Rules.Floats && RoomAt(at) is int room && (room == Space || _grid.BackAt(at) == null);
 
     public Room? RoomById(int id)
     {

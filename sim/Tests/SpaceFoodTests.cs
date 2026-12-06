@@ -64,7 +64,7 @@ public class SpaceFoodTests
         var w = new Scenario(Space).Run(DebrisSpec.Every);
         var piece = w.M.Debris.Pieces[0];
         piece.Item = Fridge;
-        w.Do(new Enter(1 * 20 + 12)).Run().Do(new Grab(piece.Id)).Run();
+        w.Do(new EnterCell(1 * 20 + 12)).Run().Do(new Grab(piece.Id)).Run();
         Assert.Empty(w.Refusals);
         Assert.InRange(Carried(w, Foods.Ration), 1, 3);
         Assert.InRange(Carried(w, Foods.CannedMeat), 0, 2);
@@ -107,7 +107,7 @@ public class SpaceFoodTests
         const int width = 10;
         var vending = w.M.Grid.MachinesOf("salvageVending").Single();
         string hammer = Weapons.Sledgehammer.Item;
-        w.GiveItems(0, (hammer, 1)).Do(new Enter(vending.Cell)).Run();
+        w.GiveItems(0, (hammer, 1)).Do(new EnterCell(vending.Cell)).Run();
         w.Do(new Hew(hammer, vending.Cell % width * 1000 + 500, vending.Cell / width * 1000 + 500, HewTesting.Up)).Run();
         Assert.Empty(w.Refusals);
         Assert.Null(w.M.Grid.MachineById(vending.Id));
@@ -127,7 +127,7 @@ public class SpaceFoodTests
     [Fact]
     public void ASeedEndsHungerForItsKcal()
     {
-        var w = new Scenario("S.......").GiveItems(0, (Foods.Seed, 2)).Do(new Enter(1)).Run();
+        var w = new Scenario("S.......").GiveItems(0, (Foods.Seed, 2)).Do(new EnterCell(1)).Run();
         var hero = w.M.Crew.HeroOf(0)!;
         Assert.True(w.M.Crew.Hungry(0));
         w.Do(new Eat(Foods.Seed)).Run();
@@ -148,11 +148,11 @@ public class SpaceFoodTests
     [Fact]
     public void ASecondSeedIsEatenAtOnceAndNoneCarriedIsRefused()
     {
-        var w = new Scenario("S.......").GiveItems(0, (Foods.Seed, 2)).Do(new Enter(1)).Run();
+        var w = new Scenario("S.......").GiveItems(0, (Foods.Seed, 2)).Do(new EnterCell(1)).Run();
         w.Do(new Eat(Foods.Seed)).Run().Do(new Eat(Foods.Seed)).Run();
         Assert.Empty(w.Refusals);
         Assert.Equal((0, 300), (Carried(w, Foods.Seed), w.M.Crew.HeroOf(0)!.Satiety));
-        var empty = new Scenario("S.......").Do(new Enter(1)).Run().Do(new Eat(Foods.Seed)).Run();
+        var empty = new Scenario("S.......").Do(new EnterCell(1)).Run().Do(new Eat(Foods.Seed)).Run();
         Assert.Equal(["items.notEnough"], empty.Refusals.Select(r => r.Reason));
     }
 }

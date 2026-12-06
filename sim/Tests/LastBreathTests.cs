@@ -36,7 +36,7 @@ public class LastBreathTests
     private static Scenario Dry(bool bare = false)
     {
         var w = new Scenario(PodRoom) { Bare = bare }.GiveItems(0, ("scrap", 4));
-        w.Do(new Enter(Beyond) { From = 0 }).Run();
+        w.Do(new EnterCell(Beyond) { From = 0 }).Run();
         while (HeroOf(w).Air > 0 && HeroOf(w).Out == 0) Breaths(w, 1);
         Assert.Equal((0, Content.Crew.LastBreath, 0), (HeroOf(w).Air, HeroOf(w).Gasp, HeroOf(w).Out));
         return w;
@@ -81,14 +81,14 @@ public class LastBreathTests
     {
         var w = Dry();
         w.Run(Content.Crew.LastBreath / 2);
-        w.Do(new Enter(Reached) { From = 0 }).Run();
+        w.Do(new EnterCell(Reached) { From = 0 }).Run();
         Breaths(w, 1);
         Assert.Equal(0, HeroOf(w).Gasp);
         Assert.True(HeroOf(w).Air > 0);
         w.Run(Content.Crew.LastBreath);
         Assert.Equal(0, HeroOf(w).Out);
         // Back out in vacuum, its few units go and a whole last breath starts again.
-        w.Do(new Enter(Beyond) { From = 0 }).Run();
+        w.Do(new EnterCell(Beyond) { From = 0 }).Run();
         Breaths(w, HeroOf(w).Air);
         Assert.Equal((0, Content.Crew.LastBreath), (HeroOf(w).Air, HeroOf(w).Gasp));
     }
@@ -106,12 +106,12 @@ public class LastBreathTests
     [Fact]
     public void AShockEmptyingTheAirCutsTheLastBreathByWhatItTookPastIt()
     {
-        var w = new Scenario(PodRoom).Do(new Enter(Beyond) { From = 0 }).Run();
+        var w = new Scenario(PodRoom).Do(new EnterCell(Beyond) { From = 0 }).Run();
         int air = HeroOf(w).Air;
         w.M.Crew.Shock(0, air + 2, Harm.Shock);
         Assert.Equal((0, Content.Crew.LastBreath - 2 * Content.Crew.LastBreathPerUnit), (HeroOf(w).Air, HeroOf(w).Gasp));
         // A blow far past the air passes it out at once.
-        w = new Scenario(PodRoom).Do(new Enter(Beyond) { From = 0 }).Run();
+        w = new Scenario(PodRoom).Do(new EnterCell(Beyond) { From = 0 }).Run();
         w.M.Crew.Shock(0, 10 * Scenario.Full, Harm.Shock);
         Assert.Equal(Content.Crew.PassOut, HeroOf(w).Out);
     }

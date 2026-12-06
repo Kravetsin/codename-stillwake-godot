@@ -160,7 +160,7 @@ public class WreckTests
     {
         var w = new Scenario(Wreck);
         int pod = w.M.Grid.MachineAt(Pod)!.Id;
-        w.Do(new SetDoor(Inner, true)).Do(new SetDoor(Outer, true)).Do(new Enter(w.M.Crew.Spawn) { From = 1 }).Run(10);
+        w.Do(new SetDoor(Inner, true)).Do(new SetDoor(Outer, true)).Do(new EnterCell(w.M.Crew.Spawn) { From = 1 }).Run(10);
         Assert.Equal(0, AiredIn(w, A));
         w.Run(30 * CrewSpec.BreathEvery);
         Assert.Equal(Scenario.Full, w.M.Crew.HeroOf(1)?.Air);
@@ -278,11 +278,11 @@ public class WreckTests
     public void KeepsAWholeWithTwoHeroesBreathingInItOneOfThemRefillingAnEmptySuit()
     {
         var w = AiredWreck();
-        w.Do(new Enter(At(46, 19)) { From = 1 });
-        w.Do(new Enter(Space) { From = 2 }).Run();
+        w.Do(new EnterCell(At(46, 19)) { From = 1 });
+        w.Do(new EnterCell(Space) { From = 2 }).Run();
         w.Run((Scenario.Full - 3) * CrewSpec.BreathEvery);
         Assert.True(w.M.Crew.HeroOf(2)?.Air <= 3);
-        w.Do(new Enter(At(50, 19)) { From = 2 }).Run();
+        w.Do(new EnterCell(At(50, 19)) { From = 2 }).Run();
         w.Run(5 * 60 * 20);
         Assert.Equal(A.Length, AiredIn(w, A));
         Assert.Equal((Scenario.Full, Scenario.Full), (w.M.Crew.HeroOf(1)?.Air, w.M.Crew.HeroOf(2)?.Air));
@@ -295,7 +295,7 @@ public class WreckTests
         // four heroes now, an accepted change to retune after a playtest.
         var w = AiredWreck();
         // Out of the pod's reach, whose air would pay their breaths.
-        foreach (int peer in new[] { 1, 2, 3, 4 }) w.Do(new Enter(At(43 + peer, 19)) { From = peer });
+        foreach (int peer in new[] { 1, 2, 3, 4 }) w.Do(new EnterCell(At(43 + peer, 19)) { From = peer });
         w.Run(60 * 20);
         Assert.Equal(A.Length, AiredIn(w, A));
     }
@@ -381,7 +381,7 @@ public class WreckTests
         w.Do(new Move(new Slot(SlotOf(w, "planks")), new Target(Machines.Get("furnace").FuelSlot, id), 5)).Run();
         w.Do(new Move(new Slot(SlotOf(w, "scrapChunk")), new Target(Crate: id), 5)).Run();
         // Out of the pod's reach, whose air would pay its breaths.
-        w.Do(new Enter(At(44, 19)) { From = 1 });
+        w.Do(new EnterCell(At(44, 19)) { From = 1 });
         w.Run(12 * 20);
         Assert.True(w.M.Furnace.At(id).Burning);
         Assert.Equal(A.Length, AiredIn(w, A));

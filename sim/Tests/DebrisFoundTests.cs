@@ -49,7 +49,7 @@ public class DebrisFoundTests
     {
         var w = new Scenario(Space, seed).Run(DebrisSpec.Every);
         w.M.Debris.Pieces[0].Item = kind;
-        return w.Do(new Enter(At(12, 1))).Run();
+        return w.Do(new EnterCell(At(12, 1))).Run();
     }
 
     /// <summary>The next piece out, once the stream has spawned it, made a <paramref name="kind"/>; its id.</summary>
@@ -159,7 +159,7 @@ public class DebrisFoundTests
         w.M.Debris.Pieces[0].Item = "supplyPod";
         // Aboard: refused, not outside.
         w.Do(new Grab(1)).Run();
-        w.Do(new Enter(At(12, 1))).Run();
+        w.Do(new EnterCell(At(12, 1))).Run();
         // Gone, never was; a wreck by hand, too big; a hook.
         w.Do(new Grab(9)).Do(new Hook(1, 0, 0)).Run();
         int wreck = Next(w, "tankCluster");
@@ -203,8 +203,8 @@ public class DebrisFoundTests
                     case 0: w.Do(new Grab(id)); break;
                     case 1: for (int i = 0; i < s.Times; i++) w.Do(HewTesting.Hit(w, id, Axe)); break;
                     case 2: w.Do(new Hook(id, 0, 0)); break;
-                    case 3: w.Do(new Enter(At(12, 1))); break;
-                    case 4: w.Do(new Enter(At(3, 3))); break;
+                    case 3: w.Do(new EnterCell(At(12, 1))); break;
+                    case 4: w.Do(new EnterCell(At(3, 3))); break;
                     default: w.Do(new Grab(id + 1)); break;
                 }
                 w.Run(s.Ticks);

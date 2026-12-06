@@ -32,7 +32,7 @@ public class FirstMinutesTests
             }
             Assert.NotNull(piece);
             piece.Item = item;
-            w.Do(new Enter(space)).Do(new Grab(piece.Id)).Do(new Enter(w.M.Crew.Spawn)).Run();
+            w.Do(new EnterCell(space)).Do(new Grab(piece.Id)).Do(new EnterCell(w.M.Crew.Spawn)).Run();
         }
     }
 
@@ -68,7 +68,7 @@ public class FirstMinutesTests
     public void CatchesOpenTheFurnaceAndTheBenchSmeltsOpenTheFloorAndTheBenchOpensWireAndPlate()
     {
         var w = new Scenario(Wreck).Run();
-        w.Do(new Enter(w.M.Crew.Spawn)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
         Assert.False(w.M.Research.Knows(0, "furnace"));
 
         // At a chunk and a hull plate, the furnace; chunks alone are not enough, however many.

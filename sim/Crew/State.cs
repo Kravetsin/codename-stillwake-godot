@@ -8,11 +8,12 @@ public sealed class Hero
     /// <summary>The peer that plays it (TypeScript's <c>hero</c>).</summary>
     [JsonInclude] public int Id { get; internal set; }
     /// <summary>
-    /// The cell its body is in as its client last reported it (<see cref="Enter"/>): on entering another room,
+    /// The spot its body is at as its client last reported it (<see cref="Enter"/>): on entering another room,
     /// and else at most every <c>Crew.ReportEvery</c> ticks while it moves, so up to a second and a round trip
-    /// behind the body. What it breathes, and what anything else reading where heroes are reads.
+    /// behind the body. On the grid or off it, within <c>Space.Reach</c>: what it breathes, and what anything else reading
+    /// where heroes are reads.
     /// </summary>
-    [JsonInclude] public int Cell { get; internal set; }
+    [JsonInclude] public Spot At { get; internal set; }
     /// <summary>
     /// Its air, from nothing to its capacity: <c>Crew.Lungs</c> and its chips' (chip-board).
     /// </summary>

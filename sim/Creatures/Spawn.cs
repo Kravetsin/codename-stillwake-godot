@@ -54,7 +54,7 @@ public sealed partial class CreaturesModule
     private bool AnyHeroKeeps(int x, int y)
     {
         foreach (var at in _heroes)
-            if (Within(Down(x, Unit), Down(y - 1, Unit), at, Spec.Keep)) return true;
+            if (Within(Spot.Down(x, Unit), Spot.Down(y - 1, Unit), at, Spec.Keep)) return true;
         return false;
     }
 
@@ -78,7 +78,7 @@ public sealed partial class CreaturesModule
             if (all.Count + Spec.HerdLeast > Spec.Max) return;
             int near = 0;
             foreach (var c in all)
-                if (Within(Down(c.X, Unit), Down(c.Y - 1, Unit), at, Spec.Keep)) near++;
+                if (Within(Spot.Down(c.X, Unit), Spot.Down(c.Y - 1, Unit), at, Spec.Keep)) near++;
             if (near + Spec.HerdLeast > Spec.PerKeep) continue;
             bool right = Random.Below(2) == 0;
             int out_ = Spec.RingFrom + (int)Random.Below(Spec.RingTo - Spec.RingFrom + 1);
@@ -120,7 +120,7 @@ public sealed partial class CreaturesModule
         foreach (var (_, row) in _herd) (top, bottom) = (Math.Min(top, row - spec.Body.Height + 1 - Spec.Apart), Math.Max(bottom, row + Spec.Apart));
         foreach (var c in State.Creatures)
         {
-            int x = Down(c.X, Unit), y = Down(c.Y - 1, Unit);
+            int x = Spot.Down(c.X, Unit), y = Spot.Down(c.Y - 1, Unit);
             if (x >= lo && x <= hi && y >= top && y <= bottom) return false;
         }
         return true;

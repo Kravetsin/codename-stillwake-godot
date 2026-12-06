@@ -271,7 +271,7 @@ public class DebrisTests
     {
         var w = Spawned();
         var piece = Seen.Of(Pieces(w)[0]);
-        w.Do(new Enter(At(12, 1)) { From = 2 }).Do(new Grab(piece.Id) { From = 2 }).Run();
+        w.Do(new EnterCell(At(12, 1)) { From = 2 }).Do(new Grab(piece.Id) { From = 2 }).Run();
         Assert.Empty(w.Refusals);
         Assert.Empty(Pieces(w));
         var got = Held(w, 2);
@@ -307,7 +307,7 @@ public class DebrisTests
     {
         var w = Spawned();
         int id = Pieces(w)[0].Id;
-        w.Do(new Enter(At(12, 1)) { From = 1 }).Do(new Enter(At(13, 1)) { From = 2 });
+        w.Do(new EnterCell(At(12, 1)) { From = 1 }).Do(new EnterCell(At(13, 1)) { From = 2 });
         w.Do(new Grab(id) { From = 2 }).Do(new Grab(id) { From = 1 }).Run();
         Assert.Equal(["debris.gone"], Reasons(w));
         Assert.Empty(Held(w, 1));
@@ -317,7 +317,7 @@ public class DebrisTests
     [Fact]
     public void RefusesAPieceThatNeverWasOrIsGone()
     {
-        var w = Spawned().Do(new Enter(At(12, 1))).Run();
+        var w = Spawned().Do(new EnterCell(At(12, 1))).Run();
         w.Do(new Grab(7)).Run();
         w.Run(Width * 1000);
         w.Do(new Grab(1)).Run();
@@ -330,10 +330,10 @@ public class DebrisTests
         var w = Spawned();
         int id = Pieces(w)[0].Id;
         w.Do(new Grab(id) { From = 1 }).Run();
-        w.Do(new Enter(At(3, 4)) { From = 1 }).Do(new Grab(id) { From = 1 }).Run();
+        w.Do(new EnterCell(At(3, 4)) { From = 1 }).Do(new Grab(id) { From = 1 }).Run();
         Assert.Equal(["debris.notOutside", "debris.notOutside"], Reasons(w));
         // Over the room's cells and walls the piece is not in space either.
-        Until(w, 4).Do(new Enter(At(12, 1)) { From = 1 });
+        Until(w, 4).Do(new EnterCell(At(12, 1)) { From = 1 });
         Assert.Equal("debris.notOutside", w.M.Debris.GrabProblem(1, id));
         w.Do(new Grab(id) { From = 1 }).Run();
         Assert.Equal("debris.notOutside", Reasons(w)[^1]);
@@ -353,7 +353,7 @@ public class DebrisTests
         int id = Pieces(w)[0].Id;
         w.Do(new Grab(id) { From = 2 }).Run();
         Assert.Null(w.M.Debris.CaughtFrom(id));
-        w.Do(new Enter(At(12, 1)) { From = 2 }).Do(new Grab(id) { From = 2 }).Run();
+        w.Do(new EnterCell(At(12, 1)) { From = 2 }).Do(new Grab(id) { From = 2 }).Run();
         var gave = w.M.Debris.CaughtFrom(id);
         Assert.NotNull(gave);
         Assert.Equal(Held(w, 2).Select(s => (s.Item, s.Count)), gave);
@@ -379,7 +379,7 @@ public class DebrisTests
         int id = Pieces(w)[0].Id;
         int planks = ItemSpecs.Get("planks").Stack;
         w.GiveItems(0, ("canister", (Inventory.Slots - 1) * ItemSpecs.Get("canister").Stack), ("planks", planks - 1));
-        w.Do(new Enter(At(12, 1))).Do(new Grab(id)).Run();
+        w.Do(new EnterCell(At(12, 1))).Do(new Grab(id)).Run();
         Assert.Equal([("planks", 1)], w.M.Debris.CaughtFrom(id));
         Assert.Equal(planks, Count(w, "planks", 0));
         Assert.NotEmpty(w.M.Items.Floor);
@@ -397,7 +397,7 @@ public class DebrisTests
         var w = Spawned();
         var piece = Seen.Of(Pieces(w)[0]);
         w.GiveItems(0, ("canister", Inventory.Slots * ItemSpecs.Get("canister").Stack));
-        w.Do(new Enter(At(12, 1))).Do(new Grab(piece.Id)).Run();
+        w.Do(new EnterCell(At(12, 1))).Do(new Grab(piece.Id)).Run();
         Assert.Empty(w.Refusals);
         Assert.Empty(Pieces(w));
         // In space nothing falls: it stays in the hero's cell for anyone to pick up.
@@ -435,7 +435,7 @@ public class DebrisTests
     {
         var w = Spawned();
         Pieces(w)[0].Item = Wreck;
-        foreach (int peer in peers) w.Do(new Enter(At(12, 1)) { From = peer });
+        foreach (int peer in peers) w.Do(new EnterCell(At(12, 1)) { From = peer });
         return w.Run();
     }
 
@@ -461,10 +461,10 @@ public class DebrisTests
         var w = Spawned();
         Pieces(w)[0].Item = Wreck;
         w.Do(HewTesting.Hit(w, 1, Axe) with { From = 1 }).Run();
-        w.Do(new Enter(At(3, 4)) { From = 1 }).Do(HewTesting.Hit(w, 1, Axe) with { From = 1 }).Run();
+        w.Do(new EnterCell(At(3, 4)) { From = 1 }).Do(HewTesting.Hit(w, 1, Axe) with { From = 1 }).Run();
         Assert.Equal(["debris.notOutside", "debris.notOutside"], Reasons(w));
         // Its middle over the room: judged by that cell alone, however far it reaches out, the fan passes it by.
-        Until(w, 4).Do(new Enter(At(12, 1)) { From = 2 }).Run();
+        Until(w, 4).Do(new EnterCell(At(12, 1)) { From = 2 }).Run();
         Assert.Equal("debris.nothingToHit", HewTesting.HitProblem(w, 2, 1, Axe));
         w.Do(HewTesting.Hit(w, 1, Axe) with { From = 2 }).Run();
         Assert.Equal("debris.nothingToHit", Reasons(w)[^1]);
@@ -476,7 +476,7 @@ public class DebrisTests
     {
         var w = Spawned();
         Pieces(w)[0].Item = "scrapChunk";
-        w.Do(new Enter(At(12, 1))).Run();
+        w.Do(new EnterCell(At(12, 1))).Run();
         Assert.Equal("debris.nothingToHit", HewTesting.HitProblem(w, 0, 1, Axe));
         w.Do(HewTesting.Hit(w, 1, Axe)).Run();
         Assert.Equal(["debris.nothingToHit"], Reasons(w));
@@ -568,7 +568,7 @@ public class DebrisTests
     {
         var w = new Scenario(Space, seed).Run(DebrisSpec.Every);
         Pieces(w)[0].Item = kind;
-        w.Do(new Enter(At(12, 1))).Run();
+        w.Do(new EnterCell(At(12, 1))).Run();
         int hits = (WreckageSpec.HpOf(kind)!.Value + Weapons.Axe.Damage - 1) / Weapons.Axe.Damage;
         Hits(w, hits - 1).Run();
         Assert.Single(Pieces(w));
@@ -677,7 +677,7 @@ public class DebrisTests
                 switch (s.Type)
                 {
                     case "enter":
-                        w.Do(new Enter(s.Cell % (cells + 4) - 2) { From = s.Peer });
+                        w.Do(new EnterCell(s.Cell % (cells + 4) - 2) { From = s.Peer });
                         break;
                     case "grab":
                         w.Do(new Grab(pieces.Count > 0 && s.Cell % 3 != 0 ? pieces[Math.Abs(s.Cell) % pieces.Count].Id : s.Cell % (last + 3)) { From = s.Peer });
@@ -728,7 +728,7 @@ public class DebrisTests
         int stream = pieces.Count(p => p.Zone == DebrisSpec.Ship.Id);
         if (stream > DebrisSpec.Max) return $"{stream} pieces of the stream out";
         int width = w.M.Grid.Width, height = w.M.Grid.Height;
-        var heroes = w.M.Crew.Heroes.Where(h => h.Cell >= 0 && h.Cell < width * height).Select(h => (X: h.Cell % width, Y: h.Cell / width)).ToList();
+        var heroes = w.M.Crew.Heroes.Where(h => h.At.X >= 0 && h.At.Y >= 0 && h.At.X < width && h.At.Y < height).Select(h => (h.At.X, h.At.Y)).ToList();
         bool Seen(int x, int y) => heroes.Any(h => Math.Abs(x - h.X) <= DebrisSpec.View.X && Math.Abs(y - h.Y) <= DebrisSpec.View.Y);
         if (LinesTests.Broken(w) is { } lines) return lines;
         for (int i = 0; i < pieces.Count; i++)

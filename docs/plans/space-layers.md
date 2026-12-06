@@ -101,16 +101,18 @@ the grid); it replaces `Floor.Down`, Live's and Creatures' `Down`, `Rays.FloorCe
 The audit of every grid bound with its file:line was made on `899c9e15`; each step re-greps (`/ .*Width`, `% .*Width`,
 `Width \* .*Height`, `.Height`) before it starts. Every step updates the README lines of the modules it touches.
 
-### A-1 — Where a hero is (ship; ~550 lines; a format step)
+### A-1 — Where a hero is (ship; a format step) — built on `feat/open-space-hero-spot`
 
-- Core: `Spot`, the floor helper, `Content.Space.Reach`; Grid's `CellOf`, `SpotOf`.
-- **One answer for outside, in Grid:** `StructureAt`, `Solid`, `Blocks`, `BackAt` by spot answer empty outside on a surface
-  whose kind has debris (`Surfaces.Kind.Debris`: only the ship), solid elsewhere. Rooms' `RoomAt`/`Afloat` by spot read it
-  (Space outside). No other module repeats the rule.
+- Core: `Spot`, the floor helper (`Spot.Down`), `Spot.Reached` (the clamp), `Content.Space.Reach`; Grid's `CellOf`, `SpotOf`.
+- **One answer for outside, in Grid:** `Solid`, `Blocks`, `BackAt` by spot answer open outside on a surface whose kind has
+  debris (`Surfaces.Kind.Debris`: only the ship), solid elsewhere; `StructureAt` by spot is empty off the grid on every
+  kind. Rooms' `RoomAt`/`Afloat` by spot read it (Space outside). No other module repeats the rule.
 - Crew: `Enter(int X, int Y)` replaces `Enter(int Cell)`, clamped to `Reach`; `Hero.At` replaces `Hero.Cell`;
   `TemperatureAt`, `PaceAt`, `GritAt`, `OpenSky`, `ByPod`, `Burns`, `Felt`, `Heat`, `InBelt` take a spot; the breath calls
-  `Atmosphere.Breathe` only when `CellOf(At)` is a cell; `ICarries.Arrive` and `Depart` take a spot. Items' `GiveOrDrop`
-  and `LeaveBody` take a spot here (Crew's `PassOut` leaves the body at `Hero.At`).
+  `Atmosphere.Breathe` only when `CellOf(At)` is a cell; `ICarries.Arrive` and `Depart` take a spot, and `Transfer` carries
+  one. Items' `GiveOrDrop` and `LeaveBody` take a spot here; until A-3 a body off the grid is still left at the spawn
+  (`LeaveBody` refuses a spot off the grid) and `GiveOrDrop`'s leftovers off the grid are lost. A bolt shocks only heroes on
+  the grid.
 - **The cold by spot:** `Afloat` measures from the build zone with `Field.Deep` (384 across, 128 up and down: today's
   spans from the field's line to `Deep`), not from the grid's size, so every spot, on the grid or off it, reads what that
   place reads today, and a smaller grid (A-6) changes nothing.
@@ -152,13 +154,15 @@ The audit of every grid bound with its file:line was made on `899c9e15`; each st
 - Lines: hook by spot; `Moved` keeps its long-to-int guard (Lines.cs:74–80) and clamps to `Reach`; `DropLetGo` by spot.
 - Items: `Drop`, `Stash`, `DropAt`, `Spray`, `LayDown` take a spot; `items.noCell` no longer fires outside on the ship;
   Floor.cs reads outside as empty, `PushedTo` only on the grid; `FloorStack.Cell` becomes `int?`, null off the grid (a saved
-  int loads unchanged, so no step); stacks with no cell never merge. Client callers move here: the `Drop`/`Stash` senders
+  int loads unchanged, so no step); stacks with no cell never merge. `GiveOrDrop`'s leftovers off the grid float as a
+  stack; `LeaveBody` takes a spot off the grid and `PassOut` drops its spawn fallback, so a body stays where its hero died.
+  Client callers move here: the `Drop`/`Stash` senders
   (`InventoryPanel.Input.cs:145`, `InventoryPanel.cs:545`), `FloorLayer.cs:98–141`, `items/logic/Reach.cs:50`, `BodyView.cs:86`.
 - Tests: the far ring round a hero outside; kept while seen, gone 30 s after; a stream piece knocked out of its box goes
   unseen, stays seen, and on a small grid still reaches the ship; a delivery outside the grid lasts to its `End`; band rows
   above a small grid spawn; a tow line 1 000 cells out; a wreck broken outside floats its loot, picked up, unseen gone after
   `Linger`; a stack thrown from the airlock is kept near the ship; a death outside leaves the body, gone only at
-  `BodyLasts`; `Drop` and `Stash` outside accepted; two still stacks far apart do not merge. Invariant: every far piece or
+  `BodyLasts`; `Drop` and `Stash` outside accepted; a full inventory harvesting outside leaves its overflow floating; two still stacks far apart do not merge. Invariant: every far piece or
   floating stack off the grid is in a hero's hard box, seen within `Linger`, near the ship, a body or towed.
 
 ### A-4 — Creatures outside (~450 lines; a format step)
@@ -178,8 +182,7 @@ The audit of every grid bound with its file:line was made on `899c9e15`; each st
 
 - The controller reads outside the grid as empty on the ship (`Hero.cs`: `Ship.Space` and the hull lambda by spot,
   `StructureAt` empty off the grid; `TopOf` planets only); the body's place is a spot.
-- The views left: `HeroView.cs`, `HeroView.Feel.cs`, `Main.cs:357–359`, `Thermometers.cs`, `PixelBursts.cs`,
-  `PixelDust.cs`, `BuildingView.cs`, the dev scenes `FarDemo.cs`, `SortieDemo.cs`. Host physics (`TickBodies`, debris
+- The views left: `HeroView.cs`, `HeroView.Feel.cs`, `PixelBursts.cs`, `PixelDust.cs`, `BuildingView.cs`, the dev scenes `FarDemo.cs`, `SortieDemo.cs`. Host physics (`TickBodies`, debris
   bodies) checked for a wall at the grid's end; the light map and the star backdrop looked at past the grid.
 - One frames run: 2 000 cells right of the ship and back, and 600 up (creative, so the cold does not end it).
 - The user flies it in the plain game (creative) before it ships.

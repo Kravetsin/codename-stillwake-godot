@@ -142,10 +142,10 @@ internal sealed class WalkerBody : BodyRule
     internal static bool Blocked(CreaturesModule m, Creature c, Spec.Walker w, int way, int speed, bool spans = false)
     {
         int half = w.Width * Unit / 2;
-        int column = Down(way > 0 ? c.X + half : c.X - half - 1, Unit);
+        int column = Spot.Down(way > 0 ? c.X + half : c.X - half - 1, Unit);
         if (column < 0 || column >= m.GridWidth) return true;
         if (Ahead(m, c, w, column, spans)) return true;
-        int reached = Down(way > 0 ? c.X + half + speed - 1 : c.X - half - speed, Unit);
+        int reached = Spot.Down(way > 0 ? c.X + half + speed - 1 : c.X - half - speed, Unit);
         int feet = c.Y / Unit;
         // Only over flat ground: a step up met first is climbed this tick, and a column off the grid is the edge's, met next tick.
         if (Rise(m, column, feet) > 0) return false;
@@ -182,7 +182,7 @@ internal sealed class WalkerBody : BodyRule
         Walled(m, c, w, column) || Rise(m, column, c.Y / Unit) == 0 && Falls(m, w, column, c.Y / Unit, spans);
 
     /// <summary>The column just ahead of <paramref name="c"/>'s leading edge going <paramref name="way"/>: off the grid at its edge.</summary>
-    internal static int AheadOf(Creature c, Spec.Walker w, int way) => Down(way > 0 ? c.X + w.Width * Unit / 2 : c.X - w.Width * Unit / 2 - 1, Unit);
+    internal static int AheadOf(Creature c, Spec.Walker w, int way) => Spot.Down(way > 0 ? c.X + w.Width * Unit / 2 : c.X - w.Width * Unit / 2 - 1, Unit);
 
     /// <summary>Whether <paramref name="column"/>, just ahead of <paramref name="c"/>'s leading edge, holds a wall it cannot step up: no drop.</summary>
     internal static bool Walled(CreaturesModule m, Creature c, Spec.Walker w, int column)
@@ -194,7 +194,7 @@ internal sealed class WalkerBody : BodyRule
             // Up the step: the column ahead free of the body raised, and the rows over the body free where it stands.
             for (int row = top - rise; row < feet - rise; row++)
                 if (m.Solid(column, row)) return true;
-            for (int x = Down(c.X - half, Unit); x <= Down(c.X + half - 1, Unit); x++)
+            for (int x = Spot.Down(c.X - half, Unit); x <= Spot.Down(c.X + half - 1, Unit); x++)
                 for (int row = top - rise; row < top; row++)
                     if (m.Solid(x, row)) return true;
             return false;
@@ -304,7 +304,7 @@ internal sealed class WalkerBody : BodyRule
 
     /// <summary>The feet of a body of <paramref name="w"/> flush against the row it would enter at <paramref name="to"/> going <paramref name="vy"/>.</summary>
     private static int FlushRow(int to, int vy, Spec.Walker w) =>
-        vy > 0 ? Down(to - 1, Unit) * Unit : (Down(to - w.Height * Unit, Unit) + 1 + w.Height) * Unit;
+        vy > 0 ? Spot.Down(to - 1, Unit) * Unit : (Spot.Down(to - w.Height * Unit, Unit) + 1 + w.Height) * Unit;
 
     /// <summary>The <paramref name="i"/>th of <paramref name="parts"/> parts of <paramref name="v"/>, whole, the parts summing to it.</summary>
     private static int Part(int v, int i, int parts) => v * (i + 1) / parts - v * i / parts;
@@ -334,7 +334,7 @@ internal sealed class WalkerBody : BodyRule
 
     /// <summary>The middle of a body <paramref name="half"/> wide either way flush against the column it would enter at <paramref name="to"/> going <paramref name="vx"/>.</summary>
     private static int Flush(int to, int vx, int half) =>
-        vx > 0 ? Down(to + half - 1, Unit) * Unit - half : (Down(to - half, Unit) + 1) * Unit + half;
+        vx > 0 ? Spot.Down(to + half - 1, Unit) * Unit - half : (Spot.Down(to - half, Unit) + 1) * Unit + half;
 
     /// <summary>
     /// The speed up of a leap <paramref name="c"/>, standing and blocked going <paramref name="way"/> at <paramref name="speed"/>,
@@ -349,7 +349,7 @@ internal sealed class WalkerBody : BodyRule
         int low = Leaps.SpeedFor(Spec.WanderLedge * Unit + JumpMargin, g, w.Jump);
         if (!fleeing)
         {
-            int half = w.Width * Unit / 2, column = Down(way > 0 ? c.X + half : c.X - half - 1, Unit);
+            int half = w.Width * Unit / 2, column = Spot.Down(way > 0 ? c.X + half : c.X - half - 1, Unit);
             return m.Solid(column, c.Y / Unit - 1) && Lands(m, c, w, way, low, across) ? low : null;
         }
         int higher = Leaps.SpeedFor((Spec.WanderLedge + Spec.StepUp) * Unit + JumpMargin, g, w.Jump);

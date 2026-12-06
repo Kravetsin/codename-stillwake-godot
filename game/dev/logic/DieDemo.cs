@@ -28,7 +28,8 @@ public static class DieDemo
         var slots = new JsonArray();
         for (int i = 0; i < Spec.Inventory.Total; i++)
         {
-            int worn = i - Spec.Inventory.Slots;
+            // Past the equipment is the trash: worn counts only the equipment slots.
+            int worn = i - Spec.Inventory.Slots < Spec.Inventory.Equipment.Count ? i - Spec.Inventory.Slots : -1;
             var stack = i < own.Length ? own[i]
                 : worn >= 0 && Spec.Inventory.Equipment[worn] == "back" ? (Spec.Jetpack.Item, 1)
                 : worn >= 0 && Spec.Inventory.Equipment[worn] == Spec.Suit.Slot ? (Spec.Suit.Basic, 1)
@@ -39,10 +40,11 @@ public static class DieDemo
         }
         items["inventories"] = new JsonArray(new JsonObject { ["id"] = 0, ["slots"] = slots });
         var spawn = (int)root["slices"]!["crew"]!["spawn"]!;
+        int width = (int)root["slices"]!["grid"]!["width"]!;
         root["slices"]!["crew"]!["heroes"] = new JsonArray(new JsonObject
         {
             ["id"] = 0,
-            ["cell"] = spawn,
+            ["at"] = new JsonObject { ["x"] = spawn % width, ["y"] = spawn / width },
             ["air"] = 2,
             ["out"] = 0,
             ["exerting"] = false,

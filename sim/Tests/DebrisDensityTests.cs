@@ -38,7 +38,7 @@ public class DebrisDensityTests(ITestOutputHelper output)
         for (int t = 0; t < ticks; t++)
         {
             var (x, y) = body(t);
-            if (t % Content.Crew.ReportEvery == 0) w.Do(new Enter((int)y * map.Width + (int)x));
+            if (t % Content.Crew.ReportEvery == 0) w.Do(new EnterCell((int)y * map.Width + (int)x));
             w.Run();
             int inNear = 0, inWide = 0, far = 0;
             foreach (var p in w.M.Debris.Pieces)
@@ -148,7 +148,7 @@ public class DebrisDensityTests(ITestOutputHelper output)
         for (int t = 0; t < ticks; t++)
         {
             var (x, y) = Sortie(t, rows);
-            if (t % Content.Crew.ReportEvery == 0) w.Do(new Enter((int)y * High.Width + (int)x));
+            if (t % Content.Crew.ReportEvery == 0) w.Do(new EnterCell((int)y * High.Width + (int)x));
             w.Run();
             foreach (var p in w.M.Debris.Pieces)
             {

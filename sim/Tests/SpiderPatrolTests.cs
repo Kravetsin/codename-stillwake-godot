@@ -22,7 +22,7 @@ public class SpiderPatrolTests
     private static (Scenario W, Registry V, Built Built) Boarded(string cls, bool wrecked, uint index)
     {
         var w = new Scenario(Registry.Wreck);
-        w.Do(new Enter(w.M.Crew.Spawn)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
         for (uint i = 0; i <= index; i++) w.Do(new Find(cls, Wrecked: wrecked)).Run();
         var contact = w.M.Places.Contacts[^1];
         w.Do(new Jump(contact.Id)).Run();
@@ -68,7 +68,7 @@ public class SpiderPatrolTests
                     1 => (hull.Top - 6 + (int)rng.Below((uint)(hull.Bottom - hull.Top + 13))) * width + hull.Left - 6 + (int)rng.Below((uint)(hull.Right - hull.Left + 13)),
                     _ => (M + wayIn.Y + Content.Vessels.Open - 3) * width + M + wayIn.X - 1 - (int)rng.Below(4),
                 };
-                w.Do(new Enter(cell));
+                w.Do(new EnterCell(cell));
                 var all = v.Creatures.Creatures;
                 if (rng.Below(4) == 0 && all.Count > 0) w.Do(new Strike(all[(int)rng.Below((uint)all.Count)].Id, Content.Weapons.Axe.Item));
             }
@@ -207,7 +207,7 @@ public class SpiderPatrolTests
         for (int t = 0; t < 300 && !(spider.Act == null && Grounded(v, spider)); t++) w.Run();
         int row = (spider.Y - 1) / U, x = spider.X / U;
         int to = v.Creatures.Hull.Right - x > x - v.Creatures.Hull.Left ? x + 10 : x - 10;
-        w.Do(new Enter(row * v.Grid.Width + to)).Run();
+        w.Do(new EnterCell(row * v.Grid.Width + to)).Run();
         Assert.True(Hunts(spider), $"{Math.Sqrt(Far(spider, to, row))} cells off");
         Assert.True(Enumerable.Range(0, 200).Any(_ =>
         {
@@ -560,7 +560,7 @@ public class SpiderPatrolTests
             second.Step(commands);
             Assert.Equal(first.Hash(), second.Hash());
         }
-        Both(new Enter(a.Crew.Spawn));
+        Both(new EnterCell(a.Crew.Spawn).On(a.Grid));
         for (int i = 0; i < 20; i++)
         {
             Both(new Find("liner", Wrecked: true));
@@ -602,7 +602,7 @@ public class SpiderPatrolTests
             second.Step(commands);
             Assert.Equal(first.Hash(), second.Hash());
         }
-        Both(new Enter(a.Crew.Spawn));
+        Both(new EnterCell(a.Crew.Spawn).On(a.Grid));
         Both(new Find("freighter", Wrecked: false));
         var contact = a.Places.Contacts[^1];
         Both(new Jump(contact.Id));
@@ -613,10 +613,10 @@ public class SpiderPatrolTests
         var spider = v.Creatures.Creatures.Where(c => c.Species == Spec.Spider.Id).MaxBy(c => c.Y)!;
         var room = vessel.Compartments[v.Creatures.Docks[CreaturesModule.DockOf(spider)!.Value].Room];
         int id = spider.Id;
-        Both(new Enter((M + SpiderAboardTests.Body(room.Floor)) * width + M + room.Left + 1));
+        Both(new Enter(M + room.Left + 1, M + SpiderAboardTests.Body(room.Floor)));
         for (int i = 0; i < Wake + 5; i++) Both();
         var far = vessel.Compartments.MaxBy(r => Math.Abs(r.Left + r.Width / 2 - room.Left))!;
-        Both(new Enter((M + SpiderAboardTests.Body(far.Floor)) * width + M + far.Left + far.Width / 2));
+        Both(new Enter(M + far.Left + far.Width / 2, M + SpiderAboardTests.Body(far.Floor)));
         // On till it has patrolled two rooms and walks on to a cell it drew: mid-patrol.
         var rooms = new HashSet<int>();
         var patrolling = spider;
@@ -628,7 +628,7 @@ public class SpiderPatrolTests
         }
         Assert.True(!Hunts(patrolling) && patrolling.Recall(ProwlDrive.RoamX) > 0 && patrolling.VX != 0, $"not patrolling: {patrolling.Posture}");
         Assert.True(rooms.Count >= 2, $"it patrolled {rooms.Count} rooms");
-        Both(new Enter(a.Crew.Spawn) { From = 1 });
+        Both(new EnterCell(a.Crew.Spawn) { From = 1 }.On(a.Grid));
         Both(new Transfer(surface) { From = 1 });
         var joined = World.Load(first.Save(), new Registry().All);
         var loaded = Registry.On(joined, surface).Creatures.Creatures.Single(c => c.Id == id);

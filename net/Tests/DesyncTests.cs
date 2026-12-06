@@ -217,7 +217,7 @@ public class DesyncTests(ITestOutputHelper output)
                 }
                 var s = sentries[0];
                 int cx = s.X / 1000, cy = s.Y / 1000;
-                if (tick % 60 == 0) first.Send(new Enter(Math.Clamp(cy - 1, 0, m.Grid.Height - 1) * width + Math.Clamp(cx - 6, 0, width - 1)));
+                if (tick % 60 == 0) first.Send(new Enter(Math.Clamp(cx - 6, 0, width - 1), Math.Clamp(cy - 1, 0, m.Grid.Height - 1)));
                 if (tick % 90 == 30) first.Send(new Sim.Creatures.Strike(s.Id, axe));
                 if (tick % 130 == 70 && m.Creatures.ClingsTo(s) is int piece && m.Debris.PieceById(piece) is { } held)
                     first.Send(new Hook(piece, 0, 0));
@@ -262,8 +262,8 @@ public class DesyncTests(ITestOutputHelper output)
                     hit++;
                 }
                 if (tick % 10 != 0) return;
-                if (on.Building.Posts.FirstOrDefault() is { } post && tick % 200 < 150) first.Send(new Enter(post.Cell + 3 * on.Grid.Width + 20));
-                else first.Send(new Enter(on.Crew.Spawn));
+                if (on.Building.Posts.FirstOrDefault() is { } post && tick % 200 < 150) { var (px, py) = on.Grid.SpotOf(post.Cell); first.Send(new Enter(px + 20, py + 3)); }
+                else { var (sx, sy) = on.Grid.SpotOf(on.Crew.Spawn); first.Send(new Enter(sx, sy)); }
                 if (guards.Count > 0 && tick % 50 == 0) first.Send(new Sim.Creatures.Strike(guards[0].Id, axe));
             });
             return (run, alive >= 100 && flew >= 1 && hit >= 1 ? null : $"{alive} guard-ticks, {flew} flying, {hit} hits");
@@ -416,7 +416,7 @@ public class DesyncTests(ITestOutputHelper output)
                         for (int i = 0; i < 3; i++) first.Send(new LoadCanister(tank));
                     }
                     // One hero is kept out in space, whatever the fuzz does with it, until a hero passes out and wakes.
-                    if (clients.Count > 1 && tick > 40 && !woke) clients[1].Send(new Enter(Cell(0, 0)));
+                    if (clients.Count > 1 && tick > 40 && !woke) clients[1].Send(new Enter(0, 0));
                     var air = game.Module<AtmosphereModule>(first.World);
                     aired = Math.Max(aired, air.AiredCells.Count);
                     int oxygen = air.OxygenIn(tank);

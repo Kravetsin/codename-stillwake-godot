@@ -137,6 +137,7 @@ Game words → code. One line a term: Russian / English → identifiers → modu
 
 ## World
 
+- место, точка в пространстве / spot **≠** → `Spot(X, Y)` in sim/Core `Spot.cs`: a place in the plane in whole cells, off the grid too (negative left and above), up to `Content.Space.Reach`; `Hero.At`, `Enter(X, Y)`; a cell is the grid's index, `IGridQueries.CellOf(spot)` / `SpotOf(cell)` (space-layers) → Grid, Crew
 - обломок / debris piece **≠** → `Piece`, `Hit`, `Line` (sim/Debris); a wreck is debris of kind wreckage → Debris
 - сеть, сеть для обломков / debris net → machine `net`, trait `Catches`, `Collect`, `NetEntry`, `DebrisModule.Held` (sim/Debris `Nets.cs`) → Debris
 - метеор / meteor → `Meteor`, `MeteorHit`, `Meteors.Shower` → Hazards

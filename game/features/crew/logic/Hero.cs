@@ -1,5 +1,6 @@
 using System;
 using Stillwake.Content;
+using Stillwake.Sim;
 using Stillwake.Sim.Grid;
 using Stillwake.Sim.Rooms;
 using Pack = Stillwake.Content.Jetpack;
@@ -136,8 +137,14 @@ public readonly record struct Hero(
     /// A hero standing on the bottom of <paramref name="cell"/>, its middle on the cell's right edge: the middle of the 16 px block
     /// whose bottom-left a map's S or a lifepod's hatch is (0104), where a body nearly two cells wide fits.
     /// </summary>
-    public static Hero At(Ship ship, int cell) =>
-        new((cell % ship.Width + 1) * Unit, (cell / ship.Width + 1) * Unit, 0, 0, false, 1);
+    public static Hero At(Ship ship, int cell) => At(new Spot(cell % ship.Width, cell / ship.Width));
+
+    /// <summary>A hero standing on the bottom of the cell at <paramref name="spot"/>, as <see cref="At(Ship, int)"/>, on the grid or off it.</summary>
+    public static Hero At(Spot spot) =>
+        new((spot.X + 1) * Unit, (spot.Y + 1) * Unit, 0, 0, false, 1);
+
+    /// <summary>The spot the hero's body is at: the one under the middle of its box, on the grid or off it.</summary>
+    public Spot BodySpot => new(CellOf(X), CellOf(Y - MiddleUp));
 
     /// <summary>The cell the hero's body is in: the one under the middle of its box.</summary>
     public int BodyCell(int width) => CellOf(Y - MiddleUp) * width + CellOf(X);
@@ -912,7 +919,7 @@ public readonly record struct Hero(
     }
 
     /// <summary>The cell a length in thousandths falls in, rounding down below zero too.</summary>
-    private static int CellOf(int v) => v >= 0 ? v / Unit : -((Unit - 1 - v) / Unit);
+    private static int CellOf(int v) => Spot.Down(v, Unit);
 
     private static int? StructureAt(Ship ship, int x, int y) =>
         x < 0 || y < 0 || x >= ship.Width || y >= ship.Height ? null : ship.StructureAt(y * ship.Width + x);

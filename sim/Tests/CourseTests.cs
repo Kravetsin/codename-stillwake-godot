@@ -53,7 +53,7 @@ public class CourseTests
     {
         var w = new Scenario(Layout.Parse(rows ?? Rows, null, cabled ? Cables : [Cables[1]]), doubled: true);
         int floor = w.At(10, 6) + w.M.Grid.Width;
-        w.Do(new Enter(floor)).Do(new Enter(floor + 1) { From = 1 }).Do(new OpenSurface(PlanetTypes.Small.Id)).Run();
+        w.Do(new EnterCell(floor)).Do(new EnterCell(floor + 1) { From = 1 }).Do(new OpenSurface(PlanetTypes.Small.Id)).Run();
         if (w.M.Landing.Engine != null) w.M.Fuel.Fill(Engine(w), fuel);
         w.M.Fuel.Fill(Pod(w), 2 * Content.Fuel.Descent);
         return w.Do(new Board(Pod(w))).Run(2);
@@ -375,7 +375,7 @@ public class CourseTests
             {
                 0 or 1 when pods.Count > 0 => new Board(pods[0].Id),
                 2 or 3 => new Launch(),
-                4 => m.Crew.HeroOf(peer) == null ? new Enter(w.At(10, 6) + w.M.Grid.Width) : new Leave(),
+                4 => m.Crew.HeroOf(peer) == null ? new EnterCell(w.At(10, 6) + w.M.Grid.Width).On(m.Grid) : new Leave(),
                 5 => new Transfer(here == 0 ? planet : 0),
                 6 when planet == 0 => new OpenSurface(PlanetTypes.Small.Id),
                 _ => new PlotCourse((int)rng.Below((uint)Content.Landing.Planets.Count)),

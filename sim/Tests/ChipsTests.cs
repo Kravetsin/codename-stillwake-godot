@@ -52,7 +52,7 @@ public class ChipsTests
     private static Scenario Out()
     {
         var w = new Scenario(PodRoom);
-        w.Do(new Enter(Beyond)).Run();
+        w.Do(new EnterCell(Beyond)).Run();
         return w.Fed();
     }
 
@@ -461,8 +461,8 @@ public class ChipsTests
     public void DarkLungsRunTheLastBreathEvenByThePodAndACoreBackInTimeSavesTheHero()
     {
         var w = new Scenario(PodRoom);
-        w.Do(new Enter(w.M.Crew.Spawn)).Run();
-        Assert.True(w.M.Crew.ByPod(HeroOf(w).Cell));
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
+        Assert.True(w.M.Crew.ByPod(HeroOf(w).At));
         w.Do(new SetCores(Branch.Air, 0)).Run(2);
         Assert.Equal((0, 0), (HeroOf(w).Air, w.M.Crew.CapacityOf(0)));
         Assert.InRange(HeroOf(w).Gasp, 1, Content.Crew.LastBreath);
@@ -482,8 +482,8 @@ public class ChipsTests
         w.Do(new LoadCanister(w.M.Grid.Machines.First(m => m.Kind == "tank").Id)).Do(new SetCreative(false)).Run();
         int room = w.M.Rooms.RoomAt(18 * 4 + 8)!.Value;
         for (int i = 0; i < 1000 && w.M.Atmosphere.StatusOf(room) != RoomStatus.Aired; i++) w.Run();
-        w.Do(new Enter(w.M.Crew.Spawn)).Run();
-        Assert.True(w.M.Atmosphere.AiredAt(HeroOf(w).Cell));
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
+        Assert.True(w.M.Atmosphere.AiredAt(w.M.Grid.CellOf(HeroOf(w).At)!.Value));
         w.Do(new Remove(1)).Run();
         w.Run(Content.Crew.LastBreath + 2);
         Assert.True(HeroOf(w).Out > 0);
@@ -599,7 +599,7 @@ public class ChipsTests
             if (w.M.Debris.Pieces.Count == 0) continue;
             var piece = w.M.Debris.Pieces[0];
             piece.Item = "engineBlock";
-            w.Do(new Enter(Beyond)).Run();
+            w.Do(new EnterCell(Beyond)).Run();
             Assert.True(w.M.Debris.Hit(0, piece.Id, 100_000));
             hits += BoardOf(w).Storage.Count;
         }
@@ -679,7 +679,7 @@ public class ChipsTests
     public void ACommandFromAnotherSurfaceAndOneSentBeforeALandingReachTheBoard()
     {
         var w = new Scenario(PodRoom) { Bare = true };
-        w.Do(new Enter(w.M.Crew.Spawn)).Do(new OpenSurface(Surfaces.TestStrip.Id)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Do(new OpenSurface(Surfaces.TestStrip.Id)).Run();
         // Sent from the ship, landing on the strip the same tick: it reads no cells, so it stands.
         w.Do(new Transfer(1)).Do(new SetCores(Branch.Air, 2) { Surface = 0 }).Run();
         Assert.Equal(1, w.World.SurfaceOf(0));

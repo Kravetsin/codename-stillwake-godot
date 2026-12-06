@@ -117,7 +117,7 @@ public sealed class AnimeScenario : DevScenario
         _done = true;
         var planet = Registry.On(world, world.Surfaces.Count - 1);
         int at = CornerOf(planet), w = planet.Grid.Width;
-        client.Send(new Transfer(world.Surfaces.Count - 1, at));
+        client.Send(new Transfer(world.Surfaces.Count - 1, planet.Grid.SpotOf(at)));
         log($"anime: beamed down to ({at % w}, {at / w})");
         if (_row is { } row) Colours(row, at % w - 30, at / w + 1, 5);
     }

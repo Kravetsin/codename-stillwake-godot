@@ -166,7 +166,7 @@ public class FloraTests
             .S....
             ######
             """);
-        w.Do(new Enter(w.M.Crew.Spawn)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Run();
         w.Do(new OpenSurface(PlanetTypes.First.Id)).Run();
         return w.Do(new Transfer(1)).Run();
     }

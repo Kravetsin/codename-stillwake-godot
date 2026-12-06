@@ -65,7 +65,7 @@ public partial class SortieDemo : CanvasLayer
         root["slices"]!["crew"]!["heroes"] = new JsonArray(new JsonObject
         {
             ["id"] = 0,
-            ["cell"] = start,
+            ["at"] = new JsonObject { ["x"] = sx, ["y"] = sy },
             // A new hero's air: the lungs less the seals' (chip-board).
             ["air"] = Chips.ChipBoard.NewHeroAir,
             ["out"] = 0,

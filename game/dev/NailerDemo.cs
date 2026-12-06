@@ -40,9 +40,9 @@ public partial class NailerDemo(Func<Hero?> hero) : Node
     /// <summary>A frame of the run: once the hero stands off the ship, a loper let out ahead of it.</summary>
     public void Frame(Client client, Registry m)
     {
-        if (_released || client.World.SurfaceOf(client.Id) == 0 || m.Crew.HeroOf(client.Id) is not { } me) return;
+        if (_released || client.World.SurfaceOf(client.Id) == 0 || m.Crew.HeroOf(client.Id) is not { } me || m.Grid.CellOf(me.At) is not int cell) return;
         _released = true;
-        client.Send(new Sim.Creatures.Release(Spec.Creatures.Loper.Id, me.Cell - 16));
+        client.Send(new Sim.Creatures.Release(Spec.Creatures.Loper.Id, cell - 16));
     }
 
     public override void _Process(double delta)

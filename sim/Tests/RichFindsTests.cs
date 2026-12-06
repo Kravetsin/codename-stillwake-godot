@@ -46,7 +46,7 @@ public class RichFindsTests
         {
             var w = new Scenario(map, seed);
             (int X, int Y)[] heroes = [(480, 600), (480, 760), (1400, 600), (1400, 240)];
-            for (int i = 0; i < heroes.Length; i++) w.Do(new Enter(heroes[i].Y * map.Width + heroes[i].X) { From = i });
+            for (int i = 0; i < heroes.Length; i++) w.Do(new EnterCell(heroes[i].Y * map.Width + heroes[i].X) { From = i });
             spawned.AddRange(Spawned(w, 600));
         }
         int Tier((string Zone, string Item, int X, int Y) s) => DebrisModule.TierOf(DebrisSpec.Far, s.X, s.Y, hull).From;
@@ -123,7 +123,7 @@ public class RichFindsTests
         {
             var w = new Scenario(DebrisZonesTests.Open(20, 8, 1, 1, w: 1, h: 1), seed).Run(DebrisSpec.Every);
             Pieces(w)[0].Item = kind;
-            w.Do(new Enter(1 * 20 + 12)).Run();
+            w.Do(new EnterCell(1 * 20 + 12)).Run();
             for (int i = 0; i < hits - 1; i++) w.Do(HewTesting.Hit(w, Pieces(w)[0].Id, Weapons.Axe.Item));
             w.Run();
             Assert.Single(Pieces(w));

@@ -125,18 +125,18 @@ public class DrillArcTests
     {
         int plain = Spec.Items.Get(Drill).Draw!.Value, fitted = Boost.Cost(plain, Spec.Modules.Arc.Adds(Drill, Spec.Stat.Draw));
         Assert.Equal((S, 2 * S), (plain, fitted));
-        var w = new Scenario("S.......").Put(0, Fitted).Put(Belt, Battery(Full)).Do(new Enter(1)).Run();
+        var w = new Scenario("S.......").Put(0, Fitted).Put(Belt, Battery(Full)).Do(new EnterCell(1)).Run();
         w.Do(new Run(Drill, true)).Run(4);
         Assert.Equal(Full - 4 * fitted, At(w, Belt)!.Charge);
         Assert.Equal(Drill, w.M.Items.Running(0));
 
         // A belt holding a tick of the plain drill but not of the fitted one: flat, to run and to hit.
-        var short_ = new Scenario("S.......").Put(0, Fitted).Put(Belt, Battery(fitted - 1)).Do(new Enter(1)).Run();
+        var short_ = new Scenario("S.......").Put(0, Fitted).Put(Belt, Battery(fitted - 1)).Do(new EnterCell(1)).Run();
         Assert.Equal("items.flat", short_.M.Items.WeaponProblem(0, Drill, running: false));
         short_.Do(new Run(Drill, true)).Run();
         Assert.Equal(["items.flat"], Reasons(short_));
         // The same belt runs a plain drill.
-        var plainShort = new Scenario("S.......").GiveItems(0, (Drill, 1)).Put(Belt, Battery(fitted - 1)).Do(new Enter(1)).Run();
+        var plainShort = new Scenario("S.......").GiveItems(0, (Drill, 1)).Put(Belt, Battery(fitted - 1)).Do(new EnterCell(1)).Run();
         plainShort.Do(new Run(Drill, true)).Run();
         Assert.Empty(plainShort.Refusals);
         Assert.Equal(fitted - 1 - plain, plainShort.M.Items.Inventory(0)[Belt]!.Charge);
@@ -145,7 +145,7 @@ public class DrillArcTests
     [Fact]
     public void ARunStopsOnTheTickItsBeltCannotPayTheFittedDrawThoughItCouldPayAPlainOne()
     {
-        var w = new Scenario("S.......").Put(0, Fitted).Put(Belt, Battery(2 * S + 1 * S)).Do(new Enter(1)).Run();
+        var w = new Scenario("S.......").Put(0, Fitted).Put(Belt, Battery(2 * S + 1 * S)).Do(new EnterCell(1)).Run();
         w.Do(new Run(Drill, true)).Run();
         Assert.Equal(Drill, w.M.Items.Running(0));
         w.Run();
@@ -168,7 +168,7 @@ public class DrillArcTests
             " #####              ",
         ]), doubled: true).Run(DebrisSpec.Every);
         w.M.Debris.Pieces[0].Item = "hullSection";
-        return w.Put(0, drill).Do(new SetCreative(true)).Do(new Enter(w.At(12, 1))).Run();
+        return w.Put(0, drill).Do(new SetCreative(true)).Do(new EnterCell(w.At(12, 1))).Run();
     }
 
     [Fact]
@@ -298,7 +298,7 @@ public class DrillArcTests
     public void ItsHeroKeepsItWhenItDiesAsGear()
     {
         var w = new Scenario(Layout.Parse(["##########", "#S.......#", "#........#", "##########"]), doubled: true).Put(0, Fitted).GiveItems(0, ("scrap", 5));
-        w.Do(new Enter(w.At(5, 1))).Run();
+        w.Do(new EnterCell(w.At(5, 1))).Run();
         for (int i = 0; i < 2 * Scenario.Full * Spec.Crew.BreathEvery && w.M.Crew.HeroOf(0)!.Out == 0; i++) w.Run();
         Assert.Equal([("scrap", 5)], w.M.Items.Floor.Select(s => (s.Item, s.Count)));
         Assert.Equal(Fitted, At(w, 0));
@@ -308,7 +308,7 @@ public class DrillArcTests
     public void ItGoesWithItsHeroToAnotherSurfaceAndRunsOnThere()
     {
         var w = new Scenario(Layout.Parse(["............", ".##########.", ".#..D..S..#.", ".##########.", "............"]), doubled: true);
-        w.Do(new Enter(w.M.Crew.Spawn)).Do(new OpenSurface(Spec.Surfaces.TestStrip.Id)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Do(new OpenSurface(Spec.Surfaces.TestStrip.Id)).Run();
         w.Put(0, Fitted).Put(Belt, Battery(Full)).Do(new Run(Drill, true)).Run();
         w.Do(new Transfer(1)).Run();
         var there = w.On(1);

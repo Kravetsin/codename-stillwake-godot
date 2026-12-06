@@ -78,7 +78,7 @@ public sealed class PlanetScenario : DevScenario
         int w = grid.Width, reach = BackdropLooks.First.Reach, margin = ((Content.PlanetType)on.Rules).Ground.Fog + reach;
         var tops = Features.Backdrop.GroundLine.Tops(grid.StructureLayer, grid.BackLayer, w, grid.Height);
         int best = Enumerable.Range(margin, w - 2 * margin).MaxBy(x => Features.Backdrop.GroundLine.Mean(tops, x, reach));
-        client.Send(new Transfer(planet, (tops[best] - 1) * w + best));
+        client.Send(new Transfer(planet, new Spot(best, tops[best] - 1)));
         log($"valley: beamed to column {best}, its ground at row {tops[best]}, the land round it at {Features.Backdrop.GroundLine.Mean(tops, best, reach):F0}");
     }
 
@@ -107,7 +107,7 @@ public sealed class PlanetScenario : DevScenario
                         select y * w + x;
             if (spots.FirstOrDefault(-1) is var spot and >= 0)
             {
-                client.Send(new Transfer(planet, spot));
+                client.Send(new Transfer(planet, grid.SpotOf(spot)));
                 log($"charges: beamed by the {cache.Kind} at column {cx}, row {cy}, onto row {spot / w}");
                 return;
             }
@@ -188,7 +188,7 @@ public sealed class PlanetScenario : DevScenario
             return;
         }
         _dug = tick;
-        int w = m.Grid.Width, x = hero.Cell % w, y = hero.Cell / w;
+        int w = m.Grid.Width, x = hero.At.X, y = hero.At.Y;
         var cells = new List<int>();
         for (int dy = 1; dy <= 4; dy++)
             for (int dx = -1; dx <= 1; dx++)
@@ -285,7 +285,7 @@ public sealed class PickaxeScenario : DevScenario
         int planet = client.World.Surfaces.Count - 1;
         var ground = Registry.On(client.World, planet);
         int? cave = GroundDemo.CaveUnder(ground);
-        client.Send(cave is int at ? new Transfer(planet, at) : new Transfer(planet));
+        client.Send(cave is int at ? new Transfer(planet, ground.Grid.SpotOf(at)) : new Transfer(planet));
         log($"pickaxe: beamed down to {(cave is int c ? $"({c % ground.Grid.Width}, {c / ground.Grid.Width})" : "the spawn")}");
     }
 }
@@ -332,7 +332,7 @@ public sealed class OreShineScenario : DevScenario
             log("ore shine: no cave wall with ore found; beamed to the spawn");
             return;
         }
-        client.Send(new Transfer(_planet, at));
+        client.Send(new Transfer(_planet, ground.Grid.SpotOf(at)));
         log($"ore shine: beamed to ({at % ground.Grid.Width}, {at / ground.Grid.Width}), facing {copper} copper and {iron} iron cells");
     }
 
@@ -419,7 +419,7 @@ public sealed class LakeScenario : DevScenario
             log("lake: no lake with a bank found; beamed to the spawn");
             return;
         }
-        client.Send(new Transfer(_planet, at));
+        client.Send(new Transfer(_planet, ground.Grid.SpotOf(at)));
         int w = ground.Grid.Width;
         if (Args.Has("--pour"))
         {

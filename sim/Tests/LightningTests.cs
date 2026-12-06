@@ -114,7 +114,7 @@ public class LightningTests
     {
         var again = Rain.Bolt!.Again!;
         // The hero under a back wall, out of the bolts' reach; they strike the pillar, then the open ground nearest.
-        var w = Land((x, y) => x is >= 8 and <= 12 && y == Ground - 1 ? '.' : Pillar(x, y)).Do(new Enter(Stand(10))).Run();
+        var w = Land((x, y) => x is >= 8 and <= 12 && y == Ground - 1 ? '.' : Pillar(x, y)).Do(new EnterCell(Stand(10))).Run();
         Storm(w, Rain);
         int strikes = 0, since = -1;
         bool was = false;
@@ -141,13 +141,13 @@ public class LightningTests
     [Fact]
     public void AStormStrikesOnceSeenGlowingItsGlowFirstAndItsCellHoldsWhenTheHeroWalksAway()
     {
-        var w = Storm(Land(Pillar).Do(new Enter(Stand(10))).Run(), Dust);
+        var w = Storm(Land(Pillar).Do(new EnterCell(Stand(10))).Run(), Dust);
         int wait = S(w).BoltIn;
         Assert.InRange(wait, Bolt.At.Least, Bolt.At.Most);
         // Its air topped up while it waits in the open: the dust's grit would run it out first.
         Assert.Equal(wait, RunUntil(w, () => (HeroOf(w, 0).Air = Scenario.Full) > 0 && Glowing(w) != null));
         Assert.Equal(new Strike(Top, Bolt.Glow, Dust.Bolt!.Spread), Glowing(w));
-        w.Do(new Enter(Stand(60))).Run(Bolt.Glow - 1);
+        w.Do(new EnterCell(Stand(60))).Run(Bolt.Glow - 1);
         Assert.Equal(new Strike(Top, 1, Dust.Bolt!.Spread), Glowing(w));
         Assert.NotNull(w.M.Grid.WallAt(Top));
         w.Run();
@@ -166,7 +166,7 @@ public class LightningTests
     [Fact]
     public void TheCraterBreaksTheStruckSoilAndCracksTheSoilBesideAndBelowAtFullDamage()
     {
-        var w = Land(Pillar).Do(new Enter(Stand(10))).Run().Do(new BoltNow()).Run();
+        var w = Land(Pillar).Do(new EnterCell(Stand(10))).Run().Do(new BoltNow()).Run();
         Assert.Equal(Top, Glowing(w)!.Cell);
         Strikes(w);
         Assert.Null(w.M.Grid.WallAt(Top));
@@ -182,7 +182,7 @@ public class LightningTests
     public void AHilltopWithinTwentyFourColumnsBeatsLowerGroundNearerTheHeroAndOneFartherIsNotSeen()
     {
         var w = Land((x, y) => x == 12 && y == Ground - 1 || x == 33 && y >= Ground - 3 || x == 35 && y >= Ground - 5 ? '#' : null);
-        w.Do(new Enter(Stand(10))).Run().Do(new BoltNow()).Run();
+        w.Do(new EnterCell(Stand(10))).Run().Do(new BoltNow()).Run();
         Assert.Equal(Cell(33, Ground - 3), Glowing(w)!.Cell);
     }
 
@@ -191,7 +191,7 @@ public class LightningTests
     {
         // Soil walls over a back-walled room, columns 18 to 22: the nearest cell of the roof to the hero is struck.
         var w = Land((x, y) => x is >= 18 and <= 22 && y >= Ground - 4 && y < Ground ? y == Ground - 4 ? '#' : '.' : null);
-        w.Do(new Enter(Stand(10))).Do(new Enter(Stand(20)) { From = 1 }).Run().Do(new BoltNow()).Run();
+        w.Do(new EnterCell(Stand(10))).Do(new EnterCell(Stand(20)) { From = 1 }).Run().Do(new BoltNow()).Run();
         int roof = Cell(18, Ground - 4);
         Assert.Equal(roof, Glowing(w)!.Cell);
         Strikes(w);
@@ -205,16 +205,16 @@ public class LightningTests
     public void AColumnWithABackWallAboveItsTopWallIsSkipped()
     {
         var w = Land((x, y) => x == 25 && y == Ground - 4 ? '.' : x == 25 && y >= Ground - 3 || x == 27 && y >= Ground - 2 ? '#' : null);
-        w.Do(new Enter(Stand(20))).Run().Do(new BoltNow()).Run();
+        w.Do(new EnterCell(Stand(20))).Run().Do(new BoltNow()).Run();
         Assert.Equal(Cell(27, Ground - 2), Glowing(w)!.Cell);
     }
 
     [Fact]
     public void TiesGoToTheColumnNearestTheHeroThenTheLeftOne()
     {
-        var flat = Land().Do(new Enter(Stand(30))).Run().Do(new BoltNow()).Run();
+        var flat = Land().Do(new EnterCell(Stand(30))).Run().Do(new BoltNow()).Run();
         Assert.Equal(Cell(30, Ground), Glowing(flat)!.Cell);
-        var bumps = Land((x, y) => x is 27 or 33 && y == Ground - 1 ? '#' : null).Do(new Enter(Stand(30))).Run().Do(new BoltNow()).Run();
+        var bumps = Land((x, y) => x is 27 or 33 && y == Ground - 1 ? '#' : null).Do(new EnterCell(Stand(30))).Run().Do(new BoltNow()).Run();
         Assert.Equal(Cell(27, Ground - 1), Glowing(bumps)!.Cell);
     }
 
@@ -222,12 +222,12 @@ public class LightningTests
     public void NothingToStrikeWithinItsColumnsOrOnlyInTheFogNoBolt()
     {
         // No ground within 24 columns of the hero, floating at column 5.
-        var bare = Land((x, y) => x < 40 && y >= Ground ? ' ' : null).Do(new Enter(Stand(5))).Run().Do(new BoltNow()).Run();
+        var bare = Land((x, y) => x < 40 && y >= Ground ? ' ' : null).Do(new EnterCell(Stand(5))).Run().Do(new BoltNow()).Run();
         Assert.Empty(bare.Refusals);
         Assert.Null(Glowing(bare));
         // A tower past the zone's edge is never aimed at: the flat in the zone is, under the hero.
         var fog = Land((x, y) => x == 45 && y >= Ground - 5 ? '#' : null, zone: new Box(0, 0, 40, H - 1));
-        fog.Do(new Enter(Stand(30))).Run().Do(new BoltNow()).Run();
+        fog.Do(new EnterCell(Stand(30))).Run().Do(new BoltNow()).Run();
         Assert.Equal(Cell(30, Ground), Glowing(fog)!.Cell);
     }
 
@@ -237,7 +237,7 @@ public class LightningTests
     public void ARainStormsBoltShocksAHeroInTheOpenTwentyColumnsAwayNotTwentyOneNorTwentyUnderABackWall()
     {
         var w = Land((x, y) => x == 50 && y == Ground - 1 ? '.' : Pillar(x, y));
-        w.Do(new Enter(Stand(10))).Do(new Enter(Stand(51)) { From = 1 }).Do(new Enter(Stand(50)) { From = 2 }).Run();
+        w.Do(new EnterCell(Stand(10))).Do(new EnterCell(Stand(51)) { From = 1 }).Do(new EnterCell(Stand(50)) { From = 2 }).Run();
         Storm(w, Rain).Do(new BoltNow()).Run();
         Assert.Equal(new Strike(Top, Bolt.Glow - 1, 20), Glowing(w));
         Strikes(w);
@@ -253,7 +253,7 @@ public class LightningTests
     [Fact]
     public void ADustStormsBoltReachesTenColumns()
     {
-        var w = Land(Pillar).Do(new Enter(Stand(20))).Do(new Enter(Stand(41)) { From = 1 }).Run();
+        var w = Land(Pillar).Do(new EnterCell(Stand(20))).Do(new EnterCell(Stand(41)) { From = 1 }).Run();
         Storm(w, Dust).Do(new BoltNow()).Run();
         Assert.Equal(new Strike(Top, Bolt.Glow - 1, 10), Glowing(w));
         Strikes(w);
@@ -265,12 +265,12 @@ public class LightningTests
     public void ACreativeHeroAndOneOutLoseNothingAndAHeroOnAnotherSurfaceIsNeverCounted()
     {
         var w = Land(Pillar);
-        w.Do(new Enter(Stand(10))).Do(new Enter(Stand(28)) { From = 1 }).Do(new Enter(Stand(32)) { From = 2 }).Do(new Enter(Stand(34)) { From = 3 })
-            .Do(new Enter(Stand(26)) { From = 4 }).Do(new SetCreative(true) { From = 1 }).Do(new OpenSurface(Strip.Id)).Run();
+        w.Do(new EnterCell(Stand(10))).Do(new EnterCell(Stand(28)) { From = 1 }).Do(new EnterCell(Stand(32)) { From = 2 }).Do(new EnterCell(Stand(34)) { From = 3 })
+            .Do(new EnterCell(Stand(26)) { From = 4 }).Do(new SetCreative(true) { From = 1 }).Do(new OpenSurface(Strip.Id)).Run();
         // Hero 4 on the strip, out in its open at a column within the zone's.
         w.Do(new Transfer(1) { From = 4 }).Run();
-        w.Do(new Enter(59 * 2 * Strip.Rows[0].Length + PillarX) { From = 4 }).Run();
-        Assert.True(w.On(1).Crew.OpenSky(HeroOf(w, 4, 1).Cell));
+        w.Do(new EnterCell(59 * 2 * Strip.Rows[0].Length + PillarX) { From = 4 }).Run();
+        Assert.True(w.On(1).Crew.OpenSky(HeroOf(w, 4, 1).At));
         HeroOf(w, 2).Out = 100_000;
         w.Do(new BoltNow()).Run();
         Strikes(w);
@@ -294,11 +294,11 @@ public class LightningTests
     [Fact]
     public void ACalmWorldDrawsNoBoltAndCalmingDropsOneGlowing()
     {
-        var calm = Storm(Land(Pillar, calm: true).Do(new Enter(Stand(10))).Run(), Rain);
+        var calm = Storm(Land(Pillar, calm: true).Do(new EnterCell(Stand(10))).Run(), Rain);
         Assert.Equal((0, 0), (S(calm).BoltIn, S(calm).Drawn));
         while (calm.M.Sky.Now.Stretch != null) Assert.Null(Glowing(calm.Run()));
 
-        var w = Storm(Land(Pillar).Do(new Enter(Stand(10))).Run(), Rain).Do(new BoltNow()).Run();
+        var w = Storm(Land(Pillar).Do(new EnterCell(Stand(10))).Run(), Rain).Do(new BoltNow()).Run();
         Assert.NotNull(Glowing(w));
         w.Do(new SetCalm(true)).Run();
         Assert.Equal((0, null), (S(w).BoltIn, Glowing(w)));
@@ -309,7 +309,7 @@ public class LightningTests
     [Fact]
     public void InCoopEveryHeroInTheZoneIsShockedAndTheBoltFallsNearTheOneDrawn()
     {
-        var w = Land((x, y) => x == 25 && y == Ground - 1 ? '#' : null).Do(new Enter(Stand(10))).Do(new Enter(Stand(14)) { From = 1 }).Run();
+        var w = Land((x, y) => x == 25 && y == Ground - 1 ? '#' : null).Do(new EnterCell(Stand(10))).Do(new EnterCell(Stand(14)) { From = 1 }).Run();
         Storm(w, Rain);
         RunUntil(w, () => Glowing(w) != null);
         Assert.Equal(Cell(25, Ground - 1), Glowing(w)!.Cell);
@@ -322,7 +322,7 @@ public class LightningTests
         for (uint seed = 1; seed <= 12; seed++)
         {
             var apart = Land((x, y) => x is 6 or 57 && y == Ground - 1 ? '#' : null, seed: seed);
-            apart.Do(new Enter(Stand(3))).Do(new Enter(Stand(60)) { From = 1 }).Run();
+            apart.Do(new EnterCell(Stand(3))).Do(new EnterCell(Stand(60)) { From = 1 }).Run();
             Storm(apart, Rain);
             RunUntil(apart, () => Glowing(apart) != null);
             struck.Add(Glowing(apart)!.Cell);
@@ -335,7 +335,7 @@ public class LightningTests
     [Fact]
     public void SavedWithItsWaitOrItsGlowItStrikesTheSameCellOnTheSameTick()
     {
-        var w = Storm(Land(Pillar).Do(new Enter(Stand(10))).Run(), Rain).Run(50);
+        var w = Storm(Land(Pillar).Do(new EnterCell(Stand(10))).Run(), Rain).Run(50);
         var waiting = Land(Pillar).Reload(w.World.Save());
         Assert.Equal(S(w).BoltIn, S(waiting).BoltIn);
         int glows = RunUntil(w, () => Glowing(w) != null);
@@ -357,7 +357,7 @@ public class LightningTests
     {
         // A bush two cells across on a pillar as wide: the struck half breaks under it, the other only cracks.
         var w = Land((x, y) => x is PillarX or PillarX + 1 && y == Ground - 1 ? '#' : null, flora: [(Cell(PillarX, Ground - 2), "bush")]);
-        w.Do(new Enter(Stand(10))).Run();
+        w.Do(new EnterCell(Stand(10))).Run();
         Assert.Contains(w.M.Building.Plants, p => p.Kind == "bush");
         Assert.Empty(w.M.Items.Floor);
         w.Do(new BoltNow()).Run();
@@ -372,10 +372,10 @@ public class LightningTests
     public void BoltNowIsRefusedWhereNoStretchHasABoltWhileOneGlowsAndWithNoHeroOfTheSender()
     {
         var ship = new Scenario(Layout.Parse(["      ", "######"]));
-        ship.Do(new Enter(1)).Run().Do(new BoltNow()).Run();
+        ship.Do(new EnterCell(1)).Run().Do(new BoltNow()).Run();
         Assert.Equal("hazards.noBolt", Assert.Single(ship.Refusals).Reason);
 
-        var w = Land(Pillar).Do(new Enter(Stand(10))).Run();
+        var w = Land(Pillar).Do(new EnterCell(Stand(10))).Run();
         w.Do(new BoltNow { From = 1 }).Run();
         Assert.Equal("hazards.noHero", Assert.Single(w.Refusals).Reason);
         w.Refusals.Clear();
@@ -387,7 +387,7 @@ public class LightningTests
     [Fact]
     public void ItsWaitAndItsHeroAreDrawnFromItsOwnForkLeavingTheWorldsRngAsItWas()
     {
-        var w = Land(Pillar).Do(new Enter(Stand(10))).Run();
+        var w = Land(Pillar).Do(new EnterCell(Stand(10))).Run();
         w.Do(new StretchNow(Rain.Id)).Run(Rain.Warning - 1);
         uint before = WorldRng(w);
         w.Run();
@@ -421,7 +421,7 @@ public class LightningTests
     public Property ADustStormStrikesAtMostOnceTheRainAtMostOnceInItsShortestRound() => Prop.ForAll(Seeds, seed =>
     {
         var w = new Scenario(Ship, seed);
-        w.Do(new Enter(w.M.Crew.Spawn)).Do(new OpenSurface(Content.PlanetTypes.Small.Id)).Run();
+        w.Do(new EnterCell(w.M.Crew.Spawn)).Do(new OpenSurface(Content.PlanetTypes.Small.Id)).Run();
         w.Do(new Transfer(1)).Run().Do(new SetCreative(true)).Run();
         var planet = w.On(1);
         var storm = seed % 2 == 0 ? Dust : Rain;

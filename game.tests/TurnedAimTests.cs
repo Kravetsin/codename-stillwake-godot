@@ -67,7 +67,7 @@ public class TurnedAimTests
             pieces.Add(piece);
             debris["nextId"] = 2;
         });
-        return w.Step(new Sim.Crew.Enter(15 * 48 + 13));
+        return w.Step(new EnterCell(15 * 48 + 13));
     }
 
     [Fact]

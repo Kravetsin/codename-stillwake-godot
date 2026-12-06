@@ -274,7 +274,7 @@ public class SalvageTests
     {
         // A hero's body floating outside: never fetched.
         var w = Out().GiveItems(1, ("plate", 7));
-        w.M.Items.LeaveBody(1, Cell(34, 6));
+        w.M.Items.LeaveBody(1, w.SpotOf(Cell(34, 6)));
         Assert.NotEmpty(w.M.Items.Floor);
         Assert.All(w.M.Items.Floor, s => Assert.NotNull(s.Body));
         foreach (var s in w.M.Items.Floor) s.Vx = Content.Floor.SpaceDrift;
@@ -298,7 +298,7 @@ public class SalvageTests
         var w = Out();
         foreach (var (item, x) in new[] { ("hullSection", 30), ("asteroid", 32), ("soilClod", 34) }) Drift(w, item, x, 12);
         var held = Drift(w, "scrapChunk", 36, 6);
-        w.Do(new Enter(Cell(44, 3)) { From = 1 }).Do(new Hook(held.Id, 0, 0) { From = 1 });
+        w.Do(new EnterCell(Cell(44, 3)) { From = 1 }).Do(new Hook(held.Id, 0, 0) { From = 1 });
         Assert.NotNull(Content.Wreckage.HpOf("hullSection"));
         Assert.All(["hullSection", "asteroid", "soilClod"], item => Assert.DoesNotContain(item, DebrisSpec.NetCatches));
         for (int i = 0; i < 200; i++) Assert.Empty(w.Run().M.Logistics.Drones);
@@ -725,7 +725,7 @@ public class SalvageTests
     {
         var w = Out();
         var piece = Drift(w, "scrapChunk", 32, 6);
-        w.Do(new Enter(Cell(33, 6)) { From = 1 }).Run();
+        w.Do(new EnterCell(Cell(33, 6)) { From = 1 }).Run();
         Assert.True(RunUntil(w, () => Salvaging(w).Any(d => d.To == Cell(32, 6) && Math.Abs(d.X - 32500) + Math.Abs(d.Y - 6500) <= Tune.Speed), 400));
         w.Do(new Grab(piece.Id) { From = 1 }).Run();
         Assert.Empty(w.Refusals);
@@ -757,7 +757,7 @@ public class SalvageTests
         var w = Out();
         var piece = Drift(w, "scrapChunk", 36, 6);
         Assert.True(RunUntil(w, () => Salvaging(w).Any(d => d.Cell % Width >= 28), 400));
-        w.Do(new Enter(Cell(44, 3)) { From = 1 }).Do(new Hook(piece.Id, 0, 0) { From = 1 });
+        w.Do(new EnterCell(Cell(44, 3)) { From = 1 }).Do(new Hook(piece.Id, 0, 0) { From = 1 });
         Assert.True(RunUntil(w, () => Home(w), 600));
         Assert.Single(w.M.Debris.Pieces);
         Assert.Equal(0, Held(w, Near(w), "scrapChunk"));
@@ -846,7 +846,7 @@ public class SalvageTests
     {
         // The test strip opened beside the ship, a bay and a crate set on its ground, stacks lying under its open sky.
         var w = new Scenario(LogisticsTests.Rooms.Aggregate((a, b) => a + "\n" + b));
-        w.Do(new Enter(w.At(2, 1))).Do(new OpenSurface(Content.Surfaces.TestStrip.Id)).Run();
+        w.Do(new EnterCell(w.At(2, 1))).Do(new OpenSurface(Content.Surfaces.TestStrip.Id)).Run();
         var m = w.On(1);
         int width = m.Grid.Width, ground = 30 * 2 * width;
         m.Grid.Place(ground - 4 * width + 20, new Placement("machine", Tune.Bay));

@@ -61,12 +61,12 @@ public class CrewTests
 
     /// <summary>A hero as TypeScript's <c>toEqual</c> compares it: every field.</summary>
     private static (int Id, int Cell, int Suit, int Out, int Colour)? All(Scenario w, Hero? h) =>
-        h == null ? null : (h.Id, h.Cell, h.Air, h.Out, w.M.Players.ColourOf(h.Id) ?? -1);
+        h == null ? null : (h.Id, w.M.Grid.CellOf(h.At) ?? -1, h.Air, h.Out, w.M.Players.ColourOf(h.Id) ?? -1);
 
     private static IReadOnlyList<int> Aired(Scenario w) => w.M.Atmosphere.AiredCells;
     private static int AirClock(Scenario w) => w.Air().Clock;
     private static int[] Colours(Scenario w) => w.Crew().Heroes.Select(h => w.M.Players.ColourOf(h.Id) ?? -1).ToArray();
-    private static Enter EnterAt(int cell, int from = 0) => new(cell) { From = from };
+    private static EnterCell EnterAt(int cell, int from = 0) => new(cell) { From = from };
 
     /// <summary>Runs until room <paramref name="room"/> is aired.</summary>
     private static void AirUp(Scenario w, int room)
@@ -95,7 +95,7 @@ public class CrewTests
         Assert.Equal((2, At(4, 1), Scenario.Full, 0, 0), All(w, HeroOf(w, 2)));
         Breaths(w, 3);
         w.Do(EnterAt(At(6, 2), 2)).Run();
-        Assert.Equal(At(6, 2), HeroOf(w, 2)?.Cell);
+        Assert.Equal(w.SpotOf(At(6, 2)), HeroOf(w, 2)?.At);
         Assert.Equal(Scenario.Full - 3, HeroOf(w, 2)?.Air);
     }
 
@@ -149,7 +149,7 @@ public class CrewTests
         Breaths(w, Scenario.Full);
         w.Run(Content.Crew.LastBreath);
         var hero = HeroOf(w)!;
-        Assert.Equal((0, Content.Crew.PassOut, At(7, 3)), (hero.Air, hero.Out, hero.Cell));
+        Assert.Equal((0, Content.Crew.PassOut, w.SpotOf(At(7, 3))), (hero.Air, hero.Out, hero.At));
         w.Run(Content.Crew.PassOut - 1);
         Assert.Equal(1, HeroOf(w)?.Out);
         w.Run();
@@ -251,9 +251,10 @@ public class CrewTests
     {
         var w = new Scenario(PodRoom);
         Assert.Equal(2, Content.Crew.PodReach);
-        foreach (int cell in new[] { Hatch, AtPod(6, 4), Reached, AtPod(4, 2), AtPod(13, 11) }) Assert.True(w.M.Crew.ByPod(cell), $"{cell}");
-        foreach (int cell in new[] { Beyond, AtPod(18, 2), AtPod(3, 2), -5, 999 }) Assert.False(w.M.Crew.ByPod(cell), $"{cell}");
-        Assert.False(new Scenario(Room).M.Crew.ByPod(At(4, 1)));
+        foreach (int cell in new[] { Hatch, AtPod(6, 4), Reached, AtPod(4, 2), AtPod(13, 11) }) Assert.True(w.M.Crew.ByPod(w.SpotOf(cell)), $"{cell}");
+        foreach (int cell in new[] { Beyond, AtPod(18, 2), AtPod(3, 2), -5, 999 }) Assert.False(w.M.Crew.ByPod(w.SpotOf(cell)), $"{cell}");
+        var room = new Scenario(Room);
+        Assert.False(room.M.Crew.ByPod(room.SpotOf(At(4, 1))));
     }
 
     [Fact]

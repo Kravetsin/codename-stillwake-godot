@@ -219,7 +219,7 @@ public class ModulesTests
             first.Step([c]);
             second.Step([c]);
         }
-        Both(new Crew.Enter(a.Crew.Spawn));
+        Both(new EnterCell(a.Crew.Spawn).On(a.Grid));
         Both(new Places.Find(cls, Wrecked: wrecked));
         var contact = a.Places.Contacts[^1];
         Both(new Places.Jump(contact.Id));
@@ -239,7 +239,7 @@ public class ModulesTests
         for (int i = 0; i < 200; i++)
         {
             var commands = RandomCommands(first, rng);
-            if (i % 8 == 0) commands.Add(new Crew.Enter(i < 120 || hall == null ? cabins[i / 8 % cabins.Count] : hall.Value));
+            if (i % 8 == 0) commands.Add(new EnterCell(i < 120 || hall == null ? cabins[i / 8 % cabins.Count] : hall.Value).On(aboard.Grid));
             first.Step(commands);
             second.Step(commands);
             Assert.Equal(first.Hash(), second.Hash());

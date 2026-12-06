@@ -20,7 +20,7 @@ public class MotorTests
         if (charge is int held)
             w.Edit(root => root["slices"]!["items"]!["inventories"]![0]!["slots"]![Belt] =
                 new JsonObject { ["item"] = "battery", ["count"] = 1, ["charge"] = held });
-        return w.Step(new Sim.Crew.Enter(1));
+        return w.Step(new EnterCell(1));
     }
 
     [Fact]

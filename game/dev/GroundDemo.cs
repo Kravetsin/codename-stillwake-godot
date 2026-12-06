@@ -99,7 +99,7 @@ public sealed class GroundDemo(string mode)
                 }
                 _striking = struck;
                 Target = (struck % w + 0.5, struck / w + 0.5);
-                client.Send(new Transfer(_planet.Value, stand));
+                client.Send(new Transfer(_planet.Value, m.Grid.SpotOf(stand)));
                 log($"ground demo: beamed down to ({stand % w}, {stand / w}), striking {mode[4..]} at ({struck % w}, {struck / w})");
                 return;
             }
@@ -107,7 +107,7 @@ public sealed class GroundDemo(string mode)
             if (Caves(mode) && (mode == "lava" ? LavaSpot(m) : CaveSpot(m, mode)) is (int spot, var look))
             {
                 Target = look;
-                client.Send(new Transfer(_planet.Value, spot));
+                client.Send(new Transfer(_planet.Value, m.Grid.SpotOf(spot)));
                 log($"ground demo: beamed down to ({spot % w}, {spot / w}), looking at ({look.X:F0}, {look.Y:F0}), seed {world.Surfaces[_planet.Value].Seed}");
                 return;
             }
@@ -126,7 +126,7 @@ public sealed class GroundDemo(string mode)
                         _cells.Add((at / w - (Spec.Ruins.Spire.Count - 5) + dy) * w + at % w - Spec.Ruins.SpireFlue + px);
             // --ground-offset N: stood N columns off where the mode stands it, for a recording (0096).
             at += Offset;
-            client.Send(new Transfer(_planet.Value, at));
+            client.Send(new Transfer(_planet.Value, m.Grid.SpotOf(at)));
             log($"ground demo: beamed down to ({at % w}, {at / w})");
             return;
         }
@@ -135,7 +135,7 @@ public sealed class GroundDemo(string mode)
             // --take-at: the nearest spire's relic, or home's chip, struck till it is taken, an axe's swing at a time (0096).
             _hits = world.Tick;
             var m = Registry.On(world, _planet.Value);
-            int sx = m.Crew.HeroOf(client.Id)?.Cell % m.Grid.Width ?? 0;
+            int sx = m.Crew.HeroOf(client.Id)?.At.X ?? 0;
             string kind = Spires(mode) ? Spec.Ruins.Cradle : Spec.Ruins.Niche;
             if (m.Building.Relics.Where(r => r.Kind == kind).OrderBy(r => Math.Abs(r.Cell % m.Grid.Width - sx)).FirstOrDefault() is { Taken: false } relic)
                 client.Send(HewAt(relic.Cell, m.Grid.Width));
@@ -150,7 +150,7 @@ public sealed class GroundDemo(string mode)
         {
             // Whichever guard is nearest, flying or not: from where the hero stands, cheating reach.
             var m = Registry.On(world, _planet.Value);
-            int hx = m.Crew.HeroOf(client.Id)?.Cell % m.Grid.Width * Sim.Creatures.CreaturesModule.Unit ?? 0;
+            int hx = m.Crew.HeroOf(client.Id)?.At.X * Sim.Creatures.CreaturesModule.Unit ?? 0;
             if (m.Creatures.Creatures.Where(c => c.Species == Spec.Creatures.Warden.Id && !Sim.Creatures.CreaturesModule.Asleep(c)).OrderBy(c => Math.Abs(c.X - hx)).FirstOrDefault() is { } guard)
             {
                 _hits = world.Tick;
@@ -163,7 +163,7 @@ public sealed class GroundDemo(string mode)
         {
             // Struck till it breaks, then the next of its kind as far off within reach.
             if (!Is(here, _striking, mode[4..]) && here.Crew.HeroOf(client.Id) is { } hero)
-                _striking = Within(here, hero.Cell, mode[4..]) ?? -1;
+                _striking = (here.Grid.CellOf(hero.At) is int at ? Within(here, at, mode[4..]) : null) ?? -1;
             Target = _striking >= 0 ? (_striking % here.Grid.Width + 0.5, _striking / here.Grid.Width + 0.5) : null;
             return;
         }

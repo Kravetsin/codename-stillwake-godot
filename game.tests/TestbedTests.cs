@@ -103,7 +103,7 @@ public class TestbedTests
         int pod = IdOf(m, "dropPod");
         Assert.Equal(Testbed.PodFuel * Spec.Fuel.Can, m.Fuel.FuelIn(pod));
         // A hero in the airlock boards it; its run is powered and its shaft clear, so it flies.
-        world.Step([new Stillwake.Sim.Crew.Enter(Testbed.Map.Width * 15 + 98), new Stillwake.Sim.Landing.Board(pod)]);
+        world.Step([new Stillwake.Sim.Crew.Enter(98, 15), new Stillwake.Sim.Landing.Board(pod)]);
         Assert.Null(m.Landing.LaunchProblem(0));
         Assert.Empty(world.Step([new Stillwake.Sim.Landing.Launch()]));
         Assert.NotNull(m.Landing.FlightOf(0));
