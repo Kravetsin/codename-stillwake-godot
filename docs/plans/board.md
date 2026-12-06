@@ -10,7 +10,7 @@ of chips fixes this. Today it exists only in the client, for one player, and is 
 
 ## Player experience
 1. The player breaks a hull section. A toast says a chip dropped; it is in the board's storage.
-2. The player presses K [mine: the toy's key, checked for clashes]. The processor «Под стеклом» fills the screen, with
+2. The player presses V (user, 2026-12-06; it was the suit's mode, which leaves, see Stage 1). The processor «Под стеклом» fills the screen, with
    the air, charge and satiety branches on three sides and the overseers (надзиратели) above.
 3. The player drags a Tank II from the tray onto the air side. Its trace draws itself from the nearest free place. The
    player raises air cores with +, the chip lights up: the air bar is longer and the run slower.
@@ -149,7 +149,7 @@ module a rule bends reads it. It ships with its first keystone and that keystone
 market). None is designed here.
 
 ## Client
-`game/features/chips/` ports the toy as played: the window on K, «Под стеклом», «Выводы QFP», 45° traces with shaded
+`game/features/chips/` ports the toy as played: the window on V, «Под стеклом», «Выводы QFP», 45° traces with shaded
 crossings, twigs «Табло» (number and icon, name on hover), no names under chips, living chips «Медуза», the tray with
 tabs and wheel scroll, pull to remove, the seal's shock, the drop toast. It reads the board on a timer and when the
 board's version changes. The still board renders into a SubViewport only on a change; moving parts are batched into one
@@ -185,7 +185,7 @@ the last breath too. Text in `logic/Chips.En.cs` and `.Ru.cs`.
   gives one.
 
 ## Cost
-- New Chips; changed Crew, Items, Debris, Registry, Sim (the handler fallback). `SaveFormat` 77 → 78, an empty slice.
+- New Chips; changed Crew, Items, Debris, Registry, Sim (the handler fallback). `SaveFormat` 77 → 78, an empty slice, `SuitOn` dropped.
 - Content from [`chips.md`](chips.md): families, effects, tiers, organs, overseers, pools.
 - About 2,000 lines in stage 1, most of it the client port.
 
@@ -195,6 +195,8 @@ the last breath too. Text in `logic/Chips.En.cs` and `.Ru.cs`.
 - Who gets a chip in co-op.
 - Where keystones drop; whether the starting layer drops biohack chips.
 - Whether gadgets are gated by a chip.
+- "No suit": only the regen suit goes (my reading), or the heat suit and the suit slot too, their warmth a chip.
+- The regen chip's minus and tiers.
 
 ## Plan
 
@@ -220,10 +222,15 @@ The toy as played, in the sim, for every hero, saved. Seals fixed, no merge, no 
 4. **Effects:** Crew passes the situation and reads `Totals`: `CapacityOf` (air, floor, dark lungs at 0), the last breath
    with dark lungs, `EatProblem` `crew.noStomach`, `IntervalOf` by the hunger share, a run query; creative keeps air and
    satiety full. Items: `Drain`, `CanDrain` pay nothing with a dark battery. Debris `Hit` calls `Drop` for the breaker.
+4a. **The suit's mode leaves** (user, 2026-12-06: "no suit; its ability moves into a chip"): `SuitMode`, `Hero.SuitOn`,
+   `SuitModeProblem`, `Bind.Suit` and the mode's HUD go; the regen suit's breath for charge becomes a chip with a fourth
+   stat `Regen` (a breath back up to `Suit.RegenMost`, `Suit.RegenCost` power-ticks a unit, as the suit today), acting
+   while fed, no switch [mine: the charge branch; its minus open, chips.md principle 2; its row goes to chips.md]. The
+   regen suit item goes with it; dropping `SuitOn` rides the same bump to 78. `RegenSuitTests` move to Chips.
 5. **Tests** (`tools/test.ps1 Chips`, then `Crew`, `Debris`): every scenario and invariant in Tests above, the invariant
    proven to bite once; a command from a planet; a save of format 77 loaded.
 6. **Client** `game/features/chips/`: the toy's window ported, reading the board on a timer and its version, every edit a
-   command; `Bind.Chips` on K (free today); `HeroView` multiplies the body's speed by the run query; `Main` opens and
+   command; `Bind.Chips` on V, which `Bind.Suit` frees (step 4a); `HeroView` multiplies the body's speed by the run query; `Main` opens and
    closes it with the other windows; strings in `logic/Chips.En.cs`, `.Ru.cs`; the toy's look picks kept whole; frame
    cost measured with the board open (the toy's 240 fps the bar).
 7. **Try:** build, the touched tests green, commits on the branch; the room launched for the user, plain game, one Godot.
