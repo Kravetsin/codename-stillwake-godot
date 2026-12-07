@@ -559,7 +559,7 @@ public class ChipsTests
         for (uint seed = 1; seed <= 60; seed++)
         {
             var w = new Scenario(PodRoom, seed);
-            w.M.Chips.Drop(0, "engineBlock", 180, "ship");
+            w.M.Chips.Drop(0, "engineBlock", 180, null);
             var board = BoardOf(w);
             dropped += board.Storage.Count;
             if (board.Storage.FirstOrDefault() is { } chip)
@@ -567,7 +567,7 @@ public class ChipsTests
                 best = Math.Max(best, chip.Tier);
                 Assert.Equal(C.FirstId, chip.Id);
                 Assert.Equal(C.FirstId + 1, w.M.Chips.NextChip);
-                Assert.Contains(chip.Family, C.PoolOf("engineBlock", "ship")!);
+                Assert.Contains(chip.Family, C.PoolOf("engineBlock", null)!);
                 Assert.All(chip.Effects, e => Assert.NotEqual(0, e.Amount));
             }
         }
@@ -582,9 +582,9 @@ public class ChipsTests
         var w = Out();
         string Rng() => JsonNode.Parse(w.World.Save())!["rng"]!.ToJsonString();
         string before = Rng();
-        w.M.Chips.Drop(-1, "hullSection", 1000, "ship");
-        w.M.Chips.Drop(0, "asteroid", 1000, "ship");
-        w.M.Chips.Drop(0, "contrabandCrate", 1000, "ship");
+        w.M.Chips.Drop(-1, "hullSection", 1000, SpaceLayers.Frost);
+        w.M.Chips.Drop(0, "asteroid", 1000, SpaceLayers.Frost);
+        w.M.Chips.Drop(0, "contrabandCrate", 1000, null);
         Assert.Equal(before, Rng());
         Assert.Empty(BoardOf(w).Storage);
     }
@@ -602,8 +602,65 @@ public class ChipsTests
             w.Do(new EnterCell(Beyond)).Run();
             Assert.True(w.M.Debris.Hit(0, piece.Id, 100_000));
             hits += BoardOf(w).Storage.Count;
+            // The stream flows past the ship in home: air chips only.
+            Assert.All(BoardOf(w).Storage, c => Assert.Equal(Branch.Air, C.Of(c.Family).Branch));
         }
         Assert.True(hits > 0);
+    }
+
+    /// <summary>The families <paramref name=count/> engine blocks broken in <paramref name=layer/> drop, one world a seed.</summary>
+    private static List<string> DroppedIn(string? layer, int count)
+    {
+        var families = new List<string>();
+        for (uint seed = 1; seed <= count; seed++)
+        {
+            var w = new Scenario(PodRoom, seed);
+            w.M.Chips.Drop(0, "engineBlock", 180, layer);
+            families.AddRange(BoardOf(w).Storage.Select(c => c.Family));
+        }
+        return families;
+    }
+
+    [Fact]
+    public void HomeDropsAirChipsOnlyNoChargeNoBiohack()
+    {
+        var families = DroppedIn(SpaceLayers.Home, 60);
+        Assert.NotEmpty(families);
+        Assert.All(families, f => Assert.Equal(Branch.Air, C.Of(f).Branch));
+        Assert.All(C.PoolOf("engineBlock", SpaceLayers.Home)!, f => Assert.Equal(Branch.Air, C.Of(f).Branch));
+    }
+
+    [Theory]
+    [InlineData(SpaceLayers.Rime)]
+    [InlineData(SpaceLayers.Frost)]
+    public void TheLayersAboveDropChargeAndBiohackToo(string layer)
+    {
+        var branches = DroppedIn(layer, 60).Select(f => C.Of(f).Branch).Distinct().ToList();
+        Assert.Contains(Branch.Air, branches);
+        Assert.Contains(Branch.Charge, branches);
+        Assert.Contains(Branch.Satiety, branches);
+    }
+
+    [Fact]
+    public void AHigherLayerRollsTheTierMoreTimes()
+    {
+        Assert.Equal((0, 1, 2, 0), (C.RollsIn(SpaceLayers.Home), C.RollsIn(SpaceLayers.Rime), C.RollsIn(SpaceLayers.Frost), C.RollsIn(null)));
+        // The same seed draws the same first rolls, so the extra ones never make a tier worse; some make it better.
+        int better = 0;
+        for (uint seed = 1; seed <= 60; seed++)
+        {
+            int TierIn(string layer)
+            {
+                var w = new Scenario(PodRoom, seed);
+                w.M.Chips.Drop(0, "hullSection", 15, layer);
+                return BoardOf(w).Storage.SingleOrDefault()?.Tier ?? 0;
+            }
+            var (home, frost) = (TierIn(SpaceLayers.Home), TierIn(SpaceLayers.Frost));
+            Assert.Equal(home > 0, frost > 0);
+            Assert.True(frost >= home);
+            if (frost > home) better++;
+        }
+        Assert.True(better > 0);
     }
 
     [Fact]

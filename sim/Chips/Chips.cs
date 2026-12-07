@@ -59,11 +59,11 @@ public interface IChipsQueries
 public interface IChipsOps
 {
     /// <summary>
-    /// Peer <paramref name="peer"/> broke a piece of <paramref name="item"/> with <paramref name="hp"/> hit points on a surface of kind
-    /// <paramref name="place"/>: a chip may drop into its storage. No breaker (<c>FloorStack.Nobody</c>, -1) or no pool: nothing
-    /// drawn from the world's Rng.
+    /// Peer <paramref name="peer"/> broke a piece of <paramref name="item"/> with <paramref name="hp"/> hit points in <paramref name="layer"/>
+    /// of space (null on a surface without layers): a chip may drop into its storage, from the layer's pool. No breaker
+    /// (<c>FloorStack.Nobody</c>, -1) or no pool: nothing drawn from the world's Rng.
     /// </summary>
-    void Drop(int peer, string item, int hp, string place);
+    void Drop(int peer, string item, int hp, string? layer);
 }
 
 /// <summary>
@@ -392,12 +392,12 @@ public sealed partial class ChipsModule : Module<ChipsState>, IChipsQueries, ICh
 
     // Drops.
 
-    public void Drop(int peer, string item, int hp, string place)
+    public void Drop(int peer, string item, int hp, string? layer)
     {
-        if (peer < 0 || C.PoolOf(item, place) is not { Count: > 0 } pool) return;
+        if (peer < 0 || C.PoolOf(item, layer) is not { Count: > 0 } pool) return;
         if (Random.Below(1000) >= Math.Min(1000, C.DropPerHp * hp)) return;
         int tier = 1;
-        for (int i = 1 + hp / C.RollEveryHp; i > 0; i--) tier = Math.Max(tier, RollTier());
+        for (int i = 1 + hp / C.RollEveryHp + C.RollsIn(layer); i > 0; i--) tier = Math.Max(tier, RollTier());
         var family = C.Of(pool[(int)Random.Below((ulong)pool.Count)]);
         var board = Write(peer);
         Stored(board, Made(family, tier));

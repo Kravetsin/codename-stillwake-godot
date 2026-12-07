@@ -134,13 +134,13 @@ Chips are never crafted (u, leaning): every one drops, straight into the board's
 
 | Place | Families |
 |---|---|
-| starting layer | air only (u); biohack too? (open) |
-| upper layers, once the jetpack makes charge matter | charge joins (u) |
+| starting layer | air only, no biohack (u, 2026-12-07) |
+| upper layers, once the jetpack makes charge matter | charge and biohack join (u); keystones only in `frost` (u, 2026-12-07) |
 | layer ids | `home`, `rime`, `frost` ([space-layers](../decisions/2026-12-07-space-layers.md), `IDebrisQueries.LayerOf`) |
 | a stretch (contraband drift, ice belt) | only its own unique chips, none of the usual (u: the player must notice the event is special) |
 | debris cluster full of mobs, cleared then looted (u, later) | its own pool |
 
-Better layers add rarity rolls (u: the higher, the better the reward).
+Better layers add rarity rolls (u: the higher, the better the reward): one a layer, `rime` 1, `frost` 2 (c). Built.
 
 **Other sources:**
 - **The catcher**, killed: something unique (u).
@@ -154,7 +154,5 @@ Better layers add rarity rolls (u: the higher, the better the reward).
 - How many tiers. Ships come about 20 hours in, and II–III are weak by then, so the scale is longer than IV.
 - What makes a chip junk: a low tier with a poor plus-to-minus ratio? (c)
 - The living chips' price (section 3).
-- Whether the starting layer drops biohack chips.
-- Where keystones drop. (c) Only high layers and the market's one-off lots.
 - Co-op: who gets a chip when four break a piece — the one whose blow broke it, or everyone near (personal loot).
 - Gadgets stay crafted things, and chips act on them (c, leaning: found means a chip, built means a thing).
