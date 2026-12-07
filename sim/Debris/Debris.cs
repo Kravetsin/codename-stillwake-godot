@@ -295,7 +295,7 @@ public sealed partial class DebrisModule : Module<DebrisState>, IDebrisQueries, 
         if (piece.Delivery != 0) _knowledgeOps.Delivered(piece.Delivery);
         var loot = CutLoot(piece, LootOf(piece.Item, Random));
         // A chip for the breaker, maybe (chip-board), after the loot's rolls: a piece no one broke draws nothing.
-        _chips.Drop(peer, piece.Item, Content.Wreckage.HpOf(piece.Item) ?? 0, Rules.Id);
+        _chips.Drop(peer, piece.Item, Content.Wreckage.HpOf(piece.Item) ?? 0, Rules.Layers is null ? null : LayerOf(piece));
         Record(piece, loot);
         // Dropped by nobody, so whoever broke it may sweep it up at once, as anyone may; its worth is the breaker's (catcher-loot).
         _items.DropAt(FloorStack.Nobody, loot, Spot.Under(piece.X, piece.Y));

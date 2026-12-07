@@ -173,11 +173,39 @@ public static class Chips
     /// <summary>What wreckage drops no chips: rock, soil and ice hold no machines; a contraband crate will drop only its own.</summary>
     private static readonly HashSet<string> NoChips = new(["asteroid", "asteroidSmall", "asteroidLarge", "asteroidRich", "soilClod", "iceBlock", "contrabandCrate"], StringComparer.Ordinal);
 
-    /// <summary>The families wreckage drops today, every place alike: a pool by layer (space-layers, <c>LayerOf</c>) is still to come.</summary>
+    /// <summary>Every family wreckage may drop: a surface without layers of space drops them all, as do <c>rime</c> and <c>frost</c>.</summary>
     private static readonly IReadOnlyList<string> Pool = [Tank, Alveoli, Nerve, Regen, Adrenaline, Metabolism, Amplifier, Muffler];
 
-    /// <summary>The families a broken <paramref name="item"/> may drop on a surface of kind <paramref name="place"/>; null for none.</summary>
-    public static IReadOnlyList<string>? PoolOf(string item, string place) => NoChips.Contains(item) ? null : Pool;
+    /// <summary>
+    /// What wreckage drops in each layer of space (space-layers, chips.md): <c>home</c> air only, no charge and no biohack (the user); the
+    /// layers above everything. Keystones will drop only in <c>frost</c> (the user), with the socket.
+    /// </summary>
+    private static readonly IReadOnlyList<(string Layer, IReadOnlyList<string> Pool, int Rolls)> ByLayer =
+    [
+        (SpaceLayers.Home, [Tank, Alveoli], 0),
+        (SpaceLayers.Rime, Pool, 1),
+        (SpaceLayers.Frost, Pool, 2),
+    ];
+
+    /// <summary>
+    /// The families a broken <paramref name=item/> may drop in <paramref name=layer/> of space, null on a surface without layers (a
+    /// planet, a vessel): every family. Null for wreckage that drops none.
+    /// </summary>
+    public static IReadOnlyList<string>? PoolOf(string item, string? layer) =>
+        NoChips.Contains(item) ? null : layer is null ? Pool : LayerOf(layer).Pool;
+
+    /// <summary>
+    /// The tier rolls a piece broken in <paramref name=layer/> gets over its hit points' (chips.md: the higher, the better) [mine: one a
+    /// layer]; none off the layers.
+    /// </summary>
+    public static int RollsIn(string? layer) => layer is null ? 0 : LayerOf(layer).Rolls;
+
+    private static (string Layer, IReadOnlyList<string> Pool, int Rolls) LayerOf(string layer)
+    {
+        foreach (var entry in ByLayer)
+            if (string.Equals(entry.Layer, layer, StringComparison.Ordinal)) return entry;
+        throw new ArgumentException($"no chips for layer {layer}", nameof(layer));
+    }
 
     /// <summary>The families a merge may give: <paramref name="branch"/>'s slot chips, or every living family for living chips.</summary>
     public static IReadOnlyList<string> MergePoolOf(Branch branch, bool living) =>

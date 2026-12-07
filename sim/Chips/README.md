@@ -41,9 +41,11 @@ numbers and families in `Content.Chips` ([chips.md](../../docs/plans/chips.md)).
   the lower id. Every acting living chip eats (`AppetiteOf`), the outdone ones too.
 - **Totals** (`TotalsOf(peer, situation)`): the seals' and fed chips' effects as they work now, by stat, the eaters'
   hunger added, and which organs are fed. Crew passes the `Situation` in, so Chips never reads Crew.
-- **Drops** (`Drop(peer, item, hp, place)`, Debris' for the breaker): none for `Nobody` or an item with no pool
-  (`PoolOf`: rock, soil, ice, contraband crates), and then no Rng drawn. Else chance `min(1000, DropPerHp × hp)` ‰;
-  the best of `1 + hp / RollEveryHp` tier rolls (`TierOdds`); a family from the pool; each amount its base × tier ×
+- **Drops** (`Drop(peer, item, hp, layer)`, Debris' for the breaker, the piece's `LayerOf`, null off the layers): none for
+  `Nobody` or an item with no pool (`PoolOf`: rock, soil, ice, contraband crates), and then no Rng drawn. The pool by layer:
+  `home` air only (the user: no charge, no biohack), `rime` and `frost` and a surface without layers every family. Else
+  chance `min(1000, DropPerHp × hp)` ‰; the best of `1 + hp / RollEveryHp + RollsIn(layer)` tier rolls (`TierOdds`; a
+  layer above adds one each: `rime` 1, `frost` 2); a family from the pool; each amount its base × tier ×
   0.8–1.2, at least 1, unless `Fixed`; tips and a living chip's `When` rolled. Into storage with `NextChip`.
 - **Merging** (`Merge`, chips.md §5): four chips of storage give one new chip, rolled as a drop is, with `NextChip`; the
   four are gone. Its branch is one of the four's, drawn alike; its tier `(sum + 1) / 4`, a half rounding down, then half
@@ -64,7 +66,7 @@ numbers and families in `Content.Chips` ([chips.md](../../docs/plans/chips.md)).
 - **Queries** (`IChipsQueries`): `BoardOf(peer)`, `TotalsOf(peer, situation)`, `On(peer, organ)`,
   `WorkingOf(peer, situation)` (each fed chip's effects now, amplified, muffled), `Acts(peer, chip, situation)`;
   `AppetiteOf(chip)`.
-- **Operations** (`IChipsOps`): `Drop(peer, item, hp, place)`.
+- **Operations** (`IChipsOps`): `Drop(peer, item, hp, layer)`.
 - **Commands:** `SetCores(Branch, N)` — `chips.noFreeCore` (below none, the overseers', past the spare); `Install(Chip,
   Host, X, Y)` — `chips.gone` (not in storage, living, no such host), `chips.wrongBranch` (a host of another branch or an
   overseer's), `chips.noPlace` (pins or tips taken); `Remove(Chip)` — `chips.sealed` (an overseer's), `chips.gone`;

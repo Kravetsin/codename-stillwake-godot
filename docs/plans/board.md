@@ -23,7 +23,7 @@ out. The board keeps everything; the player puts a core back.
 
 ## Out of scope
 - How a seal gets broken (open): seals stay fixed, so their set is not saved yet (a field added later needs no bump).
-- Pools by space layer, stretch, black market or catcher: one seam, filled by those plans.
+- Pools by stretch, black market or catcher: one seam, filled by those plans (by space layer: built).
 - Gadgets gated by a chip (open).
 - Stats no stage-one chip uses (work, canister, jetpack, charge capacity, cold, blows, loot, wanted, last breath, melee):
   each is wired by the module that reads it when its chip ships.
@@ -137,7 +137,7 @@ player makes it, but the fuzz must not throw. `SetCores` with `n` below 0 or a b
 (open in co-op). No breaker (`FloorStack.Nobody`: a creature's shot, a meteor) or an empty pool: no drop and no Rng drawn,
 so rock, soil and ice keep today's Rng stream. Otherwise the toy's rule: chance `min(1000, 5 × hp)` permille; then
 `1 + hp / 10` (rounded down) tier rolls, the best wins; the family from the pool Content gives for the piece and the
-place. Today one pool, none for rock, soil, ice and contraband crates; the lookup by layer (`IDebrisQueries.LayerOf`, [space-layers](../decisions/2026-12-07-space-layers.md)) is still to fill. The
+layer (`IDebrisQueries.LayerOf`, [space-layers](../decisions/2026-12-07-space-layers.md)): `home` air only, the layers above every family and a tier roll more each; none for rock, soil, ice and contraband crates. The
 world's Rng. The chip goes into storage with `NextChip`.
 
 **Merge (stage 2):** each of the four is a quarter of the chance for its branch; the base tier is their average, a half
@@ -146,8 +146,8 @@ from that branch's slot pool [mine]. Living chips merge only with living chips (
 living family; a mix is refused `chips.cannotMerge`. The window shows no odds first: the result is a surprise (user).
 
 **Keystone socket (stage 3):** one socket in the processor holds one keystone; its family lists rule switches, and the
-module a rule bends reads it. It ships with its first keystone and that keystone's source (chips.md: high layers and the
-market). None is designed here.
+module a rule bends reads it. It ships with its first keystone and that keystone's source: `frost` only (the user,
+2026-12-07). None is designed here.
 
 ## Client
 `game/features/chips/` ports the toy as played: the window on V, «Под стеклом», «Выводы QFP», 45° traces with shaded
@@ -195,7 +195,6 @@ the last breath too. Text in `logic/Chips.En.cs` and `.Ru.cs`.
 - How a seal is broken.
 - How many tiers; the living chips' price.
 - Who gets a chip in co-op.
-- Where keystones drop; whether the starting layer drops biohack chips.
 - Whether gadgets are gated by a chip.
 - The regen chip's minus and tiers.
 
@@ -214,7 +213,7 @@ Shipped 2026-12-06: the rules are in `sim/Chips/README.md` and [chip-board](../d
 
 ### Stage 3: the processor's socket
 
-Starts only when the first keystone and its source are designed (chips.md §4: high layers, the market's one-off lots).
+Starts only when the first keystone and its source are designed (keystones drop only in `frost`, the user, 2026-12-07).
 `SetKeystone`, the socket on the processor, and the hooks that keystone's rule needs. Until then nothing is built for it.
 
 ### Deleted when
