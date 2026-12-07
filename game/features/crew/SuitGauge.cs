@@ -20,7 +20,8 @@ namespace Stillwake.Game.Features.Crew;
 /// silent once passed out; out of danger the fog evaporates. Reads the sim four times a second, never every frame; the
 /// gauge moves smoothly between reads (<see cref="AirMotion"/>). Air coming back is felt (<see cref="AirCues"/>): a
 /// canister breathed surges the gauge; room air breathed again sends a wave across it and a soft inhale through the helmet.
-/// While the canister cools the sign greys and a ring sweeps round it (<see cref="DrawRing"/>).
+/// While the canister cools the sign greys and a ring sweeps round it (<see cref="DrawRing"/>). Under One breath (keystones) the
+/// long bar gives way to one cold notch that never drains (<see cref="OneBreathBar"/>), and air breathed again is no news.
 /// </summary>
 public partial class SuitGauge : CanvasLayer
 {
@@ -32,6 +33,8 @@ public partial class SuitGauge : CanvasLayer
     private readonly AirRow _gauge = new(Signs.Of(Sign.Oxygen), RedSign);
     private readonly Func<int> _canisterIn;
     private readonly Func<IReadOnlyList<AirPart>> _parts;
+    private readonly Func<bool> _oneBreath;
+    private readonly OneBreathBar _breath = new();
     private IReadOnlyList<AirPart> _shown = [];
     private int _tipped;
     private readonly Ui _ui;
@@ -50,10 +53,12 @@ public partial class SuitGauge : CanvasLayer
     /// <param name="read">This player's suit and its danger, as <see cref="Danger.Read"/> gives them.</param>
     /// <param name="canisterIn">This player's hero's ticks left before another canister, <c>CanisterIn</c>; none without a hero.</param>
     /// <param name="parts">This player's hero's air in its parts (air-segments): the piece's segments, each named on hover.</param>
+    /// <param name="oneBreath">Whether this player's board has One breath seated (keystones).</param>
     /// <param name="ui">The slots' size, which the block's size follows (0058), and the one tooltip.</param>
-    public SuitGauge(Func<(int Air, int Capacity, SuitDanger Danger, bool InAir)> read, Func<int> canisterIn, Func<IReadOnlyList<AirPart>> parts, Ui ui)
+    public SuitGauge(Func<(int Air, int Capacity, SuitDanger Danger, bool InAir)> read, Func<int> canisterIn, Func<IReadOnlyList<AirPart>> parts,
+        Func<bool> oneBreath, Ui ui)
     {
-        (_read, _canisterIn, _parts, _ui) = (read, canisterIn, parts, ui);
+        (_read, _canisterIn, _parts, _oneBreath, _ui) = (read, canisterIn, parts, oneBreath, ui);
         _tips = new TipSpots(ui.Tip);
         ui.Refilled += _gauge.Surge;
         ui.PressedCooling += _refused.Press;
@@ -103,12 +108,20 @@ public partial class SuitGauge : CanvasLayer
             (int suit, int capacity, _danger, bool inAir) = _read();
             bool again = _cues.Read(suit, capacity, _danger, inAir, _sinceRead);
             _sinceRead = 0;
+            bool frozen = _breath.Frozen;
+            _breath.Read(_oneBreath());
+            // Under One breath the bar keeps what it showed while it goes; back, it is laid afresh from the air the sim holds now.
+            if (frozen && !_breath.Frozen) _gauge.Forget();
+            again &= !_breath.Seated;
             // Each part of the air its own piece of the same scale, past a gap, named on hover (air-segments). A hit is more than
             // the dearest breath, running bare in the cold (a unit of it): bare lungs are small enough for a breath to look like
             // one. A breath's refill is at most a room's and the pod's together.
-            _shown = _parts();
-            _gauge.Read(suit, capacity, [.. _shown.Select(p => (p.Key, p.Size))], Math.Max(WristLook.BigDrop * capacity, CrewSpec.Exerted + 1 + 0.5),
-                CrewModule.FillOf(capacity) + CrewSpec.PodRefill);
+            if (!_breath.Frozen)
+            {
+                _shown = _parts();
+                _gauge.Read(suit, capacity, [.. _shown.Select(p => (p.Key, p.Size))], Math.Max(WristLook.BigDrop * capacity, CrewSpec.Exerted + 1 + 0.5),
+                    CrewModule.FillOf(capacity) + CrewSpec.PodRefill);
+            }
             for (; _tipped < _shown.Count; _tipped++)
             {
                 int part = _tipped;
@@ -124,6 +137,8 @@ public partial class SuitGauge : CanvasLayer
                 BreathesAgain?.Invoke();
             }
         }
+        _breath.Step(delta);
+        (_gauge.LongAlpha, _gauge.Grey, _gauge.NotchAlpha) = ((float)_breath.LongAlpha, (float)_breath.Grey, (float)_breath.Notch);
         _cooling.Step(delta);
         _refused.Step(delta);
         _gauge.Greyed = _cooling.Cooling || _refused.Red > 0;

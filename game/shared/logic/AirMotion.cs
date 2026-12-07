@@ -121,6 +121,17 @@ public sealed class AirMotion
         _last = air;
     }
 
+    /// <summary>
+    /// Forgets what it has shown: the next read lays its parts afresh, lit as far as it reads, as a world loading would. For a bar
+    /// that comes back after it was hidden (One breath taken out), so it never drains from what it showed before.
+    /// </summary>
+    public void Forget()
+    {
+        _read = false;
+        _pieces.Clear();
+        (_hitAge, _canAge, _again, _surgeWait, _gainAge) = (-1, -1, -1, -1, double.MaxValue);
+    }
+
     /// <summary>A canister breathed: the next rise is its air; read none within <see cref="Look.CanisterWaitS"/>, its light runs anyway.</summary>
     public void Surge() => _surgeWait = 0;
 

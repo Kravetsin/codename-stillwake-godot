@@ -66,9 +66,10 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
     /// <summary>One plus or minus of a chip: its words as a twig reads them, a stat and amount for a number; <paramref name="Real"/> false: words only.</summary>
     private sealed record Effect(string Text, bool Good, ChipStat? Stat = null, int Amount = 0, bool Real = true, Icon Icon = Icon.None);
 
-    /// <summary>A chip as the board shows it, made from the sim's: its words, branch, places and what it does.</summary>
+    /// <summary>A chip as the board shows it, made from the sim's: its words, branch, places and what it does; a keystone sits only in
+    /// the processor's socket.</summary>
     private sealed record Mod(int Id, string Name, string Mark, int Kind, int Tips, bool Body, Effect[] Effects, bool Overseers = false,
-        Link Link = Link.None, int Tier = 0, When When = When.Always, float By = 1, int Hunger = 0);
+        Link Link = Link.None, int Tier = 0, When When = When.Always, float By = 1, int Hunger = 0, bool Keystone = false);
 
     private static string Sign(int v) => v > 0 ? "+" : "−";
 
@@ -102,6 +103,10 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
     {
         var family = chip.Kind;
         int kind = (int)family.Branch;
+        // A keystone (keystones) says what it guarantees and what it costs; its mark is drawn, its rule is the sim's.
+        if (family.Keystone)
+            return new Mod(chip.Id, FamilyName(family.Id), "", kind, 0, false,
+                [new(T($"chips.does.{family.Id}"), true), new(T($"chips.costs.{family.Id}"), false)], Keystone: true);
         string mark = T($"chips.mark.{family.Id}");
         if (family.Living != Living.None)
         {
@@ -252,7 +257,10 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
     private const float TabH = 26;
     /// <summary>The tray's filter (-1 all, a branch, 3 living chips) and how many rows it is scrolled down.</summary>
     private int _filter = -1, _scroll;
-    private bool Passes(Mod m) => _filter == -1 || (_filter == 3 ? m.Link != Link.None : m.Link == Link.None && m.Kind == _filter);
+    private bool Passes(Mod m) => Fits(m, _filter);
+    /// <summary>Whether tab <paramref name="filter"/> shows <paramref name="m"/>: a keystone only under "all".</summary>
+    private static bool Fits(Mod m, int filter) =>
+        filter == -1 || (!m.Keystone && (filter == 3 ? m.Link != Link.None : m.Link == Link.None && m.Kind == filter));
     private List<int> InTray() => [.. Enumerable.Range(0, _stash.Count).Where(i => Passes(_stash[i]))];
     private int MostScroll => Math.Max(0, ((InTray().Count + PerRow - 1) / PerRow) - Rows);
 
@@ -264,7 +272,7 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
         for (int f = -1; f <= 3; f++)
         {
             int filter = f;
-            int n = _stash.Count(m => filter == -1 || (filter == 3 ? m.Link != Link.None : m.Link == Link.None && m.Kind == filter));
+            int n = _stash.Count(m => Fits(m, filter));
             string say = T(f == -1 ? "chips.tab.all" : f == 3 ? "chips.tab.living" : "chips.tab.branch", ("n", n),
                 ("branch", f is >= 0 and < 3 ? BranchName(f) : ""));
             float w = _font.GetStringSize(say, HorizontalAlignment.Left, -1, 13).X + 18;
@@ -296,7 +304,7 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
             if (MergeRect(i).HasPoint(p)) return i;
         return -1;
     }
-    private bool FitsMerge(Mod m) => ChipBoard.FitsMerge(m.Link != Link.None, m.Body, [.. _merge.OfType<Mod>().Select(p => p.Link != Link.None)]);
+    private bool FitsMerge(Mod m) => ChipBoard.FitsMerge(m.Link != Link.None, m.Body || m.Keystone, [.. _merge.OfType<Mod>().Select(p => p.Link != Link.None)]);
 
     private readonly PanelContainer _window = new() { Visible = false };
     private readonly Control _canvas = new()
@@ -425,6 +433,22 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
     private (Live L, float At)? _liveNudge;
     /// <summary>How far the hand pulls a living chip before its tentacles tear.</summary>
     private const float LiveYank = 60;
+    /// <summary>
+    /// The keystone socket (keystones, «Тень на лёгких»): the keystone the sim seats; one dropped on it, till the sim seats it or the
+    /// wait runs out; till when one torn out is kept off it; whether one waits in storage; the hand pulling it; how it all moves.
+    /// </summary>
+    private Mod? _keystone;
+    private (Mod Mod, float Until)? _seating;
+    private float _keyOutUntil = -99;
+    private bool _keyStored, _keyPull, _socketRead;
+    private readonly KeystoneSocket _socket = new();
+    private static readonly Vector2 SocketAt = Core + new Vector2(KeystoneSocket.X, KeystoneSocket.Y);
+    /// <summary>One breath's light: its exhale stroke, the socket's glow, the run under the glass.</summary>
+    private static readonly Color KeyLight = Color.Color8(92, 196, 246);
+    /// <summary>The keystone the socket shows: one dropped on it, else the sim's unless just torn out.</summary>
+    private Mod? ShownKey => _seating is { } s ? s.Mod : _now < _keyOutUntil ? null : _keystone;
+    /// <summary>How dark the lungs have gone under the seated keystone.</summary>
+    private float Dark => KeystoneSocket.Dark(_socket.Seat);
 
     public override void _Ready()
     {
@@ -547,6 +571,7 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
     {
         _refused = (T(reason), _now);
         _entering.Clear();
+        _seating = null;
     }
 
     public override void _Process(double delta)
@@ -570,6 +595,9 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
                 s.Fed = Math.Abs(want - s.Fed) <= step ? want : s.Fed + (Math.Sign(want - s.Fed) * step);
                 moved = true;
             }
+        _socket.Step((float)delta, ShownKey != null, _keyPull, _keyStored);
+        // The lungs going dark and the strikes are drawn on the still board: it redraws while they move.
+        if (!_socket.Settled) moved = true;
         if (moved) _stillUntil = _now + StillFor;
         bool shown = _window.Visible;
         if (shown && !_wasShown) _stillUntil = _now + StillFor;
@@ -640,7 +668,9 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
         }
         if (!ReferenceEquals(w.Chips, _read) || w.Peer != _peer) Forget(w);
         var board = w.Chips.BoardOf(w.Peer);
-        foreach (int id in _news.Read(w.Chips, board.Storage.Select(c => c.Id), board.Seated.Concat(board.Living).Select(c => c.Id)))
+        // A keystone taken out of the socket is no news, as a chip taken off the board is none.
+        var seen = board.Seated.Concat(board.Living).Select(c => c.Id).Concat(board.Keystone is { } stone ? [stone.Id] : Array.Empty<int>());
+        foreach (int id in _news.Read(w.Chips, board.Storage.Select(c => c.Id), seen))
             if (board.Storage.FirstOrDefault(c => c.Id == id) is { } dropped)
             {
                 // A chip that comes once the four sent have gone is the merge's: shown by the merge place while the board is out.
@@ -663,6 +693,15 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
             (_board, _version) = (board, board.Version);
             for (int k = 0; k < 3; k++) _given[k] = board.Cores[k];
             Labels();
+            _keystone = board.Keystone is { } seated ? ModOf(seated) : null;
+            _keyStored = board.Storage.Any(c => c.Kind.Keystone);
+        }
+        if (board.Keystone == null) _keyOutUntil = -99;
+        if (_seating is { } seating && (board.Keystone?.Id == seating.Mod.Id || seating.Until < _now)) _seating = null;
+        if (!_socketRead)
+        {
+            _socket.Settle(board.Keystone != null, _keyStored);
+            _socketRead = true;
         }
         var stash = board.Storage.Where(c => !_entering.ContainsKey(c.Id) && !_merge.Any(m => m?.Id == c.Id)).ToList();
         if (changed || stash.Count != _stash.Count || stash.Select(c => c.Id).Except(_stash.Select(m => m.Id)).Any())
@@ -695,6 +734,7 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
         Array.Clear(_merge);
         (_merging, _merged) = (null, null);
         (_carried, _pull, _livePull, _fx) = (null, null, null, []);
+        (_keystone, _seating, _keyOutUntil, _keyStored, _keyPull, _socketRead) = (null, null, -99, false, false, false);
     }
 
     /// <summary>A chip's own random, so its traces and twigs come out the same whenever it is laid out.</summary>
@@ -789,7 +829,7 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
     public void Close()
     {
         if (_carried is { } m && _torn) LetGo(m, null);
-        (_window.Visible, _carried, _torn, _pull, _livePull) = (false, null, false, null, null);
+        (_window.Visible, _carried, _torn, _pull, _livePull, _keyPull) = (false, null, false, null, null, false);
     }
 
     public override void _UnhandledInput(InputEvent e)
@@ -845,6 +885,29 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
         _merge[slot] = m;
     }
 
+    /// <summary>A keystone let go at screen point <paramref name="screen"/>: seated if on the empty socket, else it stays in storage.
+    /// A full socket is never offered (one socket, no swap): let go there, it stays in storage too.</summary>
+    private void Seat(Mod m, Vector2 screen)
+    {
+        if (screen.Y >= StashTop - 6 || !OnSocket(World(screen)) || ShownKey != null) return;
+        send(new SetKeystone(m.Id));
+        _entering[m.Id] = _now + SentFor;
+        (_seating, _keyOutUntil) = ((m, _now + SentFor), -99);
+    }
+
+    /// <summary>Whether board point <paramref name="p"/> is on the socket.</summary>
+    private static bool OnSocket(Vector2 p) => Math.Abs(p.X - SocketAt.X) + Math.Abs(p.Y - SocketAt.Y) <= KeystoneSocket.Catch;
+
+    /// <summary>How far the pulled keystone has given toward the hand once out of its socket, trembling as it nears tearing out.</summary>
+    private Vector2 KeyPulled()
+    {
+        if (!_keyPull || _socket.Seat > 0) return Vector2.Zero;
+        var d = _pullTo - SocketAt;
+        float tension = Math.Min(1, d.Length() / YankDistance);
+        var shake = new Vector2(Mathf.Sin(_now * 53), Mathf.Cos(_now * 47)) * 1.3f * tension * tension;
+        return (d.LimitLength(YankDistance) * YankGive) + shake;
+    }
+
     /// <summary>The four picked sent to merge, kept off the tray until the sim takes them; the slots empty at once.</summary>
     private void SendMerge()
     {
@@ -895,6 +958,12 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
                         return;
                     }
                     if (b.Position.Y >= StashTop - 6) return;
+                    if (b.ButtonIndex == MouseButton.Left && ShownKey != null && OnSocket(World(b.Position)))
+                    {
+                        // The keystone comes up out of its socket first, then gives after the hand until it tears out.
+                        (_keyPull, _pullTo) = (true, World(b.Position));
+                        return;
+                    }
                     if (b.ButtonIndex == MouseButton.Left && LiveAt(World(b.Position)) is { } live)
                     {
                         // A living chip holds on with its tentacles: pulled until they tear.
@@ -914,9 +983,15 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
                     if (_carried is { } carried && b.ButtonIndex == MouseButton.Left)
                     {
                         if (!_torn && OnMerge(b.Position)) Pick(carried, MergeSlotAt(b.Position));
+                        else if (carried.Keystone) Seat(carried, b.Position);
                         else LetGo(carried, b.Position.Y < StashTop - 6 ? World(b.Position) : null);
                         (_carried, _torn) = (null, false);
                         _readAt = -99;
+                        return;
+                    }
+                    if (_keyPull)
+                    {
+                        _keyPull = false;
                         return;
                     }
                     if (_livePull != null)
@@ -937,6 +1012,18 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
                 break;
             case InputEventMouseMotion m:
                 _hover = m.Position;
+                if (_keyPull)
+                {
+                    _pullTo = World(m.Position);
+                    if (_socket.Seat <= 0 && _pullTo.DistanceTo(SocketAt) > YankDistance && ShownKey is { } key)
+                    {
+                        // Torn out, it is in the hand and the sim takes it back to storage: let go on the socket to seat it again.
+                        _pop = (SocketAt + KeyPulled(), KeyLight, _now);
+                        send(new SetKeystone(null));
+                        (_carried, _torn, _keyPull, _keyOutUntil, _readAt) = (key, false, false, _now + SentFor, -99);
+                    }
+                    return;
+                }
                 if (_livePull != null)
                 {
                     _pullTo = World(m.Position);
@@ -1632,14 +1719,14 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
         _strokes.Clear();
         foreach (var s in All().Where(s => s.Visible))
         {
-            bool lit = s.Host == null ? (s.Mod == null ? s.Fed > 0 : s.Awake) : s.Fed > 0 && (s.Mod == null || s.Awake);
+            bool lit = (s.Host == null ? (s.Mod == null ? s.Fed > 0 : s.Awake) : s.Fed > 0 && (s.Mod == null || s.Awake)) && !(IsLungs(s) && Dark >= 0.5f);
             float reach = s.Host == null ? s.Root.Drawn : (float)s.Fed * s.Root.Length;
             var ink = Ink(s.Kind);
             float wet = Paint(s.Root, lit ? reach : 0, ink, dt);
             if (s.Mod != null && wet > 0)
                 for (int k = 0; k < 3; k++)
                     _strokes.Add((ink.Mask, [s.At], (ModHalf + 8 + (k * 20)) * (0.5f + (0.5f * wet)), ink.Channel with { A = WashAlphas[k + 1] * wet }));
-            foreach (var t in s.Twigs) WashTwig(t, s.Awake ? t.Line.Drawn : 0, dt);
+            foreach (var t in s.Twigs) WashTwig(t, lit && s.Awake ? t.Line.Drawn : 0, dt);
         }
         foreach (var l in _live)
             foreach (var t in l.Twigs) WashTwig(t, Acts(l) ? t.Line.Length * There(l) : 0, dt);
@@ -1821,8 +1908,12 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
     private Color RootColour(Slot s)
     {
         var fed = Colours[s.Kind].Lerp(Spark, s.Kind == 3 ? Zap * 0.7f : 0);
-        return s.Mod == null ? fed.Lerp(Bg, 0.15f) : s.Awake ? fed : Asleep;
+        var colour = s.Mod == null ? fed.Lerp(Bg, 0.15f) : s.Awake ? fed : Asleep;
+        return IsLungs(s) ? colour.Lerp(Asleep, Dark) : colour;
     }
+
+    /// <summary>Whether a seated chip is the lungs: what One breath darkens while it sits.</summary>
+    private static bool IsLungs(Slot s) => s.Mod is { Body: true, Effects: [{ Icon: Icon.Lungs }] };
 
     /// <summary>The colour a slot's own trace is drawn in at its ends, where it meets its pads.</summary>
     private Color TraceTone(Slot s)
@@ -1929,7 +2020,7 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
             foreach (var t in l.Twigs) DrawTwig(t, acts, There(l));
         }
         DrawCore(all);
-        if (!_lungsOn) Write(Core + new Vector2(CoreHalf + 70, -CoreHalf - 10), T("chips.suffocating"), 14, Red);
+        if (!_lungsOn && _keystone == null) Write(Core + new Vector2(CoreHalf + 70, -CoreHalf - 10), T("chips.suffocating"), 14, Red);
         c.DrawSetTransform(Vector2.Zero, 0, Vector2.One);
         DrawStash();
     }
@@ -1943,6 +2034,7 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
         DrawZone();
         Stir();
         var all = All().ToList();
+        DrawSocket(all);
         _batching = true;
         DrawPulses(all);
         float reach = ModHalf + ModLeg;
@@ -1970,7 +2062,7 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
         DrawPreview();
         DrawShock();
         DrawPop();
-        if (!_lungsOn && world() is { } w && w.Crew.HeroOf(w.Peer)?.Gasp is int g and > 0)
+        if (!_lungsOn && _keystone == null && world() is { } w && w.Crew.HeroOf(w.Peer)?.Gasp is int g and > 0)
             Write(Core + new Vector2(CoreHalf + 70, -CoreHalf + 6), T("chips.seconds", ("n", (int)Math.Ceiling(g / (double)Sim.World.TicksPerSecond))), 14, Red);
         c.DrawSetTransform(Vector2.Zero, 0, Vector2.One);
     }
@@ -2008,7 +2100,7 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
     private void DrawFound(Rect2 box, Mod mod, float a, string say)
     {
         _c.DrawRect(box, new Color(0.075f, 0.07f, 0.065f, 0.9f * a));
-        _c.DrawRect(new Rect2(box.Position, new Vector2(3, box.Size.Y)), Colours[mod.Kind] with { A = a });
+        _c.DrawRect(new Rect2(box.Position, new Vector2(3, box.Size.Y)), Stripe(mod) with { A = a });
         DrawLooseChip(box.Position + new Vector2(32, 27), mod, 0.75f, false);
         _c.DrawString(_font, box.Position + new Vector2(64, 23), mod.Name, HorizontalAlignment.Left, 160, 14, Text with { A = a });
         _c.DrawString(_font, box.Position + new Vector2(64, 42), say, HorizontalAlignment.Left, 160, 12, Dim with { A = a });
@@ -2234,8 +2326,11 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
                 var colour = Colours[order[i]];
                 const float beat = 0.95f;
                 if (order[i] == 3) colour = colour.Lerp(Spark, Zap * 0.8f);
-                c.DrawCircle(top.GetCenter(), 7, colour with { A = 0.13f * beat });
-                c.DrawRect(top, colour with { A = 0.9f * beat });
+                // The air's first core is the lungs': dark with them under One breath.
+                float dark = i == 0 && order[i] == 0 ? Dark : 0;
+                colour = colour.Lerp(new Color(0.44f, 0.43f, 0.41f), dark);
+                c.DrawCircle(top.GetCenter(), 7, colour with { A = 0.13f * beat * (1 - dark) });
+                c.DrawRect(top, colour with { A = Mathf.Lerp(0.9f * beat, 0.7f, dark) });
             }
             else c.DrawRect(top, new Color(0.44f, 0.43f, 0.41f, 0.7f));
         }
@@ -2258,7 +2353,7 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
     private void DrawZone()
     {
         if (_carried is not { } m) return;
-        if (m.Link != Link.None || m.Kind > 2) return;
+        if (m.Link != Link.None || m.Kind > 2 || m.Keystone) return;
         var side = Out[m.Kind];
         var across = new Vector2(-side.Y, side.X);
         const float far = 4000;
@@ -2278,8 +2373,9 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
             float at = fresh ? (_now - s.SetAt) / SignalRun * total : ((_now + s.Phase) * PulseSpeed) % (total + (PulseGap * PulseSpeed));
             if (at > total) continue;
             var colour = Colours[s.Kind].Lightened(0.55f);
+            float a0 = IsLungs(s) ? 1 - Dark : 1;
             for (int t = 0; t < 4; t++)
-                Disc(PointAt(s.Path, s.PathAlong, at - (t * 5)), (fresh ? 3.2f : 2.0f) - (t * 0.4f), colour with { A = (fresh ? 1 : 0.75f) * (1 - (t * 0.22f)) }, 10);
+                Disc(PointAt(s.Path, s.PathAlong, at - (t * 5)), (fresh ? 3.2f : 2.0f) - (t * 0.4f), colour with { A = a0 * (fresh ? 1 : 0.75f) * (1 - (t * 0.22f)) }, 10);
         }
         if (!_batching) Flush();
     }
@@ -2290,13 +2386,17 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
         var c = _c;
         float since = _now - s.SetAt;
         float light = s.Fed >= 1 ? Math.Clamp((since - SignalRun) / LightUp, 0, 1) : 0;
-        var colour = s.Awake ? Colours[s.Kind] : Asleep;
+        // Under One breath the lungs go dark (keystones): their chip, its glow and its twig, though the sim still feeds them.
+        float dark = IsLungs(s) ? Dark : 0;
+        var colour = (s.Awake ? Colours[s.Kind] : Asleep).Lerp(Asleep, dark);
         if (s.Kind == 3 && _shock is { } z && z.Slot == s) colour = colour.Lerp(Spark, Zap);
         var lit = colour.Lerp(Asleep, 1 - light);
         var acting = fx.GetValueOrDefault(s);
-        for (int i = 0; i < s.Twigs.Length; i++) DrawTwig(s.Twigs[i], s.Awake, Sprouted(s), acting != null && i < acting.Length ? acting[i] : null);
+        for (int i = 0; i < s.Twigs.Length; i++)
+            DrawTwig(s.Twigs[i], s.Awake && dark < 0.5f, Sprouted(s), acting != null && i < acting.Length ? acting[i] : null,
+                s.Twigs[i].Effect.Stat == ChipStat.Air ? _socket.Strike : 0);
         var off = Pulled(s);
-        var tin = s.Awake ? Tin.Lerp(colour.Lerp(Colors.White, 0.4f), 0.3f * light) : Tin.Lerp(Asleep, 0.45f);
+        var tin = (s.Awake ? Tin.Lerp(colour.Lerp(Colors.White, 0.4f), 0.3f * light) : Tin.Lerp(Asleep, 0.45f)).Lerp(Tin.Lerp(Asleep, 0.45f), dark);
         if (off != Vector2.Zero)
         {
             // Pulled up: its pads show beneath, a thread of solder stretches thin from each pad to its lead.
@@ -2314,12 +2414,13 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
         }
         float reach = ModHalf + ModLeg;
         var box = new Rect2(s.At - new Vector2(reach, reach), new Vector2(reach * 2, reach * 2));
-        if (s.Awake && light > 0) c.DrawColoredPolygon(RoundBox(s.At, ModHalf + 4 + (10 * (1 - light)), 6), colour with { A = 0.1f + (0.25f * (1 - light)) });
-        DrawChip(s.At, s.Mod!, colour, lit, tin, s.Awake ? light : 0);
+        if (s.Awake && light > 0 && dark < 1)
+            c.DrawColoredPolygon(RoundBox(s.At, ModHalf + 4 + (10 * (1 - light)), 6), colour with { A = (0.1f + (0.25f * (1 - light))) * (1 - dark) });
+        DrawChip(s.At, s.Mod!, colour, lit, tin, s.Awake ? light * (1 - dark) : 0);
 
-        Write(s.At, s.Mod!.Mark, 17, s.Awake ? Text.Lerp(Dim, 1 - light) : Dim, offset: off);
+        Write(s.At, s.Mod!.Mark, 17, s.Awake ? Text.Lerp(Dim, Math.Max(1 - light, dark)) : Dim, offset: off);
         // A module's free places: small rings by its corner, lit while the branch has a core to spare.
-        bool placing = _carried is { Link: Link.None } held && held.Kind == s.Kind;
+        bool placing = _carried is { Link: Link.None, Keystone: false } held && held.Kind == s.Kind;
         for (int i = 0; placing && i < FreeTips(s); i++)
         {
             var ring = s.At + new Vector2(reach + 9, -reach - 9) + new Vector2(0, i * 15);
@@ -2370,6 +2471,18 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
     private void DrawLooseChip(Vector2 screen, Mod m, float scale, bool lifted)
     {
         var c = _c;
+        if (m.Keystone)
+        {
+            if (lifted)
+            {
+                c.DrawSetTransform(screen + new Vector2(3, 5), 0, Vector2.One * scale * 1.15f);
+                c.DrawColoredPolygon(Rhomb(Vector2.Zero, KeystoneSocket.Key + 1), new Color(0, 0, 0, 0.35f));
+            }
+            c.DrawSetTransform(screen, 0, Vector2.One * scale);
+            DrawKey(0);
+            c.DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+            return;
+        }
         var colour = Colours[m.Kind];
         if (lifted) c.DrawSetTransform(screen + new Vector2(3, 5), 0, Vector2.One * scale);
         if (lifted && m.Link != Link.None) c.DrawCircle(Vector2.Zero, LiveR + 4, new Color(0, 0, 0, 0.3f));
@@ -2384,7 +2497,7 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
 
     /// <summary>A twig ends in a tiny display chip: its number lit in segments, its unit in words beside, its window's light the wash.
     /// Amplified, the number counts to its new value in gold or orange; muted, the segments dim and a slash crosses the window.</summary>
-    private void DrawTwig(Twig t, bool awake, float sprout, Acting? now = null)
+    private void DrawTwig(Twig t, bool awake, float sprout, Acting? now = null, float strike = 0)
     {
         var c = _c;
         var effect = t.Effect;
@@ -2425,7 +2538,7 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
         c.DrawRect(pack.Grow(-0.5f), t.Tone.Lerp(Bg, 0.3f), false, 1);
         c.DrawRect(pack.Grow(-1.5f), PackWindow);
         bool rolling = t.From != t.To && t.Since < TwigRoll;
-        float lit = (1 - (0.5f * t.Mute)) * (rolling ? (Mathf.Sin(_now * 70) > 0 ? 1 : 0.7f) : 1) * (0.25f + (0.75f * t.Awake));
+        float lit = (1 - (0.5f * t.Mute)) * (rolling ? (Mathf.Sin(_now * 70) > 0 ? 1 : 0.7f) : 1) * (0.25f + (0.75f * t.Awake)) * (1 - (0.45f * strike));
         t.Pack = pack;
         t.Unit = default;
         if (digits != null)
@@ -2443,8 +2556,16 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
         {
             t.Unit = UnitBox(pack, t.Align, t.After, unit, _zoom);
             var unitAt = new Vector2(t.Align == HorizontalAlignment.Right ? t.Unit.End.X : t.Unit.Position.X, t.Unit.GetCenter().Y);
-            if (t.After != Icon.None) DrawIcon(t.After, t.Unit.GetCenter(), t.Word);
-            else Write(unitAt, UnitText(unit, t.Align), UnitFont, t.Word, t.Align == HorizontalAlignment.Right ? HorizontalAlignment.Right : HorizontalAlignment.Left);
+            var unitTone = t.Word with { A = t.Word.A * (1 - (0.45f * strike)) };
+            if (t.After != Icon.None) DrawIcon(t.After, t.Unit.GetCenter(), unitTone);
+            else Write(unitAt, UnitText(unit, t.Align), UnitFont, unitTone, t.Align == HorizontalAlignment.Right ? HorizontalAlignment.Right : HorizontalAlignment.Left);
+        }
+        if (strike > 0)
+        {
+            // An air number under One breath no longer counts: a line drawn through its display and unit.
+            float x0 = Math.Min(pack.Position.X, t.Unit.Size.X > 0 ? t.Unit.Position.X : pack.Position.X) - 2;
+            float x1 = Math.Max(pack.End.X, t.Unit.Size.X > 0 ? t.Unit.End.X : pack.End.X) + 2, y = pack.GetCenter().Y;
+            c.DrawLine(new Vector2(x0, y), new Vector2(Mathf.Lerp(x0, x1, strike), y), t.Tone.Lightened(0.2f), 1.3f, true);
         }
         if (t.Mute <= 0.01f) return;
         var from = new Vector2(pack.Position.X + 1, pack.End.Y - 1);
@@ -2796,6 +2917,106 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
         }
     }
 
+    /// <summary>A chip's stripe on its card and toast: its branch's colour, a keystone's own light.</summary>
+    private static Color Stripe(Mod m) => m.Keystone ? KeyLight : Colours[m.Kind];
+
+    private static Vector2[] Rhomb(Vector2 at, float d) => [at + new Vector2(0, -d), at + new Vector2(d, 0), at + new Vector2(0, d), at + new Vector2(-d, 0)];
+
+    private void DashedRhomb(Vector2 at, float d, Color colour)
+    {
+        var r = Rhomb(at, d);
+        for (int i = 0; i < 4; i++) _c.DrawDashedLine(r[i], r[(i + 1) % 4], colour, 1.3f, 3f, true, true);
+    }
+
+    /// <summary>A soft round light: <paramref name="colour"/> at <paramref name="a"/> in its middle, fading out to its rim.</summary>
+    private void Halo(Vector2 at, float r, Color colour, float a)
+    {
+        if (a <= 0.005f) return;
+        const int seg = 20;
+        var pts = new Vector2[seg * 3];
+        var cols = new Color[seg * 3];
+        Color mid = colour with { A = a }, rim = colour with { A = 0 };
+        for (int i = 0; i < seg; i++)
+        {
+            (pts[i * 3], pts[(i * 3) + 1], pts[(i * 3) + 2]) = (at, at + (Vector2.FromAngle(Mathf.Tau * i / seg) * r), at + (Vector2.FromAngle(Mathf.Tau * (i + 1) / seg) * r));
+            (cols[i * 3], cols[(i * 3) + 1], cols[(i * 3) + 2]) = (mid, rim, rim);
+        }
+        RenderingServer.CanvasItemAddTriangleArray(_c.GetCanvasItem(), [], pts, cols);
+    }
+
+    /// <summary>
+    /// The keystone socket on the package's free corner (keystones, «Тень на лёгких»): a dotted diamond with gold pads, glowing blue
+    /// while a keystone waits in storage, a second dashed diamond round it while one is in the hand and it is empty. One seated sinks
+    /// in, and its light runs under the glass to the lungs' pin and pulses along it. Drawn with what moves: it breathes.
+    /// </summary>
+    private void DrawSocket(List<Slot> all)
+    {
+        var c = _c;
+        const float d = KeystoneSocket.Diamond;
+        float breath = KeystoneSocket.Breath(_now), seat = _socket.Seat;
+        var key = ShownKey;
+        bool target = _carried is { Keystone: true } && key == null;
+        float glow = _socket.Glow * (target ? 1 : 0.55f) * breath;
+        var at = SocketAt;
+        Corners(new Rect2(at - new Vector2(30, 30), new Vector2(60, 60)), 6, Silk with { A = 0.55f }, 1);
+        c.DrawColoredPolygon(Rhomb(at, d - 2), Color.Color8(12, 12, 14));
+        DashedRhomb(at, d, Silk with { A = 0.8f });
+        foreach (var side in Four) c.DrawRect(new Rect2(at + (side * (d - 6)) - new Vector2(1.2f, 1.2f), new Vector2(2.4f, 2.4f)), Gold.Lerp(Bg, 0.4f));
+        if (glow > 0)
+        {
+            var r = Rhomb(at, d);
+            c.DrawPolyline([.. r, r[0]], KeyLight with { A = 0.55f * glow }, 1.3f, true);
+            Halo(at, 30, KeyLight, 0.1f * glow);
+        }
+        if (target) DashedRhomb(at, d + 5, KeyLight with { A = 0.45f * breath });
+        if (key == null) return;
+        if (KeystoneSocket.Run(seat) is var run and > 0) DrawRun(all, run);
+        c.DrawSetTransform(_pan + ((at + KeyPulled()) * _zoom), 0, Vector2.One * (_zoom * KeystoneSocket.Sink(seat)));
+        DrawKey(KeystoneSocket.Lit(seat));
+        c.DrawSetTransform(_pan, 0, new Vector2(_zoom, _zoom));
+    }
+
+    /// <summary>The seated keystone's light under the glass, <paramref name="run"/> of the way to the lungs' pin: its head glowing as it
+    /// runs, then a light pulsing along it.</summary>
+    private void DrawRun(List<Slot> all, float run)
+    {
+        float pinY = all.FirstOrDefault(IsLungs)?.Path[0].Y ?? 0;
+        var pts = KeystoneSocket.Path(pinY).Select(p => Core + new Vector2(p.X, p.Y)).ToArray();
+        var along = Lengths(pts);
+        float upTo = run * along[^1];
+        var shown = new List<Vector2> { pts[0] };
+        for (int i = 1; i < pts.Length && along[i] < upTo; i++) shown.Add(pts[i]);
+        shown.Add(PointAt(pts, along, upTo));
+        _c.DrawPolyline([.. shown], KeyLight with { A = 0.22f }, 3.2f, true);
+        _c.DrawPolyline([.. shown], KeyLight with { A = 0.7f }, 1.1f, true);
+        var head = KeyLight.Lightened(0.4f);
+        if (run < 1) Halo(shown[^1], 8, head, 0.8f);
+        else if ((_now * KeystoneSocket.RunSpeed) % (along[^1] + KeystoneSocket.RunGap) is var pulse && pulse < along[^1]) Halo(PointAt(pts, along, pulse), 5, head, 0.6f);
+    }
+
+    /// <summary>
+    /// The keystone One breath at the current transform's origin (keystones, «Тень на лёгких»): a diamond of black glass with a faint
+    /// sheen and one exhale stroke, a ring and a breath, lit blue by <paramref name="lit"/>; no tier marks.
+    /// </summary>
+    private void DrawKey(float lit)
+    {
+        var c = _c;
+        const float k = KeystoneSocket.Key;
+        var body = Rhomb(Vector2.Zero, k);
+        // The glass darkens from its upper left to its lower right.
+        Color light = Color.Color8(30, 34, 44), deep = Color.Color8(6, 8, 12);
+        Color near = light.Lerp(deep, 0.25f), far = light.Lerp(deep, 0.75f);
+        c.DrawPolygon(body, [near, far, far, near]);
+        c.DrawPolyline([.. body, body[0]], Color.Color8(150, 170, 190, 128), 1, true);
+        var inner = Rhomb(Vector2.Zero, 15);
+        c.DrawPolyline([.. inner, inner[0]], new Color(1, 1, 1, 0.06f), 0.8f, true);
+        c.DrawColoredPolygon([new(-k, 0), new(0, -k), new(4, -17), new(-17, 4)], new Color(1, 1, 1, 0.035f));
+        Halo(Vector2.Zero, 16, KeyLight, 0.3f * lit);
+        var mark = Color.Color8(80, 90, 104).Lerp(KeyLight, lit) with { A = 0.6f + (0.4f * lit) };
+        c.DrawArc(new Vector2(-8, 0), 2.3f, 0, Mathf.Tau, 16, mark, 1.2f, true);
+        c.DrawColoredPolygon([new(-5.4f, -0.8f), new(9.5f, 0), new(-5.4f, 0.8f)], mark);
+    }
+
     /// <summary>The chip in the hand, riding the pointer.</summary>
     private void DrawCarried()
     {
@@ -2807,7 +3028,7 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
     /// <summary>A card by the pointer with all a chip says: its branch, whether it works, what it grows, its pluses and minuses.</summary>
     private void DrawInfo()
     {
-        if (Carrying || _pull != null) return;
+        if (Carrying || _pull != null || _keyPull) return;
         Mod? m = null;
         Slot? on = null;
         Live? live = null;
@@ -2815,9 +3036,17 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
         int card = CardAt(_hover);
         if (card >= 0) (m, over) = (_stash[card], CardRect(card));
         else if (MergeSlotAt(_hover) is >= 0 and var slot) (m, over) = (_merge[slot], MergeRect(slot));
+        else if (_hover.Y < StashTop - 6 && ShownKey is { } key && OnSocket(World(_hover))) m = key;
         else if (_hover.Y < StashTop - 6 && LiveAt(World(_hover)) is { } lv) (m, live) = (lv.Mod, lv);
         else if (_hover.Y < StashTop - 6 && ChipAt(World(_hover)) is { } s) (m, on) = (s.Mod, s);
         if (m == null) return;
+        if (m.Keystone)
+        {
+            // What it guarantees and what it costs, nothing else (keystones).
+            DrawCard([(m.Name, 16, Text), (T("chips.card.keystone"), 12, KeyLight), (m.Effects[0].Text, 13, Bud), (m.Effects[1].Text, 13, Red),
+                (over == null ? T("chips.card.pullOut") : T("chips.card.toSocket"), 11, Dim)], over, m);
+            return;
+        }
         string kind = m.Link != Link.None ? T("chips.card.living")
             : BranchName(m.Kind) + (m.Body ? T("chips.card.body") : "") + (m.Overseers ? T("chips.card.overseer") : "");
         var lines = new List<(string Text, int Size, Color Colour)> { (m.Name, 16, Text), (kind, 12, Colours[m.Kind].Lightened(0.2f)) };
@@ -2866,7 +3095,7 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
         at = new Vector2(Math.Clamp(at.X, 6, _canvas.Size.X - w - 6), Math.Clamp(at.Y, 6, _canvas.Size.Y - h - 6));
         var box = new Rect2(at, new Vector2(w, h));
         _c.DrawRect(box, new Color(0.075f, 0.07f, 0.065f, 0.96f));
-        _c.DrawRect(new Rect2(at, new Vector2(3, h)), Colours[m.Kind]);
+        _c.DrawRect(new Rect2(at, new Vector2(3, h)), Stripe(m));
         _c.DrawRect(box, new Color(0.3f, 0.28f, 0.25f), false, 1);
         float y = at.Y + pad;
         foreach (var l in lines)
@@ -3152,7 +3381,8 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
     /// or why it cannot sit here.</summary>
     private void DrawPreview()
     {
-        if (_carried is not { } m || _hover.Y >= StashTop - 6) return;
+        // A keystone has one place, which its socket marks.
+        if (_carried is not { } m || _hover.Y >= StashTop - 6 || m.Keystone) return;
         var from = World(_hover);
         if (m.Link == Link.None)
         {
@@ -3232,12 +3462,14 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
             var r = CardRect(i);
             if (r.Size.X <= 0) continue;
             c.DrawRect(r, new Color(0.11f, 0.105f, 0.1f));
-            c.DrawRect(new Rect2(r.Position + new Vector2(0, r.Size.Y - 3), new Vector2(r.Size.X, 3)), Colours[m.Kind] with { A = 0.8f });
+            c.DrawRect(new Rect2(r.Position + new Vector2(0, r.Size.Y - 3), new Vector2(r.Size.X, 3)), Stripe(m) with { A = 0.8f });
             if (_carried is { } held && _stash[i].Id == held.Id)
             {
-                c.DrawRect(r.Grow(-1), Colours[m.Kind] with { A = 0.5f }, false, 1);
+                c.DrawRect(r.Grow(m.Keystone ? -1.5f : -1), Stripe(m) with { A = 0.5f }, false, 1);
                 continue;
             }
+            // A keystone's card has a frame of its light no other chip has, and no tier marks.
+            if (m.Keystone) c.DrawRect(r.Grow(-0.5f), KeyLight with { A = 0.3f }, false, 1);
             DrawLooseChip(r.GetCenter() - new Vector2(0, 1), m, 0.95f, false);
         }
         if (_stash.Count == 0) c.DrawString(_font, new Vector2(14, StashTop + TabH + 30), T("chips.tray.empty"), HorizontalAlignment.Left, -1, 13, Dim);
