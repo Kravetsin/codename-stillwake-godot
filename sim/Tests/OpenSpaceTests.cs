@@ -29,6 +29,9 @@ public class OpenSpaceTests
 
     private static Scenario World() => new(Layout.Parse(PodRoom).Doubled().InWorld());
 
+    /// <summary>The same room in the 2048×1024 grid every world had before open space: an older save's.</summary>
+    private static Scenario BigWorld() => new(Layout.Parse(PodRoom).Doubled().InWorld(2048, 1024));
+
     /// <summary>Spots 3 000 cells past the grid left, right, above and below, through its middle.</summary>
     private static Spot[] Away(Grid.IGridQueries grid) =>
     [
@@ -61,9 +64,9 @@ public class OpenSpaceTests
     }
 
     [Fact]
-    public void TheGridsEdgeAndTheSpotPastItReadTheDeepsColdAsTheFieldsSpansReachIt()
+    public void ABigGridsEdgeAndTheSpotPastItReadTheDeepsColdAsTheFieldsSpansReachIt()
     {
-        var w = World();
+        var w = BigWorld();
         var grid = w.M.Grid;
         foreach (var (edge, past) in new (Spot, Spot)[]
         {
@@ -79,6 +82,60 @@ public class OpenSpaceTests
         // Today's 2048×1024 world round its 1024×512 zone, pinned: a smaller grid (A-6) must not move them.
         Assert.Equal((2048 - 1024) / 2 - Content.Field.Margin, Content.Field.Deep.X);
         Assert.Equal((1024 - 512) / 2 - Content.Field.Margin, Content.Field.Deep.Y);
+    }
+
+    [Fact]
+    public void ANewWorldsGridIsItsBuildZoneAndTheRimEveryWayAndAnOldOnesKeepsItsSize()
+    {
+        var small = World().M.Grid;
+        Assert.Equal((Content.World.ZoneWidth + 2 * Content.World.Rim, Content.World.ZoneHeight + 2 * Content.World.Rim), (small.Width, small.Height));
+        var rim = Content.World.Rim;
+        Assert.Equal(new Box(rim, rim, rim + Content.World.ZoneWidth - 1, rim + Content.World.ZoneHeight - 1), small.Zone);
+        var big = BigWorld().M.Grid;
+        Assert.Equal((2048, 1024, new Box(512, 256, 1535, 767)), (big.Width, big.Height, big.Zone));
+    }
+
+    /// <summary>
+    /// An older save keeps its 2048×1024 grid (format 81, the last saved before open space): it loads with its saved size and zone,
+    /// plays on with a hero far past it, and saves and loads again with them.
+    /// </summary>
+    [Fact]
+    public void AnOldSavesBigGridLoadsAndPlaysOnWithItsOwnSize()
+    {
+        string save = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "format-81.json"));
+        var m = new Registry();
+        var world = Sim.World.Load(Migrations.Upgrade(save), m.All);
+        var big = (2048, 1024, new Box(512, 256, 1535, 767));
+        Assert.Equal(big, (m.Grid.Width, m.Grid.Height, m.Grid.Zone));
+        var far = new Spot(-3000, 500);
+        var rng = new Rng(new RngState { S = 7 });
+        world.Step([new Enter(far.X, far.Y) { From = 0 }]);
+        Assert.Equal(far, m.Crew.HeroOf(0)!.At);
+        Assert.True(m.Rooms.Afloat(far) && m.Crew.OpenSky(far) && m.Grid.CellOf(far) == null);
+        for (int i = 0; i < 600; i++) world.Step(ModulesTests.RandomCommands(world, rng));
+        var again = new Registry();
+        Sim.World.Load(world.Save(), again.All);
+        Assert.Equal(big, (again.Grid.Width, again.Grid.Height, again.Grid.Zone));
+    }
+
+    /// <summary>
+    /// The cold measures from the build zone, never the grid (A-1): a spot in the field, in the deep and past it reads the same
+    /// degrees on an older save's big grid as on a new world's small one, though only the big grid holds some of them.
+    /// </summary>
+    [Fact]
+    public void EverySpotReadsTheSameDegreesOnABigGridAndASmallOne()
+    {
+        var (small, big) = (World(), BigWorld());
+        var (sz, bz) = (small.M.Grid.Zone, big.M.Grid.Zone);
+        // From the zone's top-left corner: 300 cells above it and 500 to its left, and a spread of others round it.
+        foreach (var (dx, dy) in new[] { (-500, -300), (500 + sz.Width, -300), (-500, 300 + sz.Height), (-64, 10), (10, -100), (-200, 40), (-900, -900), (3000, 50) })
+        {
+            int expected = big.M.Crew.TemperatureAt(new Spot(bz.Left + dx, bz.Top + dy));
+            Assert.Equal(expected, small.M.Crew.TemperatureAt(new Spot(sz.Left + dx, sz.Top + dy)));
+        }
+        // Not all the deep's: the field between them counts too.
+        Assert.NotEqual(Content.Temperature.Deep, small.M.Crew.TemperatureAt(new Spot(sz.Left - 64, sz.Top + 10)));
+        Assert.Equal(Content.Temperature.Deep, small.M.Crew.TemperatureAt(new Spot(sz.Left - 500, sz.Top - 300)));
     }
 
     [Fact]

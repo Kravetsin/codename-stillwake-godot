@@ -42,7 +42,7 @@ public static class DevModes
         new("--cheat", DevShape.Flag, "a joiner's world differs, a door open there only, so the host must resync it"),
         new("--auto", DevShape.Flag, "each peer opens a door 30 ticks in and says where it is"),
         // Worlds.
-        new("--world", DevShape.Flag, "a new world as the title makes one, the wreck in the big world's middle, kept nowhere"),
+        new("--world", DevShape.Flag, "a new world as the title makes one, the wreck in its build zone's middle, kept nowhere"),
         new("--perf", DevShape.Flag, "the reference world, looked at whole"),
         new("--size", DevShape.Next, "with --perf, a world WxH"),
         new("--built", DevShape.Next, "with --perf, tiles over WxH of it from the top-left; all of it by default"),

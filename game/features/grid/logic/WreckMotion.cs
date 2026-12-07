@@ -59,7 +59,7 @@ public sealed class WreckMotion
     public WreckMotion(IGridQueries grid, Glims glims, Bolts bolts, Func<double>? random = null)
     {
         (_grid, _glims, _bolts, _random) = (grid, glims, bolts, random ?? Random.Shared.NextDouble);
-        _corner = WreckDress.CornerIn(grid.Width, grid.Height);
+        _corner = WreckDress.CornerIn(grid);
         _origin = ((_corner.X + Wreck.Left) * Pixels, (_corner.Y + Wreck.Top) * Pixels);
         _roofDue = Between(ArcFromMs, ArcToMs);
         _tipDue = Between(ArcFromMs, ArcToMs);

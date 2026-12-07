@@ -63,15 +63,16 @@ public class WreckTests
         var m = new Registry();
         World.Create(1, Wreck, m.All);
         Assert.Equal((Content.World.Width, Content.World.Height), (m.Grid.Width, m.Grid.Height));
-        Assert.Equal(new Box(512, 256, 1535, 767), m.Grid.Zone);
+        int rim = Content.World.Rim;
+        Assert.Equal(new Box(rim, rim, rim + Content.World.ZoneWidth - 1, rim + Content.World.ZoneHeight - 1), m.Grid.Zone);
         var hull = Wreck.Rows.SelectMany((row, y) => row.Select((c, x) => (c, x, y)).Where(h => h.c != ' ')).ToList();
         var built = m.Grid.Built;
         Assert.All(hull, h => Assert.True(built.Contains(h.x, h.y)));
         // The whole wreck inside the zone, a margin of the zone's space round it on every side.
         int margin = new[] { built.Left - m.Grid.Zone.Left, built.Top - m.Grid.Zone.Top, m.Grid.Zone.Right - built.Right, m.Grid.Zone.Bottom - built.Bottom }.Min();
         Assert.True(margin >= 160, $"{margin} cells from the hull to the zone's edge");
-        // A hero on a tether from the hull, half a cell in, stays clear of the grid's edge, all of its box.
-        Assert.True((margin + 256) * 1000 - 500 > HeroSpec.Tether + HeroSpec.Height / 2);
+        // A hero on a tether from the hull, half a cell in, stays on the grid, all of its box.
+        Assert.True((margin + rim) * 1000 - 500 > HeroSpec.Tether + HeroSpec.Height / 2);
     }
 
     [Fact]

@@ -1,8 +1,8 @@
 # Plan: open space, then layers of space
 
-Space round the ship is a fixed 2048×1024 sheet of cells: everything that reaches its end is removed or stopped, three
-quarters of its cells can never be built on and still cost memory on every peer, and flying up pays no more than flying
-sideways. This plan makes space a boundless plane of coordinates with the grid only where the ship is built (stage A),
+Space round the ship was a fixed 2048×1024 sheet of cells: everything that reached its end was removed or stopped, three
+quarters of its cells could never be built on and still cost memory on every peer, and flying up paid no more than flying
+sideways. Stage A is done (2026-12-07, ADR [open-space](../decisions/2026-12-07-open-space.md)). This plan makes space a boundless plane of coordinates with the grid only where the ship is built (stage A),
 then splits it into layers stacked upward, each colder and richer than the one below (stage B). Rules confirmed with the
 user on 2026-12-06; designed by `design-author`, cut by `design-reviewer` (three rounds for stage A), reviewed by `/review-plan`.
 
@@ -10,7 +10,7 @@ user on 2026-12-06; designed by `design-author`, cut by `design-reviewer` (three
 own PR, mergeable alone (each moves the client callers it breaks, so the game builds). A-5 is a try the user flies before it
 ships. **Stage B** is one mechanic: B-1 and B-2 are built on one branch as a try, played, then shipped in one PR with their
 docs. Time is in ticks, 20 a second; the jetpack flies 30 cells a second. Each save format step takes the next free format
-number when it merges (77 today), as two developers share them.
+number when it merges (81 after stage A), as two developers share them.
 
 ## Words used here
 
@@ -249,13 +249,29 @@ The audit of every grid bound with its file:line was made on `899c9e15`; each st
   space ending only at the reach, a planet's edge still walling, an aim at a piece off the grid; five fail with the rule
   taken out.
 
-### A-6 — A new world's grid is its build zone and rim; the ADR (ship; ~250 lines)
+### A-6 — A new world's grid is its build zone and rim; the ADR (ship) — built on `feat/open-space-small-grid`
 
-- `Content.World` becomes the build zone plus `World.Rim` (64) every side; `Layout.InWorld` pads that much. Nothing assumes
-  the rim is 64: old worlds load at 2048×1024 with their saved `Width`, `Height`, `Zone`.
-- Budget tests: the ship world's memory and load before and after (each grid-sized int array 8.4 → 2.9 MB); nothing walks a
-  size that no longer exists.
-- ADR `open-space`, amending 0048 (the world's size), 0050 (the edge) and 0052 (off the grid); `docs/map.md`.
+- `Content.World` is the build zone and `World.Rim` (64) every side, 1152×640; `Layout.InWorld()` centres a map in it, and
+  `InWorld(width, height)` in a grid of any size (the tests of older saves build the old 2048×1024 one). `Layout.OffsetIn(zone,
+  …)` places a map in a zone; no format step: a save holds its own size and zone.
+- What read a fixed size or the grid's middle reads the saved zone: the wreck's dress and motion (`WreckDress.CornerIn(grid)`),
+  the starting belt (`Crew.InBelt`, the zone's middle, the same cell as the grid's on every world made so far), the dev
+  `--edge` start's row. Re-grepped sim, net, game, tools and tests: the far field, stream, band and deliveries spawn by the hull
+  and the heroes (A-3), the camera, radar and backdrop read no grid size, `--perf` and `--size` build their own grids, the
+  title's new world is `Registry.Wreck`; the scrap atlas's torn pieces line up on either grid (the two corners differ by a
+  multiple of the scrap picture).
+- Tests: a new grid is the zone and the rim, an old one keeps 2048×1024 and its zone; the format-81 fixture loads with its big
+  grid, a hero entered 3 000 cells past it is afloat, plays on and saves its size again; eight spots round the zone, field and
+  deep, read the same degrees on both grids (`OpenSpaceTests`); the wreck's dress on both grids (`WreckDressTests`). Tests that
+  were about the old sheet's cells (`FieldTests`, the deep at a grid's edge) run on the old 2048×1024 grid, built explicitly;
+  the budget tests' heroes stand round the zone's corners, on a grid of any size.
+- Budget (`BudgetTests.ANewWorldsSmallGridIsHeldAndLoadedForLessThanAnOldSavesBigOne`): each grid-sized `int` array 8.4 →
+  2.9 MB; the wreck's world held after a load 62 → 22 MB, a load 80 → 42 ms (a desk, 2026-12-07); asserted: the small
+  grid under half the big one's memory, and faster to load.
+- ADR [open-space](../decisions/2026-12-07-open-space.md), superseding in part 0048 (the world's one size), 0050 (the edge)
+  and 0052 (removal at the grid's edge); `docs/map.md`, `docs/concept.md`, the Grid and Registry READMEs.
+
+Stage A is done.
 
 ## Stage B — layers of space (one try branch, one ship PR)
 

@@ -1,6 +1,7 @@
 # 0048 — A big world, a build zone inside it
 
-- Status: accepted
+- Status: accepted; its one 2048×1024 size for every world superseded by [open-space](2026-12-07-open-space.md): a new world's grid is
+  its build zone and a rim, space boundless past it
 - Date: 2026-10-17
 
 ## Context

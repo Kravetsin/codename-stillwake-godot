@@ -14,7 +14,7 @@ namespace Stillwake.Sim.Tests;
 /// </summary>
 public class FieldTests
 {
-    /// <summary>A lifepod in a room with no air, centred in a world of <c>Content.World</c>'s size, as a new world's wreck is.</summary>
+    /// <summary>A lifepod in a room with no air, centred in its build zone, as a world's wreck is.</summary>
     private const string PodRoom = """
         ###########
         #.........#
@@ -24,7 +24,11 @@ public class FieldTests
         ###########
         """;
 
-    private const int Width = Content.World.Width, Height = Content.World.Height;
+    /// <summary>
+    /// The 2048×1024 grid every world had before open space, an older save's: the field and the deep lie on it as cells, the deep
+    /// at its edge. A new world's smaller grid reads the same degrees at the same spots (<c>OpenSpaceTests</c>).
+    /// </summary>
+    private const int Width = 2048, Height = 1024;
     private const int Hull = Content.Temperature.Hull, Space = Content.Temperature.Space, Deep = Content.Temperature.Deep;
     /// <summary>The field's edges, the zone grown by <c>Field.Margin</c>: 384 cells from the grid's left and right, 128 from its top and bottom.</summary>
     private const int Left = (Width - Content.World.ZoneWidth) / 2 - FieldSpec.Margin, Right = Width - 1 - Left;
@@ -34,7 +38,7 @@ public class FieldTests
 
     private static int At(int x, int y) => y * Width + x;
 
-    private static Scenario World() => new(Layout.Parse(PodRoom).Doubled().InWorld());
+    private static Scenario World() => new(Layout.Parse(PodRoom).Doubled().InWorld(Width, Height));
 
     /// <summary>One world, never stepped, for the queries alone.</summary>
     private static readonly Lazy<Scenario> Still = new(World);

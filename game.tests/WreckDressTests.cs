@@ -25,18 +25,26 @@ public class WreckDressTests
 
     private static IEnumerable<(int X, int Y, char Look)> Torn => WreckDress.Cells().Where(c => c.Look == 'T');
 
-    private static Registry NewWorld()
+    private static Registry NewWorld() => WorldOf(Registry.Wreck);
+
+    /// <summary>A world of the wreck in the 2048×1024 grid every world had before open space: an older save's.</summary>
+    private static Registry OldWorld() => WorldOf(Registry.WreckMap.InWorld(2048, 1024));
+
+    private static Registry WorldOf(Layout layout)
     {
         var m = new Registry();
-        Stillwake.Sim.World.Create(1, Registry.Wreck, m.All);
+        Stillwake.Sim.World.Create(1, layout, m.All);
         return m;
     }
 
     [Fact]
     public void ANewWorldCentresTheMapsAndADevGridHoldsThemAsTheyAre()
     {
-        Assert.Equal(Layout.OffsetInWorld(Wreck.Width, Wreck.Height), WreckDress.CornerIn(Registry.Wreck.Width, Registry.Wreck.Height));
-        Assert.Equal(Alone, WreckDress.CornerIn(Wreck.Width, Wreck.Height));
+        Assert.Equal(Layout.OffsetInWorld(Wreck.Width, Wreck.Height), WreckDress.CornerIn(NewWorld().Grid));
+        Assert.Equal(Alone, WreckDress.CornerIn(WorldOf(Registry.WreckMap).Grid));
+        // An older save's big grid holds them in the middle of its own zone, not where a new world would.
+        var old = OldWorld().Grid;
+        Assert.Equal(((old.Width - Wreck.Width) / 2, (old.Height - Wreck.Height) / 2), WreckDress.CornerIn(old));
     }
 
     [Fact]
@@ -68,10 +76,15 @@ public class WreckDressTests
     }
 
     [Fact]
-    public void EveryTearShowsOnANewWorldsGrid()
+    public void EveryTearShowsOnANewWorldsGridAndAnOlderSavesBigOne()
     {
-        var grid = NewWorld().Grid;
-        var corner = WreckDress.CornerIn(grid.Width, grid.Height);
+        EveryTearShowsOn(NewWorld().Grid);
+        EveryTearShowsOn(OldWorld().Grid);
+    }
+
+    private static void EveryTearShowsOn(IGridQueries grid)
+    {
+        var corner = WreckDress.CornerIn(grid);
         bool Walled(int x, int y) => Structures.Is(grid.StructureAt(y * grid.Width + x), Trait.Terrain);
         foreach (var (x, y, _) in Torn)
         {
@@ -104,7 +117,7 @@ public class WreckDressTests
     public void AnOriginalPlateIsPickedAsScrapsCard()
     {
         var m = NewWorld();
-        var corner = WreckDress.CornerIn(m.Grid.Width, m.Grid.Height);
+        var corner = WreckDress.CornerIn(m.Grid);
         var (x, y, _) = WreckDress.Cells().First();
         int cell = (y + Wreck.Top + corner.Y) * m.Grid.Width + x + Wreck.Left + corner.X;
         Assert.Equal("wreckScrap", m.Grid.WallAt(cell)?.Id);

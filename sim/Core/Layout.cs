@@ -47,28 +47,35 @@ public sealed record Layout(
     /// <summary>Whether its surface's meteors fall (2026-10-28-hull-meteors): a new game's wreck; a test's or dev world's map is calm.</summary>
     public bool Meteors { get; init; }
 
-    /// <summary>The build zone of a world of <c>Content.World</c>'s size: <c>ZoneWidth</c> × <c>ZoneHeight</c> in its middle.</summary>
-    public static Box WorldZone
+    /// <summary>Where the top-left cell of a map of <paramref name="width"/> × <paramref name="height"/> lands, centred in <paramref name="zone"/>; rounded down.</summary>
+    public static (int X, int Y) OffsetIn(Box zone, int width, int height) =>
+        (zone.Left + (zone.Width - width) / 2, zone.Top + (zone.Height - height) / 2);
+
+    /// <summary>Where the top-left cell of a map of <paramref name="width"/> × <paramref name="height"/> lands in a new world (<see cref="InWorld()"/>); rounded down.</summary>
+    public static (int X, int Y) OffsetInWorld(int width, int height) =>
+        OffsetIn(ZoneIn(Content.World.Width, Content.World.Height), width, height);
+
+    /// <summary>The build zone, <c>ZoneWidth</c> × <c>ZoneHeight</c>, centred in a grid of <paramref name="width"/> × <paramref name="height"/>; rounded down.</summary>
+    private static Box ZoneIn(int width, int height)
     {
-        get
-        {
-            var (left, top) = OffsetInWorld(Content.World.ZoneWidth, Content.World.ZoneHeight);
-            return new Box(left, top, left + Content.World.ZoneWidth - 1, top + Content.World.ZoneHeight - 1);
-        }
+        int left = (width - Content.World.ZoneWidth) / 2, top = (height - Content.World.ZoneHeight) / 2;
+        return new Box(left, top, left + Content.World.ZoneWidth - 1, top + Content.World.ZoneHeight - 1);
     }
 
-    /// <summary>Where the top-left cell of a map of <paramref name="width"/> × <paramref name="height"/> lands, centred in a world of <c>Content.World</c>'s size; rounded down.</summary>
-    public static (int X, int Y) OffsetInWorld(int width, int height) =>
-        ((Content.World.Width - width) / 2, (Content.World.Height - height) / 2);
+    /// <summary>
+    /// This map centred in a new world's grid (<c>Content.World</c>: the build zone and its rim), its under-map and cables moved
+    /// with it, the build zone centred round it: what a new world is made from.
+    /// </summary>
+    public Layout InWorld() => InWorld(Content.World.Width, Content.World.Height);
 
     /// <summary>
-    /// This map centred in a world of <c>Content.World</c>'s size, space all round it, its under-map and
-    /// cables moved with it, the build zone <see cref="WorldZone"/>: what a new world is made from.
+    /// <see cref="InWorld()"/> in a grid of <paramref name="width"/> × <paramref name="height"/>: the 2048×1024 one every world had
+    /// before open space, for the tests of older saves.
     /// </summary>
-    public Layout InWorld()
+    public Layout InWorld(int width, int height)
     {
-        int width = Content.World.Width, height = Content.World.Height;
-        var (ox, oy) = OffsetInWorld(Width, Height);
+        var zone = ZoneIn(width, height);
+        var (ox, oy) = OffsetIn(zone, Width, Height);
         string[] Padded(IReadOnlyList<string> rows)
         {
             var blank = new string(' ', width);
@@ -91,7 +98,7 @@ public sealed record Layout(
             Rows = Padded(Rows),
             Under = Under == null ? null : Padded(Under),
             Cables = Cables?.Select(c => (Moved(c.A), Moved(c.B))).ToArray(),
-            Zone = WorldZone,
+            Zone = zone,
             Materials = materials,
             Liquids = MovedLiquids(Liquids),
         };

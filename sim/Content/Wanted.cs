@@ -16,7 +16,7 @@ public static class Wanted
     public const int ComingLeast = 30, ComingMost = 60;
 
     /// <summary>
-    /// The starting belt (catchers-space): cells this far each way from the middle of the ship's grid, where the starting wreck lies;
+    /// The starting belt (catchers-space): cells this far each way from the middle of the ship's build zone, where the starting wreck lies;
     /// its stream at the start, the wreck and <c>Debris.Lead</c> columns either side, <c>Debris.Margin</c> rows above and below. It
     /// never grows with the ship.
     /// </summary>

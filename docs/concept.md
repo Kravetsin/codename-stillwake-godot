@@ -37,9 +37,9 @@ A living document: what is decided about the game and what is still open. Techni
   planks from cargo crates and breathes its room's air, and smelts the rest into materials; a crate
   comes after, of planks and iron ([0016](decisions/0016-breathe-where-the-air-is.md),
   [0023](decisions/0023-a-furnace-burns-fuel.md)).
-- **The world** is 2048×1024 cells of space with the wreck in its middle; the ship is built only
-  within the middle 1024×512, the build zone, and the space round it is there to fly out into
-  ([0048](decisions/0048-a-big-world-a-build-zone-inside-it.md)).
+- **Space has no edge:** the wreck lies in the middle of a 1024×512 build zone, the only place the ship is built, and space
+  goes on past it every way, there to fly out into ([0048](decisions/0048-a-big-world-a-build-zone-inside-it.md),
+  [open-space](decisions/2026-12-07-open-space.md)).
 - **Room is bought:** a hero starts with the hotbar and two rows of bag on the wrist ([inventor-toys](decisions/2026-11-30-inventor-toys.md)), and one belt slot. The black
   market sells more for credits, a slot at a time, for the whole crew ([upgrades](decisions/2026-10-30-room-upgrades.md)).
 - **Things are learned by having them,** each player for themselves: a blueprint or craft is understood once that player has had one of each of its parts caught, made,
@@ -140,8 +140,8 @@ A living document: what is decided about the game and what is still open. Techni
   the shard, so a hero kills them for circuits or takes the shard and leaves; and breakers, the dead fleet's service machines
   asleep in nests on far wrecks, that wake in packs to take a hero apart and are there to be mown down
   ([companion-fights](decisions/2026-11-22-companion-fights.md)). Which others is open.
-- **Temperature:** every place has one in degrees: space −100° by the ship, −200° at the field's line and colder on to the
-  world's edge, an aired room +20°, a planet smoothly by its depth, the first one mild on its surface and cold in its caves
+- **Temperature:** every place has one in degrees: space −100° by the ship, −200° at the field's line and colder on into the
+  deep, an aired room +20°, a planet smoothly by its depth, the first one mild on its surface and cold in its caves
   ([temperature-gradients](decisions/2026-11-14-temperature-gradients.md), [mild-surface](decisions/2026-11-18-mild-surface.md)).
   A suit withstands down to its limit and up to its high, the cape adds 5°. Past either the hero's own body cools from 37° or
   heats, slowing it on foot and at its tools, and at 28° or 42° it dies after a last breath: how far a hero goes from the

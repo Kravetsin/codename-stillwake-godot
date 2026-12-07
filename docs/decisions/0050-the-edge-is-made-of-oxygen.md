@@ -1,6 +1,7 @@
 # 0050 — The edge is made of oxygen
 
-- Status: accepted
+- Status: accepted; its edge of the world superseded by [open-space](2026-12-07-open-space.md): space has none, the deep's cold kept at
+  the same place
 - Date: 2026-10-17
 
 ## Context
