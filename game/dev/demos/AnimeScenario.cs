@@ -52,7 +52,7 @@ public sealed class AnimeScenario : DevScenario
 
     public override HeroAutopilot? Script => Mode.StartsWith("walk", StringComparison.Ordinal) ? HeroAutopilot.Stroll() : null;
 
-    public override Func<Registry, int>? Start => Cave ? null : m => OpenDemo.StartOf(m, "smelter");
+    public override Func<Registry, Sim.Spot>? Start => Cave ? null : OnCell(m => OpenDemo.StartOf(m, "smelter"));
 
     public override void Attach(DevContext c)
     {
@@ -78,8 +78,8 @@ public sealed class AnimeScenario : DevScenario
     {
         if (Mode == "colours" && _row is { } row && row.GetChildCount() == 0)
         {
-            int at = Start!(m), w = m.Grid.Width;
-            Colours(row, at % w + 5, at / w + 1, 5);
+            var at = Start!(m);
+            Colours(row, at.X + 5, at.Y + 1, 5);
         }
         if (_done) return;
         if (Mode == "bag" && client.World.Tick > Testbed.AirTicks + 20)

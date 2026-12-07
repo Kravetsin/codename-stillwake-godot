@@ -53,8 +53,11 @@ public abstract class DevScenario
     /// <summary>The script the hero is played by.</summary>
     public virtual HeroAutopilot? Script => null;
 
-    /// <summary>The cell the hero starts on.</summary>
-    public virtual Func<Registry, int>? Start => null;
+    /// <summary>The spot the hero starts at, on the grid or off it.</summary>
+    public virtual Func<Registry, Sim.Spot>? Start => null;
+
+    /// <summary>A start on <paramref name="cell"/>, a cell of the grid.</summary>
+    protected static Func<Registry, Sim.Spot> OnCell(Func<Registry, int> cell) => m => m.Grid.SpotOf(cell(m));
 
     /// <summary>The cell the hero stands on as it arrives on another surface; none, or null, where it lands.</summary>
     public virtual Func<Registry, int?>? Arrive => null;

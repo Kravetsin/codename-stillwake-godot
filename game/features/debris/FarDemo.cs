@@ -30,9 +30,9 @@ public partial class FarDemo(DebrisView view, Func<(Client Client, Registry M)?>
     public static int? Bow { get; set; }
 
     /// <summary>Where the hero starts: above the spawn, <see cref="Above"/> rows over the top of what is built, or <see cref="Bow"/> ahead of it.</summary>
-    public static int StartOf(Registry m) => Bow is { } bow
-        ? (m.Grid.Built.Top + m.Grid.Built.Bottom) / 2 * m.Grid.Width + Math.Min(m.Grid.Width - 1, m.Grid.Built.Right + bow)
-        : Math.Max(0, m.Grid.Built.Top - Above) * m.Grid.Width + m.Crew.Spawn % m.Grid.Width;
+    public static Spot StartOf(Registry m) => Bow is { } bow
+        ? new(m.Grid.Built.Right + bow, (m.Grid.Built.Top + m.Grid.Built.Bottom) / 2)
+        : new(m.Grid.SpotOf(m.Crew.Spawn).X, m.Grid.Built.Top - Above);
 
     /// <summary>
     /// <paramref name="world"/>, read through <paramref name="m"/>, with a suit and a jetpack on peer 0 and canisters in its first
@@ -51,7 +51,7 @@ public partial class FarDemo(DebrisView view, Func<(Client Client, Registry M)?>
         var debris = root["slices"]!["debris"]!;
         var list = debris["pieces"]!.AsArray();
         int next = (int)debris["nextId"]!, clock = (int)debris["clock"]!;
-        int start = StartOf(m), sx = start % m.Grid.Width, sy = start / m.Grid.Width;
+        var (sx, sy) = StartOf(m);
         // The hero already out at the start, so the pieces round it are kept from the first tick.
         root["slices"]!["crew"]!["heroes"] = new JsonArray(new JsonObject
         {
@@ -68,7 +68,7 @@ public partial class FarDemo(DebrisView view, Func<(Client Client, Registry M)?>
         var random = new Random(51);
         for (int i = 0; i < pieces; i++)
         {
-            int x = (sx - 80 + random.Next(321)) * 1000 + 500, y = Math.Max(0, sy - 80 + random.Next(161)) * 1000 + 500;
+            int x = (sx - 80 + random.Next(321)) * 1000 + 500, y = (sy - 80 + random.Next(161)) * 1000 + 500;
             string item = kinds[random.Next(kinds.Count)].Item;
             int speed = Spec.Debris.Far.DriftMin + random.Next(Spec.Debris.Far.DriftMax - Spec.Debris.Far.DriftMin + 1);
             list.Add(new JsonObject
