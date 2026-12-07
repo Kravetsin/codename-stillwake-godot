@@ -84,6 +84,47 @@ public class BudgetTests(ITestOutputHelper output)
         Assert.True(large.Length < ship.Length * 3 / 2, $"{large.Length} bytes for the large world, {ship.Length} for the ship");
     }
 
+    /// <summary>
+    /// A new world's grid is its build zone and rim (open-space): each grid-sized <c>int</c> array 2.9 MB, not the 8.4 of the
+    /// 2048×1024 grid every world had before, which older saves keep. The world held after a load, and the load, cost less.
+    /// </summary>
+    [Fact]
+    public void ANewWorldsSmallGridIsHeldAndLoadedForLessThanAnOldSavesBigOne()
+    {
+        var (small, smallGrid) = Loaded(Registry.Wreck);
+        var (big, bigGrid) = Loaded(Registry.WreckMap.InWorld(2048, 1024) with { Meteors = true });
+        static double Mb(long bytes) => bytes / 1e6;
+        output.WriteLine($"a grid-sized int array: {Mb(4L * bigGrid):F1} MB → {Mb(4L * smallGrid):F1} MB");
+        output.WriteLine($"held after a load: {Mb(big.Held):F1} MB → {Mb(small.Held):F1} MB; a load {big.Ms:F0} ms → {small.Ms:F0} ms");
+        Assert.Equal((8_388_608L, 2_949_120L), (4L * bigGrid, 4L * smallGrid));
+        Assert.True(small.Held < big.Held / 2, $"a new world holds {small.Held} bytes, an old save's {big.Held}");
+        Assert.True(small.Ms < big.Ms, $"a new world loads in {small.Ms:F1} ms, an old save's in {big.Ms:F1}");
+    }
+
+    /// <summary>A world of <paramref name="layout"/> saved, then loaded: the memory it holds, the fastest of three loads, its grid's cells.</summary>
+    private static ((long Held, double Ms) Cost, long Cells) Loaded(Layout layout)
+    {
+        string save = World.Create(1, layout, new Registry().All).Save();
+        double fastest = double.MaxValue;
+        for (int i = 0; i < 3; i++) fastest = Math.Min(fastest, LoadMs(save));
+        var modules = new Registry().All;
+        long before = GC.GetTotalMemory(forceFullCollection: true);
+        var world = World.Load(save, modules);
+        long held = GC.GetTotalMemory(forceFullCollection: true) - before;
+        GC.KeepAlive(world);
+        return ((held, fastest), (long)layout.Width * layout.Height);
+    }
+
+    /// <summary>How long <paramref name="save"/> takes to load, the world let go after.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static double LoadMs(string save)
+    {
+        var modules = new Registry().All;
+        long start = Stopwatch.GetTimestamp();
+        World.Load(save, modules);
+        return Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+    }
+
     private (double Mean, double Max) Time(World world, int ticks, Func<int, IReadOnlyList<Command>> commands)
     {
         var watch = new Stopwatch();
@@ -365,8 +406,12 @@ public class BudgetTests(ITestOutputHelper output)
         Assert.True(building.Mean < bound, "a wall built beside space costs the ship or the world");
     }
 
+    /// <summary>Four spots just past the build zone's corners, far apart: where the budget tests put heroes out, on a grid of any size.</summary>
+    private static (int X, int Y)[] RoundTheZone(Box zone) =>
+        [(zone.Left - 12, zone.Top - 6), (zone.Right + 15, zone.Top - 6), (zone.Left - 12, zone.Bottom + 33), (zone.Right + 15, zone.Bottom + 33)];
+
     /// <summary>
-    /// The wreck's big world with 600 pieces of the far field out round four heroes far apart (0052), under
+    /// The wreck's world with 600 pieces of the far field out round four heroes far apart (0052), under
     /// its cap so its beat runs every tick: every tick drifts them all and tests each against every hero's
     /// boxes, and counts each hero's share, so the tick grows with pieces times heroes.
     /// </summary>
@@ -376,7 +421,7 @@ public class BudgetTests(ITestOutputHelper output)
         const int Out = 600;
         var around = (Content.AroundHeroes)Content.Debris.Far.Anchor;
         Assert.True(Out < Content.Debris.Far.Max);
-        (int X, int Y)[] heroes = [(500, 250), (1550, 250), (500, 800), (1550, 800)];
+        var heroes = RoundTheZone(Registry.Wreck.Zone!.Value);
         Scenario HeroesOut()
         {
             var w = new Scenario(Registry.Wreck);
@@ -424,7 +469,7 @@ public class BudgetTests(ITestOutputHelper output)
     public void KeepsATickWithFortyBreakersAndSixtyNestsRoundFourHeroesUnderBudget()
     {
         var w = new Scenario(Registry.Wreck).Breathing();
-        (int X, int Y)[] heroes = [(500, 250), (1550, 250), (500, 800), (1550, 800)];
+        var heroes = RoundTheZone(Registry.Wreck.Zone!.Value);
         for (int i = 0; i < heroes.Length; i++) w.Do(new Sim.Crew.Enter(heroes[i].X, heroes[i].Y) { From = i });
         w.Run();
         var creatures = (Sim.Creatures.CreaturesState)w.M.Creatures.Slice;

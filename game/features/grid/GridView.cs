@@ -68,7 +68,7 @@ public partial class GridView : Node2D
         _grid = grid;
         _strata = strata;
         _vessel = vessel;
-        _corner = WreckDress.CornerIn(grid.Width, grid.Height);
+        _corner = WreckDress.CornerIn(grid);
         _drawn = new DrawnLayers(grid.Width, grid.Height);
         _reveal = new ChunkReveal(grid.Width, grid.Height);
         _drawRow = DrawRow;

@@ -17,9 +17,11 @@ public static class WreckDress
     /// <summary>The material code that is dressed.</summary>
     public static readonly int Code = Materials.Get("wreckScrap").Code;
 
-    /// <summary>Where the placed maps' corner lies in a grid of this size: a new world centres them, a dev world of the wreck alone holds them as they are.</summary>
-    public static (int X, int Y) CornerIn(int width, int height) =>
-        width == Wreck.Width && height == Wreck.Height ? (0, 0) : Layout.OffsetInWorld(Wreck.Width, Wreck.Height);
+    /// <summary>
+    /// Where the placed maps' corner lies in <paramref name="grid"/>: centred in its build zone, wherever a grid of any size holds the
+    /// zone; a dev world of the wreck alone, its zone the whole drawing, holds them as they are.
+    /// </summary>
+    public static (int X, int Y) CornerIn(IGridQueries grid) => Layout.OffsetIn(grid.Zone, Wreck.Width, Wreck.Height);
 
     /// <summary>The drawing's cell of a grid cell at (<paramref name="x"/>, <paramref name="y"/>).</summary>
     public static (int X, int Y) DrawnAt(int x, int y, (int X, int Y) corner) => (x - corner.X - Wreck.Left, y - corner.Y - Wreck.Top);

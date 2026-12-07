@@ -139,12 +139,12 @@ public partial class ContentTests
     }
 
     [Fact]
-    public void LeavesRoomPastTheFieldEveryWayBeforeTheWorldsEdge()
+    public void ANewGridIsItsZoneAndARimEveryWay()
     {
         AllPositive(typeof(Field));
-        // Room past the field every way, so its line is crossed before the grid's wall.
-        Assert.True(Content.World.ZoneWidth + 2 * Field.Margin < Content.World.Width);
-        Assert.True(Content.World.ZoneHeight + 2 * Field.Margin < Content.World.Height);
+        // Open space (2026-12-07-open-space): the grid holds the zone and its rim; the field reaches on past it.
+        Assert.True(Content.World.Rim > 0);
+        Assert.Equal((Content.World.ZoneWidth + 2 * Content.World.Rim, Content.World.ZoneHeight + 2 * Content.World.Rim), (Content.World.Width, Content.World.Height));
         Assert.InRange(Content.Crew.ReportEvery, 1, Content.Crew.PassOut);
     }
 

@@ -12,8 +12,8 @@
 
 The ship as cells in ship-local coordinates, layer by layer; rooms, pipes and air are read from here. Depends on nothing.
 
-- **Size and zone:** the starting map's; the grid never grows. A new world is `Content.World`, 2048×1024, the wreck centred;
-  the zone (`Layout.Zone`, 0048) is where anything may be built, the whole grid for a map that sets none.
+- **Size and zone:** the map.s, never grown: a new world `Content.World`, the zone and `World.Rim` round it, the wreck
+  centred; an old save's 2048×1024 (open-space). The zone (`Layout.Zone`, 0048): where things are built, a test map.s all.
 - **Cells:** row by row from the top-left, `cell = y * width + x`. A cell is 8 px (0104); every cell is whole, no slopes (0106).
 - **State** (`GridState`, members internal): the layers as `int[]` codes (`Structure`, `Material`, `Back`, `BackMaterial`),
   `Zone`, `Machines` (id order), `NextMachineId`, `Swings` (doors moving). Saved as runs (`Runs`).
@@ -70,8 +70,7 @@ once. A machine needs every footprint cell free of structure and machines; a bac
 ## Maps
 
 A structure's map character is its spec's `Char` (`#` wall, `=` floor, `H` ladder, `D`/`d` door, `h`/`o` hatch, `_`/`~` launch
-platform, `%` the grate
-fixture); `-` pipe, `v`/`x` valve, a machine by its spec's `Char`. A machine is drawn as its whole footprint. Every character
+platform, `%` the grate); `-` pipe, `v`/`x` valve, a machine by its spec's `Char`. A machine is drawn as its whole footprint. Every character
 but a space has a back wall of the default hull, a solar panel's and a net's excepted. Machines take ids by their top-left cells in reading order.
 
 Maps are drawn a character a 16 px cell and doubled (`Layout.Doubled()`): a character fills its 2×2 cells, a `Flat` structure

@@ -652,9 +652,12 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
         hero.Wanted = Math.Max(0, hero.Wanted - Content.Wanted.Drain);
     }
 
-    /// <summary>Whether <paramref name="at"/> lies in <c>Wanted.Belt</c> round the middle of the grid.</summary>
-    private bool InBelt(Spot at) =>
-        Math.Abs(at.X - _grid.Width / 2) <= Content.Wanted.Belt.X && Math.Abs(at.Y - _grid.Height / 2) <= Content.Wanted.Belt.Y;
+    /// <summary>Whether <paramref name="at"/> lies in <c>Wanted.Belt</c> round the middle of the build zone, on a grid of any size.</summary>
+    private bool InBelt(Spot at)
+    {
+        var zone = _grid.Zone;
+        return Math.Abs(at.X - (zone.Left + zone.Right + 1) / 2) <= Content.Wanted.Belt.X && Math.Abs(at.Y - (zone.Top + zone.Bottom + 1) / 2) <= Content.Wanted.Belt.Y;
+    }
 
     /// <summary>Fills <paramref name="hero"/>'s meter by <paramref name="worth"/>, never past its need, drawn first; filled now, its alarm drawn.</summary>
     private void Fill(Hero hero, long worth)

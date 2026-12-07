@@ -21,7 +21,7 @@ public class WreckMotionTests
 
     private static int CellOf(Registry m, (int X, int Y) drawn)
     {
-        var corner = WreckDress.CornerIn(m.Grid.Width, m.Grid.Height);
+        var corner = WreckDress.CornerIn(m.Grid);
         return (drawn.Y + Wreck.Top + corner.Y) * m.Grid.Width + drawn.X + Wreck.Left + corner.X;
     }
 
