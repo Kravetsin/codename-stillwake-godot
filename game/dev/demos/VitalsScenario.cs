@@ -40,5 +40,5 @@ public sealed class VitalsScenario : DevScenario
         return World.Load(root.ToJsonString(), seed.Modules());
     }
 
-    public override Func<Registry, int>? Start => FarDemo.StartOf;
+    public override Func<Registry, Sim.Spot>? Start => FarDemo.StartOf;
 }

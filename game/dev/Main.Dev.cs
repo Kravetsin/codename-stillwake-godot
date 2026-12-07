@@ -90,7 +90,7 @@ public partial class Main
     {
         // --edge=N: the hero starts N cells past the field's left line on the world's middle row, to see the cold (0050).
         if (_dev.Value("--edge") is { } edge)
-            hero.Start = m => m.Grid.Height / 2 * m.Grid.Width + Math.Max(0, m.Grid.Zone.Left - Content.Field.Margin - int.Parse(edge));
+            hero.Start = m => new Sim.Spot(m.Grid.Zone.Left - Content.Field.Margin - int.Parse(edge), m.Grid.Height / 2);
         else if (_scenarios.Select(s => s.Start).FirstOrDefault(s => s != null) is { } start) hero.Start = start;
         hero.Arrive = _scenarios.Select(s => s.Arrive).FirstOrDefault(a => a != null);
     }

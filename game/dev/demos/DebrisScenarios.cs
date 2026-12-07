@@ -32,7 +32,7 @@ public sealed class FlyScenario : DevScenario
 
     public override HeroAutopilot? Script => Args.Has("--manual") ? null : HeroAutopilot.Fly();
 
-    public override Func<Registry, int>? Start => FarDemo.StartOf;
+    public override Func<Registry, Sim.Spot>? Start => FarDemo.StartOf;
 
     public override void Attach(DevContext c) => c.Add(new FarDemo(c.Debris, c.World));
 }
@@ -44,7 +44,7 @@ public sealed class AsteroidScenario : DevScenario
 
     public override World Seed(World world, DevSeed seed) => AsteroidDemo.Seed(world, seed.M, seed.Modules, ArcDrill, Args.Value("--held"), Args.Has("--belt"));
 
-    public override Func<Registry, int>? Start => FarDemo.StartOf;
+    public override Func<Registry, Sim.Spot>? Start => FarDemo.StartOf;
 
     public override void Attach(DevContext c)
     {
@@ -59,7 +59,7 @@ public sealed class SortieScenario : DevScenario
 
     public override World Seed(World world, DevSeed seed) => SortieDemo.Seed(world, seed.M, seed.Modules, Args.Has("--manual"));
 
-    public override Func<Registry, int>? Start => SortieDemo.StartOf;
+    public override Func<Registry, Sim.Spot>? Start => SortieDemo.StartOf;
 
     public override void Attach(DevContext c)
     {
@@ -83,7 +83,7 @@ public sealed class SentryScenario : DevScenario
 
     public override World Seed(World world, DevSeed seed) => SortieDemo.Seed(world, seed.M, seed.Modules, Args.Has("--manual"));
 
-    public override Func<Registry, int>? Start => SortieDemo.StartOf;
+    public override Func<Registry, Sim.Spot>? Start => SortieDemo.StartOf;
 
     public override HeroAutopilot? Script => Args.Given("--sentry") == "crawl" ? HeroAutopilot.Away() : null;
 
@@ -136,7 +136,7 @@ public sealed class NetScenario : DevScenario
     public override World Seed(World world, DevSeed seed) =>
         NetDemo.Seed(world, seed.M, seed.Modules, int.TryParse(Args.Given("--net") ?? Args.Given("--net-press"), out int held) ? held : 0);
 
-    public override Func<Registry, int>? Start => NetDemo.StartOf;
+    public override Func<Registry, Sim.Spot>? Start => OnCell(NetDemo.StartOf);
 
     public override void Attach(DevContext c)
     {

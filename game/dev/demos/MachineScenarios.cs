@@ -59,7 +59,7 @@ public sealed class OpenScenario : DevScenario
 {
     private string Kind => Args.Value("--open")!;
 
-    public override Func<Registry, int>? Start => m => OpenDemo.StartOf(m, Kind);
+    public override Func<Registry, Sim.Spot>? Start => OnCell(m => OpenDemo.StartOf(m, Kind));
 
     public override void Attach(DevContext c) =>
         c.Add(new OpenDemo(c.Ui, Kind, c.M, Args.Arg("--open-at") is { } at ? double.Parse(at, CultureInfo.InvariantCulture) : 1.0, Args.Value("--program")));
@@ -82,7 +82,7 @@ public sealed class OpenScenario : DevScenario
 [Dev("--near", "with --testbed, the hero starts beside the machine of that kind, opening nothing", Shape = DevShape.Equals, Order = 20)]
 public sealed class NearScenario : DevScenario
 {
-    public override Func<Registry, int>? Start => m => OpenDemo.StartOf(m, Args.Value("--near")!);
+    public override Func<Registry, Sim.Spot>? Start => OnCell(m => OpenDemo.StartOf(m, Args.Value("--near")!));
 }
 
 [Dev("--marks", "with --open, that machine emptied and the item carried over its slot (MarksDemo)", Shape = DevShape.Next)]
@@ -138,7 +138,7 @@ public sealed class ArcScenario : DevScenario
 {
     public override World Seed(World world, DevSeed seed) => ArcDemo.Seed(world, seed.Modules);
 
-    public override Func<Registry, int>? Start => m => OpenDemo.StartOf(m, "smelter");
+    public override Func<Registry, Sim.Spot>? Start => OnCell(m => OpenDemo.StartOf(m, "smelter"));
 
     public override void Attach(DevContext c)
     {
@@ -154,7 +154,7 @@ public sealed class BenchScenario : DevScenario
 
     public override World Seed(World world, DevSeed seed) => BenchDemo.Seed(world, seed.Modules);
 
-    public override Func<Registry, int>? Start => Scripted ? m => OpenDemo.StartOf(m, BenchLook.Kind) : null;
+    public override Func<Registry, Sim.Spot>? Start => Scripted ? OnCell(m => OpenDemo.StartOf(m, BenchLook.Kind)) : null;
 
     public override void Attach(DevContext c)
     {

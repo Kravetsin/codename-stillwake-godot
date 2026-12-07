@@ -225,7 +225,7 @@ public partial class HeroView
         _figure.Loaded = shooter != null ? _guns.Ready : _harpoon.Ready;
         _wields = passedOut ? null : _ui.Wielded.Get();
         var work = _throw.Flying ? new Busy(_throw.Hauled ? Handwork.Haul : Handwork.Throw, new Point((int)System.Math.Round(_throw.At.X), (int)System.Math.Round(_throw.At.Y)), _throw.Count)
-            : working ? new Busy(Handwork.Work, square is { } box ? Middle(box.X, box.Y, side) : Middle(aim!.Cell))
+            : working ? new Busy(Handwork.Work, square is { } box ? Middle(box.X, box.Y, side) : Middle(aim!.Cell!.Value))
             : _swing.Phase != null ? new Busy(Handwork.Chop, _swing.At, _swing.Count)
             : runs ? new Busy(Handwork.Drill, Aiming.PointOf(pointer!.Value))
             : _beamLeftMs > 0 && !handFree && !passedOut ? new Busy(Handwork.Beam, _beamAt)
@@ -489,7 +489,7 @@ public partial class HeroView
         ToolRays.Fan(m, hero, tool, ToolRays.HeadingOf(hero, (at.X, at.Y)), Outside(m, hero), _progress, _wreckPixels.Solid(_progress));
 
     /// <summary>Whether <paramref name="hero"/> is out in space, where its tools touch wrecks.</summary>
-    private static bool Outside(Registry m, Hero hero) => m.Rooms.RoomAt(hero.BodyCell(m.Grid.Width)) == Sim.Rooms.RoomsModule.Space;
+    private static bool Outside(Registry m, Hero hero) => m.Rooms.RoomAt(hero.BodySpot) == Sim.Rooms.RoomsModule.Space;
 
     /// <summary>
     /// Peer <paramref name="id"/>'s running <paramref name="tool"/> by <paramref name="hero"/>, what its edge touches this frame
@@ -573,14 +573,14 @@ public partial class HeroView
     /// </summary>
     private static (double Left, double Right) FloorRoom(Sim.Grid.IGridQueries grid, Hero hero)
     {
-        int w = grid.Width, cx = hero.X / Hero.Unit, row = (hero.Y - 1) / Hero.Unit;
+        var feet = hero.FeetSpot;
         double Room(int dir)
         {
             for (int i = 1; i <= 8; i++)
             {
-                int x = cx + dir * i;
-                if (x < 0 || x >= w || row < 0 || row >= grid.Height) break;
-                if (grid.Blocks(row * w + x))
+                int x = feet.X + dir * i;
+                // Past the grid, as the grid answers: the ship's open space stops nothing, a planet's edge does.
+                if (grid.Blocks(feet with { X = x }))
                     return (dir > 0 ? x * Hero.Unit - hero.X : hero.X - (x + 1) * Hero.Unit) * Rig.Cell / Hero.Unit;
             }
             return double.MaxValue;
@@ -611,8 +611,8 @@ public partial class HeroView
     private void TraceAim(Registry m, ShownGrid shown, Aim? aim, bool refuse, bool back = false)
     {
         var grid = m.Grid;
-        var traced = aim is { } a
-            ? (a.Cell, a.Work?.Plan, refuse, shown.StructureAt(grid, a.Cell), shown.ValveOpenAt(m.Pipes, a.Cell) switch { null => 0, true => 1, false => 2 }, grid.MachineAt(a.Cell)?.Id, back)
+        var traced = aim is { Cell: int c } a
+            ? (c, a.Work?.Plan, refuse, shown.StructureAt(grid, c), shown.ValveOpenAt(m.Pipes, c) switch { null => 0, true => 1, false => 2 }, grid.MachineAt(c)?.Id, back)
             : ((int, int?, bool, int, int, int?, bool)?)null;
         if (traced == _traced && _tracedSquare == null) return;
         _traced = traced;

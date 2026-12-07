@@ -28,9 +28,10 @@ public sealed record WorkAim(int Plan, string? Problem, int? Repair = null);
 /// The cell under the pointer and what the hands do there: the left button held works a plan; E toggles
 /// a door or valve, puts a canister into a tank, grabs a piece of debris or opens <see cref="Crate"/>, a machine holding items or a computer.
 /// <see cref="Piece"/> names the piece of debris a press grabs, a wreck outlined itself, not its cell. What a tool or a weapon
-/// hits is never aimed at: it hits what it is drawn touching (tool-edge, melee-edge).
+/// hits is never aimed at: it hits what it is drawn touching (tool-edge, melee-edge). <see cref="Cell"/> is null off the grid, in
+/// the ship's open space (space-layers), where only a piece is aimed at.
 /// </summary>
-public sealed record Aim(int Cell, bool InReach, Use? Press = null, WorkAim? Work = null, int? Crate = null, int? Piece = null);
+public sealed record Aim(int? Cell, bool InReach, Use? Press = null, WorkAim? Work = null, int? Crate = null, int? Piece = null);
 
 /// <summary>
 /// What the hands send this frame, the crate they open if any, and the tick work was last sent on: -1 when
@@ -45,10 +46,13 @@ public static class Aiming
     private const int MaxWorkPerFrame = 5;
 
     /// <summary>Whether the middle of <paramref name="cell"/> is within the hero's reach of the middle of its body.</summary>
-    public static bool Reaches(Hero hero, int cell, int width)
+    public static bool Reaches(Hero hero, int cell, int width) => Reaches(hero, new Spot(cell % width, cell / width));
+
+    /// <summary>Whether the middle of the spot <paramref name="at"/>, on the grid or off it, is within the hero's reach of the middle of its body.</summary>
+    public static bool Reaches(Hero hero, Spot at)
     {
-        long dx = cell % width * Hero.Unit + Hero.Unit / 2 - hero.X;
-        long dy = cell / width * Hero.Unit + Hero.Unit / 2 - hero.Middle.Y;
+        long dx = (long)at.X * Hero.Unit + Hero.Unit / 2 - hero.X;
+        long dy = (long)at.Y * Hero.Unit + Hero.Unit / 2 - hero.Middle.Y;
         return dx * dx + dy * dy <= (long)Spec.Hero.Reach * Spec.Hero.Reach;
     }
 
@@ -162,8 +166,7 @@ public static class Aiming
     /// open door, an open hatch nor a ladder, which are passed through; nothing off the grid.
     /// </summary>
     public static bool Grips(Ship ship, int x, int y) =>
-        x >= 0 && y >= 0 && x < ship.Width && y < ship.Height
-        && Structures.Solid(ship.StructureAt(y * ship.Width + x));
+        ship.CellOf(new Spot(x, y)) is int cell && Structures.Solid(ship.StructureAt(cell));
 
     /// <summary>Whether the cell under <paramref name="at"/>, in thousandths of a cell, holds the rod (<see cref="Grips(Ship, int, int)"/>).</summary>
     public static bool Grips(Ship ship, (double X, double Y) at) =>
@@ -231,7 +234,7 @@ public static class Aiming
 
     /// <summary>
     /// What the hero of peer <paramref name="peer"/> aims at with the pointer at <paramref name="point"/>,
-    /// in cells; nothing off the grid. A plan in the cell is worked: of several, the oldest that can be
+    /// in cells. A plan in the cell is worked: of several, the oldest that can be
     /// worked, so one the hero cannot pay for does not block the mark beside it; when none can, the
     /// oldest, to show why. E works what
     /// is under it all the same: a crate, a furnace or a tech station, a tank, a door, a valve. With neither,
@@ -243,17 +246,16 @@ public static class Aiming
     /// opened or shut as <paramref name="shown"/> shows it (the world's without it): with this peer's own toggles in
     /// flight, the next press undoes them, and a press says what its sender saw should become of it. Where a machine's
     /// picture, built or planned, rises over the cells above its footprint by <paramref name="riseOf"/> (<see cref="Risen"/>), and
-    /// nothing there is worked, it is that machine or plan.
+    /// nothing there is worked, it is that machine or plan. Off the grid only a piece is aimed at (space-layers); else nothing.
     /// </summary>
     public static Aim? AimAt(
         Registry m, int peer, Hero hero, (double X, double Y) point,
         IReadOnlySet<int>? passOver = null, bool armed = false, ShownGrid? shown = null, Func<string, int>? riseOf = null)
     {
         var grid = m.Grid;
-        int x = (int)Math.Floor(point.X), y = (int)Math.Floor(point.Y);
-        if (x < 0 || y < 0 || x >= grid.Width || y >= grid.Height) return null;
-        int cell = y * grid.Width + x;
-        bool inReach = Reaches(hero, cell, grid.Width);
+        var spot = new Spot((int)Math.Floor(point.X), (int)Math.Floor(point.Y));
+        if (grid.CellOf(spot) is not int cell) return PieceAim(m, peer, hero, point, passOver, armed);
+        bool inReach = Reaches(hero, spot);
 
         var plans = m.Building;
         var here = BackFirst(plans.PlansAt(cell))
@@ -274,16 +276,22 @@ public static class Aiming
         if (riseOf != null && Risen.Under(grid, m.Building, cell, riseOf) is int top
             && AimAt(m, peer, hero, (point.X, top / grid.Width + 0.5), passOver, armed, shown) is ({ Work: not null } or { Crate: not null } or { Press: not null }) and var under)
             return under;
+        return PieceAim(m, peer, hero, point, passOver, armed) ?? new Aim(cell, inReach);
+    }
+
+    /// <summary>
+    /// The piece of debris <see cref="AimAt"/> aims at by <paramref name="point"/>, on the grid or off it: aimed at where the piece is,
+    /// which may be a cell beside the pointer's, its cell null off the grid; a wreck only bare-handed. None for none.
+    /// </summary>
+    private static Aim? PieceAim(Registry m, int peer, Hero hero, (double X, double Y) point, IReadOnlySet<int>? passOver, bool armed)
+    {
         var piece = PieceNear(m, hero, point, passOver);
-        // Aimed at where the piece is, which may be a cell beside the pointer's; off the grid, at the pointer's cell (the client opens in space-layers A-5).
-        if (piece != null && HalfOf(piece.Item) == null)
-        {
-            int at = grid.CellOf(Spot.Under(piece.X, piece.Y)) ?? cell;
-            return new Aim(at, Reaches(hero, at, grid.Width), new Use(new Grab(piece.Id), m.Debris.GrabProblem(peer, piece.Id)), Piece: piece.Id);
-        }
-        if (armed || piece is null || HalfOf(piece.Item) is not var (halfW, halfH)) return new Aim(cell, inReach);
+        if (piece is null) return null;
+        var at = Spot.Under(piece.X, piece.Y);
         var grab = new Use(new Grab(piece.Id), m.Debris.GrabProblem(peer, piece.Id));
-        return new Aim(grid.CellOf(Spot.Under(piece.X, piece.Y)) ?? cell, ReachesBox(hero, TurnedBox.Of(piece.Id, piece.X, piece.Y, halfW, halfH, piece.Angle)), grab, Piece: piece.Id);
+        if (HalfOf(piece.Item) is not var (halfW, halfH)) return new Aim(m.Grid.CellOf(at), Reaches(hero, at), grab, Piece: piece.Id);
+        if (armed) return null;
+        return new Aim(m.Grid.CellOf(at), ReachesBox(hero, TurnedBox.Of(piece.Id, piece.X, piece.Y, halfW, halfH, piece.Angle)), grab, Piece: piece.Id);
     }
 
     /// <summary>
@@ -479,7 +487,7 @@ public static class Aiming
     /// </summary>
     private static Piece? PieceNear(Registry m, Hero hero, (double X, double Y) point, IReadOnlySet<int>? passOver)
     {
-        if (m.Rooms.RoomAt(hero.BodyCell(m.Grid.Width)) != RoomsModule.Space) return null;
+        if (m.Rooms.RoomAt(hero.BodySpot) != RoomsModule.Space) return null;
         if (WreckAim.Under(m.Debris.Pieces, point) is { } wreck) return wreck;
         double px = point.X * DebrisModule.Unit, py = point.Y * DebrisModule.Unit;
         Piece? nearest = null;

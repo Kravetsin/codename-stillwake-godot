@@ -84,7 +84,7 @@ public class SwimTests
     public void AHeroFallingInSlowsToASink()
     {
         var ship = PoolShip();
-        var h = HeroTests.Until(ship, At(6), Still, x => ship.Wet(x.BodyCell(ship.Width)));
+        var h = HeroTests.Until(ship, At(6), Still, x => ship.Wet(x.BodySpot));
         Assert.True(h.Vy > Spec.WaterSink, "it fell in fast");
         h = h.Step(Still, ship);
         Assert.Equal(Spec.WaterSink, h.Vy);
@@ -101,7 +101,7 @@ public class SwimTests
         {
             h = h.Step(up, ship);
             highest = Math.Min(highest, h.Y);
-            Assert.True(ship.Wet(h.BodyCell(ship.Width)), $"out of the water at step {i}");
+            Assert.True(ship.Wet(h.BodySpot), $"out of the water at step {i}");
         }
         // The middle comes up to the surface, row 7's top, and stays there while Up is held.
         Assert.Equal(7 * Unit, highest - Hero.MiddleUp);
@@ -114,7 +114,7 @@ public class SwimTests
     {
         var ship = PoolShip();
         var up = Still with { Y = -1 };
-        var h = HeroTests.Until(ship, At(12), up, x => ship.Wet(x.BodyCell(ship.Width)) && !ship.Wet(x.BodyCell(ship.Width) - ship.Width));
+        var h = HeroTests.Until(ship, At(12), up, x => ship.Wet(x.BodySpot) && !ship.Wet(x.BodySpot with { Y = x.BodySpot.Y - 1 }));
         h = h.Step(Still with { Jump = true, JumpHeld = true }, ship);
         Assert.True(h.Vy < -Spec.WaterSwim, "it leapt");
         int highest = h.Y;
@@ -145,7 +145,7 @@ public class SwimTests
         var ship = ShipOf(map, Amounts(Pool) is var a ? c => a[c] : null!);
         var h = At(12);
         for (int i = 0; i < 300; i++) h = h.Step(Still with { X = 1, Y = -1 }, ship);
-        Assert.False(ship.Wet(h.BodyCell(ship.Width)), "still in the water");
+        Assert.False(ship.Wet(h.BodySpot), "still in the water");
         Assert.Equal(7 * Unit, h.Y);
         Assert.True(h.X > 8 * Unit, $"not on the shore: {h.X}");
     }
@@ -156,11 +156,11 @@ public class SwimTests
         var amounts = new int[Amounts(Pool).Length];
         var ship = ShipOf(Map, c => amounts[c]);
         var h = HeroTests.Settle(ship, At(12), Still);
-        amounts[h.FeetCell(ship.Width)] = Spec.WadeDepth - 1;
-        Assert.False(ship.Wading(h.FeetCell(ship.Width)));
-        amounts[h.FeetCell(ship.Width)] = Spec.WadeDepth;
-        Assert.True(ship.Wading(h.FeetCell(ship.Width)));
-        Assert.False(ship.Wet(h.BodyCell(ship.Width)));
+        amounts[ship.CellOf(h.FeetSpot)!.Value] = Spec.WadeDepth - 1;
+        Assert.False(ship.Wading(h.FeetSpot));
+        amounts[ship.CellOf(h.FeetSpot)!.Value] = Spec.WadeDepth;
+        Assert.True(ship.Wading(h.FeetSpot));
+        Assert.False(ship.Wet(h.BodySpot));
         Assert.Equal(Spec.Walk, HeroTests.Until(ship, h, Still with { X = 1 }, x => x.Vx == Spec.Walk).Vx);
     }
 
@@ -184,7 +184,7 @@ public class SwimTests
         var ship = ShipOf(Map, c => a[c]);
         var h = At(12);
         for (int i = 0; i < 300; i++) h = h.Step(Still with { Y = -1, Jump = i % 20 == 0, JumpHeld = true }, ship);
-        Assert.True(ship.Wet(h.BodyCell(ship.Width)), "still in the water");
+        Assert.True(ship.Wet(h.BodySpot), "still in the water");
         Assert.Equal(1 * Unit + Spec.Height, h.Y);
     }
 }

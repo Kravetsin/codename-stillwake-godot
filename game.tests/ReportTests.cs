@@ -50,9 +50,9 @@ public class ReportTests
     public void NamesTheCellUnderTheMiddleOfTheBody()
     {
         // Standing in row 4, the hero's middle is in row 3.
-        Assert.Equal(At(2, 3), HeroIn(2, 4).BodyCell(18));
+        Assert.Equal(new Spot(2 * 2 + 1, 2 * 3 + 1), HeroIn(2, 4).BodySpot);
         // The middle a thousandth above the line between rows 2 and 3.
-        Assert.Equal(At(2, 2), (HeroIn(2, 4) with { Y = 3 * Block + Hero.MiddleUp - 1 }).BodyCell(18));
+        Assert.Equal(new Spot(2 * 2 + 1, 2 * 2 + 1), (HeroIn(2, 4) with { Y = 3 * Block + Hero.MiddleUp - 1 }).BodySpot);
     }
 
     [Fact]
@@ -203,7 +203,7 @@ public class ReportTests
                 (landing.TryGetValue(t + trip, out var due) ? due : landing[t + trip] = []).Add(said);
             }
             s.World.Step(landing.GetValueOrDefault(t) ?? []);
-            if (t > 30 && s.M.Crew.HeroOf(0) is { } known) widest = Math.Max(widest, hero.BodyCell(width) % width - known.At.X);
+            if (t > 30 && s.M.Crew.HeroOf(0) is { } known) widest = Math.Max(widest, hero.BodySpot.X - known.At.X);
         }
         return widest;
     }

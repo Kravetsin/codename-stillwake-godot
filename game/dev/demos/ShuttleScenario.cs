@@ -40,7 +40,7 @@ public sealed class ShuttleScenario : TestbedScenario
 
     private bool Auto => Args.Value("--trip") == "auto";
 
-    public override Func<Registry, int>? Start => m => OpenDemo.StartOf(m, Shuttle);
+    public override Func<Registry, Sim.Spot>? Start => OnCell(m => OpenDemo.StartOf(m, Shuttle));
 
     public override void Frame(Client client, Registry m, Action<string> log)
     {

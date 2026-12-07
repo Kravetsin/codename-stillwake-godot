@@ -128,7 +128,8 @@ Client-authoritative (0002).
 ## Guarantees
 
 - Lengths, speeds: cell/1000 (`Content.Hero`); step 1000/60 ms.
-- A step never ends in a wall, shut door, hatch, off-grid; afloat, unjetted, within `Hero.Tether`; shut doors push
+- A step never ends in a wall, shut door, hatch, past a planet's or vessel's edge; the ship's grid has none: past it is open
+  space, by spot (`Ship.Of` asks `IGridQueries.Solid(Spot)`, space-layers). Afloat, unjetted, within `Hero.Tether`; shut doors push
   it `Hero.PushStep` (0089). Doors go as shown (0014); presses send `SetDoor`, `SetValve` (0071), `SetPlatform`.
 - **Holes, floors, steps** (0106): falls in holes it fits; down drops through; jump wins; a cell up, down; two stop.
 - **Jump** (0089): coyote, buffer, short hop; **figure answers motion** (0090, hero-gait).
@@ -142,7 +143,7 @@ Client-authoritative (0002).
 - **Dials** (hud-dials): satiety, the «Кольцо», its surplus outside (RMB `Eat`, satiety-bar); the body.
 - **Body** (body-temperature): `BodyHeat` from `Felt`, `Heat`; dying a last breath, `Succumb`; `SpeedOf`.
 - **Crew** made at `Spawn`; out, lies, no orders (0061). `Enter` on a new room, side, each `Crew.ReportEvery` ticks
-  off its cell, each tick threatened; none out (0050); host gone: `Leave`.
+  off its spot, each tick threatened; none out (0050); host gone: `Leave`. Off the grid only a piece is aimed (`Aim.Cell` null).
 - **Dressed as worn**, colour on shin, `SuitOn` lit (hero-lights); **limbs** bent whole (whole-limbs); **hand** glove
   or bare (hand-at-wrist); **helmets** still, heads turn (gear-roles); **skins** (hero-skins, fancy-skins).
 - **Tracker** blinks (`SignalOf`); **catchers** drawn as heroes, tumble killed (tracker-catchers).

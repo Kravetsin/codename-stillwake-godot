@@ -71,11 +71,11 @@ public class PlanetHeroTests
             """).Step(new OpenSurface(Surfaces.TestStrip.Id));
         var m = Registry.On(world.World, 1);
         var ship = Ship.Of(m.Grid, m.Rooms, rules: m.Rules);
-        int width = m.Grid.Width, sky = 10 * width + 40;
+        var sky = new Spot(40, 10);
         Assert.False(ship.Space(sky));
-        Assert.True(Ship.Of(world.M.Grid, world.M.Rooms).Space(0));
+        Assert.True(Ship.Of(world.M.Grid, world.M.Rooms).Space(new Spot(0, 0)));
 
-        var falling = Hero.At(ship, sky);
+        var falling = Hero.At(sky);
         var landed = HeroTests.Settle(ship, falling, Still);
         Assert.Equal((falling.X, 60 * Unit), (landed.X, landed.Y));
         // Thrusting up with a jetpack worn lifts nothing: it falls all the same, untethered.

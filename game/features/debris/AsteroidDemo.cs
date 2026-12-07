@@ -64,7 +64,7 @@ public partial class AsteroidDemo : CanvasLayer
             var ids = granted.Select(g => (string)g!).Union(["belt1", "belt2"]).Order(StringComparer.Ordinal).ToList();
             root["slices"]!["knowledge"]!["granted"] = new JsonArray([.. ids.Select(id => (JsonNode)id)]);
         }
-        int start = FarDemo.StartOf(m), sx = start % m.Grid.Width, sy = start / m.Grid.Width;
+        var (sx, sy) = FarDemo.StartOf(m);
         root["slices"]!["crew"]!["heroes"] = new JsonArray(new JsonObject
         {
             ["id"] = 0,

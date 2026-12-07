@@ -106,15 +106,12 @@ public partial class PixelBursts : Node2D
         public IRoomsQueries? Rooms;
         public Spec.Surfaces.Kind? Rules;
 
-        private int? CellOf(int x, int y)
-        {
-            int cx = (int)MathF.Floor(x / Cell), cy = (int)MathF.Floor(y / Cell);
-            return cx < 0 || cy < 0 || cx >= Grid!.Width || cy >= Grid.Height ? null : cy * Grid.Width + cx;
-        }
+        // The spot under a pixel, on the grid or off it: past it, as the grid answers, the ship's open space or a planet's edge.
+        private static Sim.Spot SpotOf(int x, int y) => new((int)MathF.Floor(x / Cell), (int)MathF.Floor(y / Cell));
 
-        public bool Solid(int x, int y) => CellOf(x, y) is int cell && Spec.Structures.Solid(Grid!.StructureAt(cell));
+        public bool Solid(int x, int y) => Grid!.Solid(SpotOf(x, y));
 
-        public bool Afloat(int x, int y) => CellOf(x, y) is int cell && Rooms!.Afloat(cell);
+        public bool Afloat(int x, int y) => Rooms!.Afloat(SpotOf(x, y));
 
         // A stack's fall, in thousandths of a cell a tick each tick, as pixels a second each second, made heavier.
         public float Gravity => Rules!.Fall(Spec.Floor.Gravity) * Cell / 1000f * Sim.World.TicksPerSecond * Sim.World.TicksPerSecond * KillLooks.Weight;

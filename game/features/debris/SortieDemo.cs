@@ -37,7 +37,7 @@ public partial class SortieDemo : CanvasLayer
     ];
 
     /// <summary>Where the hero starts: <see cref="Above"/> rows over the top of what is built, above the spawn.</summary>
-    public static int StartOf(Registry m) => Math.Max(0, m.Grid.Built.Top - Above) * m.Grid.Width + m.Crew.Spawn % m.Grid.Width;
+    public static Spot StartOf(Registry m) => new(m.Grid.SpotOf(m.Crew.Spawn).X, m.Grid.Built.Top - Above);
 
     /// <summary>
     /// <paramref name="world"/>, read through <paramref name="m"/>: peer 0 out at <see cref="StartOf"/> with the drill,
@@ -61,7 +61,7 @@ public partial class SortieDemo : CanvasLayer
         root["slices"]!["items"]!["inventories"] = new JsonArray(new JsonObject { ["id"] = 0, ["slots"] = slots });
         // Played by hand, creative: the air and the batteries never cut a check short.
         root["slices"]!["items"]!["creative"] = creative ? new JsonArray(0) : new JsonArray();
-        int start = StartOf(m), sx = start % m.Grid.Width, sy = start / m.Grid.Width;
+        var (sx, sy) = StartOf(m);
         root["slices"]!["crew"]!["heroes"] = new JsonArray(new JsonObject
         {
             ["id"] = 0,

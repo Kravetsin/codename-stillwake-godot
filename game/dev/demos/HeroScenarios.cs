@@ -105,7 +105,7 @@ public sealed class DieScenario : DevScenario
 {
     public override World Seed(World world, DevSeed seed) => DieDemo.Seed(world, seed.Modules);
 
-    public override Func<Registry, int>? Start => DieDemo.StartOf;
+    public override Func<Registry, Sim.Spot>? Start => OnCell(DieDemo.StartOf);
 }
 
 [Dev("--suit", "printed bare, the free helmet and body made at the pod, worn and taken off, then out into space bare (SuitDemo)")]
@@ -124,7 +124,7 @@ public sealed class LooksScenario : DevScenario
 {
     public override World Seed(World world, DevSeed seed) => LooksDemo.Seed(world, seed.Modules);
 
-    public override Func<Registry, int>? Start => DieDemo.StartOf;
+    public override Func<Registry, Sim.Spot>? Start => OnCell(DieDemo.StartOf);
 
     public override void Attach(DevContext c)
     {
@@ -140,7 +140,7 @@ public sealed class BreatheScenario : DevScenario
 
     public override World Seed(World world, DevSeed seed) => BreatheDemo.Seed(world, seed.Modules, suit: Canister ? 8 : 6);
 
-    public override Func<Registry, int>? Start => BreatheDemo.StartOf;
+    public override Func<Registry, Sim.Spot>? Start => OnCell(BreatheDemo.StartOf);
 
     public override void Attach(DevContext c)
     {

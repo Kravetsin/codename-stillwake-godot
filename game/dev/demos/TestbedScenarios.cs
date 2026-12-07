@@ -33,7 +33,7 @@ public sealed class JetpackScenario : TestbedScenario
 public sealed class HaulScenario : TestbedScenario
 {
     /// <summary>Inside the airlock, by its outer door: block (47, 7) of the testbed's map, doubled.</summary>
-    public override Func<Registry, int>? Start => m => (2 * 7 + 1) * m.Grid.Width + 2 * 47;
+    public override Func<Registry, Sim.Spot>? Start => OnCell(m => (2 * 7 + 1) * m.Grid.Width + 2 * 47);
 }
 
 [Dev("--charge", "the testbed's charger filling a battery (ChargeDemo)", Order = 1)]
@@ -41,7 +41,7 @@ public sealed class ChargeScenario : TestbedScenario
 {
     public override World Seed(World world, DevSeed seed) => ChargeDemo.Seed(world, seed.Modules);
 
-    public override Func<Registry, int>? Start => ChargeDemo.StartOf;
+    public override Func<Registry, Sim.Spot>? Start => OnCell(ChargeDemo.StartOf);
 
     public override void Attach(DevContext c)
     {
@@ -59,7 +59,7 @@ public sealed class DustScenario : TestbedScenario
 public sealed class WheelScenario : TestbedScenario
 {
     /// <summary>On the wheel's floor, two cells left of it.</summary>
-    public override Func<Registry, int>? Start => m => m.Grid.MachinesOf("treadWheel")[0].Cell + 5 * m.Grid.Width - 2;
+    public override Func<Registry, Sim.Spot>? Start => OnCell(m => m.Grid.MachinesOf("treadWheel")[0].Cell + 5 * m.Grid.Width - 2);
 
     public override HeroAutopilot? Script => HeroAutopilot.Wheel();
 }
