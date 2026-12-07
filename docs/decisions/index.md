@@ -53,11 +53,11 @@ stale. Read an ADR only when a README, plan or this list points you to it. A new
 | [0045](0045-a-burner-generator-shares-the-furnaces-fire.md) | A burner generator shares the furnace's fire | accepted | 0046, 0057 (in part) |
 | [0046](0046-recipes-show-what-a-thing-is-made-of.md) | Recipes show what a thing is made of | accepted | 0068 (in part) |
 | [0047](0047-equipment-the-jetpack-and-the-slower-swim.md) | Equipment, the jetpack and the slower swim | accepted | 0058, 0068, jet-cruise (in part) |
-| [0048](0048-a-big-world-a-build-zone-inside-it.md) | A big world, a build zone inside it | accepted |  |
+| [0048](0048-a-big-world-a-build-zone-inside-it.md) | A big world, a build zone inside it | accepted | open-space (in part) |
 | [0049](0049-design-the-mechanic-not-its-first-use.md) | Design the mechanic, not its first use | accepted |  |
-| [0050](0050-the-edge-is-made-of-oxygen.md) | The edge is made of oxygen | accepted | body-temperature (in part) |
+| [0050](0050-the-edge-is-made-of-oxygen.md) | The edge is made of oxygen | accepted | body-temperature, open-space (in part) |
 | [0051](0051-the-grid-keeps-a-log-of-changed-cells.md) | The grid keeps a log of changed cells | accepted |  |
-| [0052](0052-debris-by-zones-around-every-hero.md) | Debris by zones, around every hero | accepted |  |
+| [0052](0052-debris-by-zones-around-every-hero.md) | Debris by zones, around every hero | accepted | open-space (in part) |
 | [0053](0053-charge-belongs-to-the-item.md) | Charge belongs to the item; batteries and the charging station | accepted |  |
 | [0054](0054-asteroids-and-the-drill.md) | Asteroids and the drill | accepted | 0055, 0056, 0059, fan-of-rays (in part) |
 | [0055](0055-an-electric-tool-draws-while-it-runs.md) | An electric tool draws while it runs | accepted |  |
@@ -449,3 +449,4 @@ stale. Read an ADR only when a README, plan or this list points you to it. A new
 | [terminal-market](2026-12-04-terminal-market.md) | The black market is a terminal: every lot open, paid in credits and resources, sold to at once | accepted |  |
 | [satiety-bar](2026-12-05-satiety-bar.md) | One satiety bar in kcal, no food buffs | accepted |  |
 | [chip-board](2026-12-06-chip-board.md) | The chip board: each hero's processor of chips | accepted |  |
+| [open-space](2026-12-07-open-space.md) | Open space | accepted |  |
