@@ -21,8 +21,9 @@ number when it merges (81 after stage A), as two developers share them.
 - **Stream box:** the box the stream past the ship lives in: the hull's rows ± `Debris.Margin`, `Debris.Lead` either side.
 - **Floating loot:** item stacks lying in space (`FloorStack`), a dead hero's body among them.
 - **Layer line:** where one layer meets the next. **Field's line:** the build zone grown by `Field.Margin` (128), as today.
-- **Rows** are counted upward from the build zone's top. On a new world the hull's top is about 190 rows
-  below the zone's top, so a layer line 128 rows up is some 320 rows above the hull.
+- **Altitude:** a row of space itself, counted upward. Layers hang at altitudes, not on the ship. Today the ship never
+  climbs, so altitude 0 is its build zone's top and a spot's altitude is its rows above that top. On a new world the
+  hull's top is about 190 rows below the zone's top, so a layer line at altitude 128 is some 320 rows above the hull.
 
 ## Rules (the user's, 2026-12-05/06)
 
@@ -43,11 +44,11 @@ number when it merges (81 after stage A), as two developers share them.
 - **No wall anyone meets.** The integers set one limit, `Space.Reach`: 1 000 000 cells from the grid every way, some 9 hours
   of straight flight; a spot past it is clamped to it. Past about 250 000 cells (2 hours) the client's float32 makes bodies
   shake; no content is placed past 100 000.
-- **Layers are horizontal bands** parallel to the stream, counted in rows above the build zone's top, so building the hull
-  taller never moves them. **The higher the layer, the better the reward**, because reaching it takes preparation and gear.
+- **Layers are horizontal bands of space** parallel to the stream, hung at altitudes (the user, 2026-12-07: "in space"), so
+  building the hull taller never moves them, and a ship that one day climbs would move through them rather than carry them. **The higher the layer, the better the reward**, because reaching it takes preparation and gear.
 - **Layer ids**, for the drop tables the chip session writes (this plan writes no tables):
 
-  | Id | Rows above the build zone's top | Chips (user's rule) | Who holds it |
+  | Id | Altitude (rows above the build zone's top while the ship never climbs) | Chips (user's rule) | Who holds it |
   | --- | --- | --- | --- |
   | `home` | below 128, everything under the zone included | **air only**: the starting layer | the basic pair, from the zone to its top line |
   | `rime` | 128 to 639 | **charge chips begin here** | the heated helmet; the basic pair is slowed from the line and freezes a little past the middle |
@@ -277,9 +278,11 @@ Stage A is done.
 
 ### B-1 — Layers in the sim (~350 lines)
 
-- `Content.SpaceLayers` on the ship's kind: each layer's id, its first row above the build zone's top, its degrees and the
-  row they are set at; how fast the cold falls above the last anchor. A static `Layers.At(layers, zoneTop, row)` in Core, as
-  `Terrain.BandOf` is: no Grid query, nothing saved.
+- `Content.SpaceLayers` on the ship's kind: each layer's id, its first altitude, its degrees and the altitude they are set
+  at; how fast the cold falls above the last anchor. A static `Layers.At(layers, altitude)` in Core, as `Terrain.BandOf` is,
+  and one place that turns a spot into its altitude (Grid's `AltitudeOf(spot)`: the zone's top minus the row). Every
+  caller asks that one function, never the zone's top itself, so a climbing ship later changes it alone. Nothing saved: a
+  ship's altitude in space comes with the mechanic that moves the ship, if it is ever built (idea only).
 - Crew's afloat degrees, any column: above the zone's top by the layers, straight between anchors, rounded toward the
   warmer; from the zone's top to its bottom `Temperature.Hull`; below it today's curve by depth. The field's line no longer
   matters afloat, so crossing it sideways has no step.
