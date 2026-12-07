@@ -377,7 +377,7 @@ public partial class HeroView : Node2D
     }
 
     /// <summary>Where a dev run places the hero first (<c>--edge</c>), not the crew's spawn; it wakes at the spawn as ever.</summary>
-    public Func<Registry, int>? Start { get; set; }
+    public Func<Registry, Spot>? Start { get; set; }
 
     /// <summary>Where a dev run places the hero as it arrives on another surface (<c>--dock</c>); null where it lands.</summary>
     public Func<Registry, int?>? Arrive { get; set; }
@@ -491,13 +491,14 @@ public partial class HeroView : Node2D
         }
         else if (!_placed || (_wasOut && !passedOut) || moved)
         {
-            _previous = _current = Hero.At(ship, arrives ?? (!_placed && Start != null ? Start(m) : m.Crew.Spawn));
+            _previous = _current = arrives is int at ? Hero.At(ship, at)
+                : !_placed && Start != null ? Hero.At(Start(m)) : Hero.At(ship, m.Crew.Spawn);
             _placed = _snap = true;
         }
         // Passing out it dies where the sim has it (0061), where its body falls: it lies there, not a report behind.
-        else if (!_wasOut && passedOut && grid.CellOf(known!.At) != null)
+        else if (!_wasOut && passedOut)
         {
-            _previous = _current = Hero.At(known.At);
+            _previous = _current = Hero.At(known!.At);
             _snap = true;
         }
         bool woke = _wasOut && !passedOut;
@@ -536,7 +537,7 @@ public partial class HeroView : Node2D
                 : awaits ? Poses.FaceOf((_throw.At.X / Hero.Unit, _throw.At.Y / Hero.Unit), _current) ?? _current.Facing
                 : face ?? taken.Face;
             // Shift in space with a jetpack thrusts where the keys point, or with none toward the pointer.
-            bool afloat = ship.Space(_current.BodyCell(ship.Width));
+            bool afloat = ship.Space(_current.BodySpot);
             var thrust = canThrust && afloat && taken.Sprint && pull == null
                 ? Hero.ThrustToward(taken.X, taken.Y, _current.Middle, pointed)
                 : null;
@@ -586,7 +587,7 @@ public partial class HeroView : Node2D
             client.Send(report);
             _reportedAt = tick;
         }
-        bool exerting = !passedOut && Report.Exerting(_current, ship.Space(_current.BodyCell(grid.Width)), seat != null ? _runs : null);
+        bool exerting = !passedOut && Report.Exerting(_current, ship.Space(_current.BodySpot), seat != null ? _runs : null);
         if (!passedOut && Report.ExertOf(m.Crew, client.Id, exerting) is { } exert) client.Send(exert);
         // Off as Shift is let go, aboard, the jetpack taken off or the suit empty: the sim stops venting it.
         // A cruise at full speed along the thrust is free (jet-cruise): only a start, turn, brake or dodge vents the suit.
@@ -626,9 +627,9 @@ public partial class HeroView : Node2D
         var drawn = _current with { X = (int)Math.Round(x), Y = (int)Math.Round(y) };
         _ui.Heroes = [Chest(drawn), .. Others.Select(o => Chest(o.Hero))];
         _ui.Bits = Bits();
-        bool inSpace = Floats = ship.Space(drawn.BodyCell(ship.Width));
+        bool inSpace = Floats = ship.Space(drawn.BodySpot);
         // Gliding in a planet's fog it floats as in space (fog-edges), though nothing there is space; in water it swims so.
-        var pose = Poses.PoseOf(drawn, inSpace || drawn.Gliding || ship.Wet(drawn.BodyCell(ship.Width)), passedOut);
+        var pose = Poses.PoseOf(drawn, inSpace || drawn.Gliding || ship.Wet(drawn.BodySpot), passedOut);
         // The hands first, so the frame a hit goes draws the blade meeting the wreck; a swing begun turns the hero.
         UseHands(client, m, shown, pointer, passedOut, pose, elapsedMs, handFree: !HoldsPlan);
         // Come into a room, the hero lets its line go (debris-physics), once; the sim would drop it a tick later too.
@@ -654,7 +655,7 @@ public partial class HeroView : Node2D
         _figure.Room = RoomOf(ship, drawn);
         _figure.StopsLight = _stopsLight ??= StopsLight;
         _figure.Footing = FootingOf(m, drawn, _figure.Footing);
-        _figure.InWater = ship.Wading(drawn.FeetCell(ship.Width));
+        _figure.InWater = ship.Wading(drawn.FeetSpot);
         _figure.Ledge = LedgeOf(ship, drawn);
         _figure.Show(drawn, pose, look, holdsPlan, elapsedMs);
         _figure.Visible = seat == null;
@@ -764,7 +765,7 @@ public partial class HeroView : Node2D
     private void Follow(Camera2D camera, Ship ship, double x, double y, double elapsedMs)
     {
         var hero = new Followed(x / Hero.Unit, (y - Spec.Height / 2.0) / Hero.Unit, _current.X - _previous.X, _current.Y - _previous.Y,
-            ship.Space(_current.BodyCell(ship.Width)));
+            ship.Space(_current.BodySpot));
         if (_snap) _follow.Snap(hero);
         else _follow.Step(hero, camera.GetViewportRect().Size.X / camera.Zoom.X / Rig.Cell, elapsedMs);
         _snap = false;

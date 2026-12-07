@@ -977,26 +977,6 @@ public class HeroTests
         : 0;
 
     [Fact]
-    public void InSpaceSwimsFourWaysAtItsSpeedOnNoTetherStoppedByTheGridsEdgeLikeAWall()
-    {
-        var opened = Opened();
-        // A hero in open space far from the hull, put there rather than swum: on no tether.
-        var h = Hero.At(opened, 80 * opened.Width + 240);
-        Assert.Null(h.Anchor);
-        Assert.Equal(h.Y + Spec.Swim, h.Step(Down, opened).Y);
-        h = Settle(opened, h, Down);
-        Assert.Equal(opened.Height * Unit, h.Y);
-        h = Settle(opened, h, Up);
-        Assert.Equal(0, h.Y - Spec.Height);
-        Assert.Equal(h.X - Spec.Swim, h.Step(Left, opened).X);
-        h = Settle(opened, h, Left);
-        Assert.Equal(Half, h.X);
-        h = Settle(opened, h, Right);
-        Assert.Equal(opened.Width * Unit - Half, h.X);
-        Assert.Null(h.Anchor);
-    }
-
-    [Fact]
     public void FloatsUntiedInARoomWithNoBackWallsAndFallsWhereTheyBegin()
     {
         // Walled all round; the left of the room has no back walls, the right has.
@@ -1008,7 +988,7 @@ public class HeroTests
             ##########
             """);
         var afloat = new Hero(3 * Block, 4 * Block - 400, 0, 0, false, 1);
-        Assert.True(ship.Space(afloat.BodyCell(ship.Width)));
+        Assert.True(ship.Space(afloat.BodySpot));
         var still = Settle(ship, afloat, Still);
         Assert.Equal((afloat.X, afloat.Y), (still.X, still.Y));
         var swum = Settle(ship, afloat, Left);
@@ -1025,7 +1005,7 @@ public class HeroTests
         // Every door broken out: the whole wreck is space, yet still the hull.
         var opened = ShipFrom(Layout.Parse(Wreck.Rows.Select(r => r.Replace('D', '.')).ToArray(), Wreck.Under));
         var h = Hero.At(opened, Spawn);
-        Assert.True(opened.Space(h.BodyCell(opened.Width)));
+        Assert.True(opened.Space(h.BodySpot));
         h = h.Step(Right, opened);
         Assert.Null(h.Anchor);
         h = Settle(opened, h, Right);
@@ -1040,7 +1020,7 @@ public class HeroTests
         int width = opened.Width;
         var h = Hero.At(opened, Spawn);
         var aboard = h;
-        while (opened.Space(aboard.BodyCell(width)) || !opened.Space(h.BodyCell(width)))
+        while (opened.Space(aboard.BodySpot) || !opened.Space(h.BodySpot))
         {
             aboard = h;
             h = h.Step(Right, opened);
@@ -1069,7 +1049,7 @@ public class HeroTests
         // A room whose outer door, three blocks tall in column 5, opens on open space: no back wall past the hull.
         var shut = ShipFrom(new[] { "######", "#....D", "#....D", "#....D", "######" }.Select(r => r.PadRight(30)).ToArray());
         // Standing mostly past the doorway's middle as it shuts: pushed out, not in.
-        var pushed = Until(shut, new Hero(11300, 4 * Block, 0, 0, false, 1), Still, h => shut.Space(h.BodyCell(shut.Width)));
+        var pushed = Until(shut, new Hero(11300, 4 * Block, 0, 0, false, 1), Still, h => shut.Space(h.BodySpot));
         var out_ = Settle(shut, pushed, Right);
         Assert.NotNull(out_.Anchor);
         Assert.True(ReachOf(out_) <= Spec.Tether, $"{ReachOf(out_)} from where it was tied");
@@ -1159,7 +1139,7 @@ public class HeroTests
     private static readonly char[] Cells = [' ', '.', '#', '#', '=', 'H', 'H', 'D', 'd'];
 
     [Property(MaxTest = 300)]
-    public Property NeverEndsAStepInsideAWallAClosedDoorOrPastTheEdge()
+    public Property NeverEndsAStepInsideAWallOrAClosedDoor()
     {
         var gen =
             from width in Gen.Choose(1, 10)
@@ -1173,8 +1153,8 @@ public class HeroTests
             var rows = Enumerable.Range(0, t.height).Select(y => new string(t.cells, y * t.width, t.width)).ToArray();
             var ship = ShipFrom(rows);
             bool Blocked(int x, int y) =>
-                x < 0 || y < 0 || x >= ship.Width || y >= ship.Height ||
-                ship.StructureAt(y * ship.Width + x) is Structure.Wall or Structure.DoorClosed;
+                // Past the ship's grid is open space (space-layers): a step may end there.
+                ship.StructureAt(new Spot(x, y)) is null or Structure.Wall or Structure.DoorClosed;
             bool Inside(Hero h)
             {
                 int l = Floor(h.X - Half), r = Floor(h.X + Half - 1);

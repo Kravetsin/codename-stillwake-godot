@@ -51,7 +51,7 @@ public class TetherHaulTests
             h = next;
             Assert.True(++steps <= 2 * 60 + 1, $"still out after {steps} steps at {h}");
         }
-        Assert.False(ship.Space(h.BodyCell(ship.Width)) && !ship.Hull(h.BodyCell(ship.Width)));
+        Assert.False(ship.Space(h.BodySpot) && !ship.Hull(h.BodySpot));
         Assert.False(h.HaulArmed);
     }
 
@@ -173,7 +173,7 @@ public class TetherHaulTests
         var over = Until(ship, up, Left, h => h.X < 13 * Block);
         Assert.NotNull(over.Wraps);
         var hauled = Until(ship, over, Haul, h => h.Anchor == null);
-        Assert.False(ship.Space(hauled.BodyCell(ship.Width)) && !ship.Hull(hauled.BodyCell(ship.Width)));
+        Assert.False(ship.Space(hauled.BodySpot) && !ship.Hull(hauled.BodySpot));
     }
 
     [Fact]

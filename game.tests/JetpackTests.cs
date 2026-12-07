@@ -89,12 +89,13 @@ public class JetpackTests
     [Fact]
     public void ACoastIsStoppedByAWallAndAFallCarriedOutIsCutToTheTopSpeed()
     {
-        var (ship, h) = Adrift();
         Assert.Equal((Pack.Top, 0), Hero.Flown(Spec.MaxFall, 0, Worn with { Thrust = East }));
         Assert.Equal((Pack.Top - Pack.Drag, 0), Hero.Flown(Pack.Top, 0, Worn));
-        // Into the grid's edge: what the edge stops, the hero loses.
+        // Into a wall of hull over open space: what the wall stops, the hero loses. Past the ship's grid there is none (space-layers).
+        var ship = HeroTests.ShipFrom(["##########", .. Enumerable.Repeat(new string(' ', 10), 4)]);
+        var h = Hero.At(new Stillwake.Sim.Spot(10, 9));
         for (int i = 0; i < 2000; i++) h = h.Step(Worn with { Thrust = new Point(0, -Unit) }, ship);
-        Assert.Equal((0, Spec.Height), (h.Vy, h.Y));
+        Assert.Equal((0, HeroTests.Block + Spec.Height), (h.Vy, h.Y));
     }
 
     [Fact]

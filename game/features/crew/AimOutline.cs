@@ -32,30 +32,31 @@ public static class AimOutline
                 if (plan.Id == work.Plan) Plan(outline, m, plan, colour);
             return;
         }
-        if (grid.MachineAt(aim.Cell) is { } machine)
+        if (aim.Cell is not int cell) return;
+        if (grid.MachineAt(cell) is { } machine)
         {
             Machine(outline, machine.Kind, machine.Cell, width, colour);
             return;
         }
         // A launch platform's run opens whole: the box round all of it.
-        if (Doorways.IsPlatform(grid.StructureAt(aim.Cell)))
+        if (Doorways.IsPlatform(grid.StructureAt(cell)))
         {
-            var (first, length) = Sim.Landing.LandingModule.RunOf(grid, aim.Cell);
+            var (first, length) = Sim.Landing.LandingModule.RunOf(grid, cell);
             outline.AddBox(BoxOf([.. Enumerable.Range(first, length)], width), colour);
             return;
         }
-        if (Doorways.IsDoorway(shown.StructureAt(grid, aim.Cell)))
+        if (Doorways.IsDoorway(shown.StructureAt(grid, cell)))
         {
-            Doorway(outline, grid, shown, aim.Cell, colour);
+            Doorway(outline, grid, shown, cell, colour);
             return;
         }
-        if (shown.ValveOpenAt(m.Pipes, aim.Cell) is bool open)
+        if (shown.ValveOpenAt(m.Pipes, cell) is bool open)
         {
             var valve = ShipTiles.PictureOf(open ? "valve_open" : "valve_closed");
-            outline.Add(valve, CornerOf(aim.Cell, width) + new Vector2(Cell, Cell) / 2, 0, 1, colour);
+            outline.Add(valve, CornerOf(cell, width) + new Vector2(Cell, Cell) / 2, 0, 1, colour);
             return;
         }
-        OneCell(outline, grid, aim.Cell, colour);
+        OneCell(outline, grid, cell, colour);
     }
 
     /// <summary>

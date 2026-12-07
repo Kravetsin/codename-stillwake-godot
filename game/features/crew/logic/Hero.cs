@@ -39,11 +39,14 @@ public readonly record struct HeroInput(
 /// hero floats; and which are the hull, where a tether is not yet needed: any cell with a structure or a back
 /// wall, aired or not, or in a room. <paramref name="gravity"/> is what a fall gains a step, the ship's unless its surface's
 /// kind scales it (0076): a planet's lower one, where nothing floats, lets the hero jump higher and farther.
-/// <paramref name="liquid"/>, the units of liquid in a cell (flowing-liquids): where the hero swims.
+/// <paramref name="liquid"/>, the units of liquid in a cell (flowing-liquids): where the hero swims. A place is a spot (space-layers):
+/// off the grid, one <paramref name="open"/> says is open is open space, empty, afloat, out of the hull and dry; any other is
+/// solid, a closed edge, as everywhere off the grid with none given.
 /// </summary>
 public sealed class Ship(
     int width, int height, Func<int, int> structureAt, Func<int, bool> space, Func<int, bool>? hull = null,
-    int gravity = Spec.Gravity, int falling = Spec.FallGravity, Shared.FogEdges? fog = null, Func<int, int>? liquid = null)
+    int gravity = Spec.Gravity, int falling = Spec.FallGravity, Shared.FogEdges? fog = null, Func<int, int>? liquid = null,
+    Func<Spot, bool>? open = null)
 {
     /// <summary>What a fall gains a step, in thousandths of a cell a step.</summary>
     public int Gravity => gravity;
@@ -57,19 +60,28 @@ public sealed class Ship(
     public int Width => width;
     public int Height => height;
 
+    /// <summary>The cell at <paramref name="at"/>; null off the grid.</summary>
+    public int? CellOf(Spot at) => at.X >= 0 && at.Y >= 0 && at.X < width && at.Y < height ? at.Y * width + at.X : null;
+
     /// <summary>The <see cref="Structure"/> code of a cell on the grid.</summary>
     public int StructureAt(int cell) => structureAt(cell);
 
+    /// <summary>The <see cref="Structure"/> code at <paramref name="at"/>: empty in open space off the grid, null past a closed edge, where every body stops.</summary>
+    public int? StructureAt(Spot at) => CellOf(at) is int cell ? structureAt(cell) : Open(at) ? Structure.Empty : null;
 
-    public bool Space(int cell) => space(cell);
+    /// <summary>Whether the hero floats at <paramref name="at"/>: in the grid's space, or in the open space past it.</summary>
+    public bool Space(Spot at) => CellOf(at) is int cell ? space(cell) : Open(at);
 
-    /// <summary>Whether <paramref name="cell"/> holds water deep enough to swim in: <c>Hero.SwimDepth</c> units or more.</summary>
-    public bool Wet(int cell) => liquid != null && liquid(cell) >= Spec.SwimDepth;
+    /// <summary>Whether <paramref name="at"/> holds water deep enough to swim in: <c>Hero.SwimDepth</c> units or more; none off the grid.</summary>
+    public bool Wet(Spot at) => liquid != null && CellOf(at) is int cell && liquid(cell) >= Spec.SwimDepth;
 
-    /// <summary>Whether <paramref name="cell"/>, a hero's feet's, holds water heard underfoot: <c>Hero.WadeDepth</c> units or more.</summary>
-    public bool Wading(int cell) => liquid != null && liquid(cell) >= Spec.WadeDepth;
+    /// <summary>Whether <paramref name="at"/>, a hero's feet's, holds water heard underfoot: <c>Hero.WadeDepth</c> units or more; none off the grid.</summary>
+    public bool Wading(Spot at) => liquid != null && CellOf(at) is int cell && liquid(cell) >= Spec.WadeDepth;
 
-    public bool Hull(int cell) => hull?.Invoke(cell) ?? structureAt(cell) != Structure.Empty;
+    /// <summary>Whether <paramref name="at"/> is the hull, where a hero needs no tether; open space off the grid never is.</summary>
+    public bool Hull(Spot at) => CellOf(at) is int cell && (hull?.Invoke(cell) ?? structureAt(cell) != Structure.Empty);
+
+    private bool Open(Spot at) => open?.Invoke(at) ?? false;
 
     /// <summary>A planet's fog at its sides (fog-edges), where the hero glides; none aboard.</summary>
     public Shared.FogEdges? Fog => fog;
@@ -85,7 +97,9 @@ public sealed class Ship(
     /// gives it when given: doors as this peer shows them, its own toggles in flight made (0014). Under the rules of
     /// its surface's kind, <paramref name="rules"/>, the ship's when none: the hero floats only where the rooms say
     /// something does, never on a planet, and falls by the kind's gravity (0076), coming down the faster under a
-    /// planet's own (<c>Hero.PlanetFallGravity</c>, 0089).
+    /// planet's own (<c>Hero.PlanetFallGravity</c>, 0089). Off the grid it is open where the grid says no spot there is solid:
+    /// the ship's open space, a planet's or a vessel's closed edge (space-layers); past <c>Space.Reach</c>, the plane's one limit,
+    /// nothing is open, so a body's thousandths never overflow.
     /// </summary>
     public static Ship Of(
         IGridQueries grid, IRoomsQueries rooms, Func<int, int>? structureAt = null, Stillwake.Content.Surfaces.Kind? rules = null, Func<int, int>? liquid = null)
@@ -94,7 +108,8 @@ public sealed class Ship(
         return new(grid.Width, grid.Height, structureAt ?? grid.StructureAt, rooms.Afloat,
             cell => (structureAt ?? grid.StructureAt)(cell) != Structure.Empty || grid.BackAt(cell) != null
                 || rooms.RoomAt(cell) is int room && room != Stillwake.Sim.Rooms.RoomsModule.Space,
-            kind.Fall(Spec.Gravity), kind.Floats ? Spec.FallGravity : Spec.PlanetFallGravity, Shared.FogEdges.Of(grid, kind), liquid);
+            kind.Fall(Spec.Gravity), kind.Floats ? Spec.FallGravity : Spec.PlanetFallGravity, Shared.FogEdges.Of(grid, kind), liquid,
+            at => at == at.Reached(grid.Width, grid.Height) && !grid.Solid(at));
     }
 }
 
@@ -146,11 +161,8 @@ public readonly record struct Hero(
     /// <summary>The spot the hero's body is at: the one under the middle of its box, on the grid or off it.</summary>
     public Spot BodySpot => new(CellOf(X), CellOf(Y - MiddleUp));
 
-    /// <summary>The cell the hero's body is in: the one under the middle of its box.</summary>
-    public int BodyCell(int width) => CellOf(Y - MiddleUp) * width + CellOf(X);
-
-    /// <summary>The cell the hero's feet are in: the one just over the bottom of its box, under its middle.</summary>
-    public int FeetCell(int width) => CellOf(Y - 1) * width + CellOf(X);
+    /// <summary>The spot the hero's feet are at: the one just over the bottom of its box, under its middle.</summary>
+    public Spot FeetSpot => new(CellOf(X), CellOf(Y - 1));
 
     /// <summary>The middle of the hero's body.</summary>
     public Point Middle => new(X, Y - MiddleUp);
@@ -162,7 +174,7 @@ public readonly record struct Hero(
     /// stays as it goes.
     /// </summary>
     public Hero Kicked(int x, int y, Ship ship, int shove = 0) =>
-        ship.Space(BodyCell(ship.Width)) ? this with { Kx = Kx + x, Ky = Ky + y }
+        ship.Space(BodySpot) ? this with { Kx = Kx + x, Ky = Ky + y }
         : shove != 0 && !Climbing && !Gliding && Vy >= 0 && Grounded(ship, X, Y) ? this with { Vx = shove }
         : this;
 
@@ -174,8 +186,9 @@ public readonly record struct Hero(
     public static int Room(Ship ship, Hero hero, int way, int most) => Math.Abs(MoveX(ship, hero.X, hero.Y, way * hero.Facing * most) - hero.X);
 
     /// <summary>
-    /// One controller step. Walls, closed doors and the grid's edges block; floors and the tops of
-    /// ladders hold the hero up but let them through from below, and down drops through floors; ladders are
+    /// One controller step. Walls, closed doors and a planet's or a vessel's edges block; past the ship's grid, open space,
+    /// nothing does (space-layers). Floors and the tops of ladders hold the hero up but let them through from below, and down
+    /// drops through floors; ladders are
     /// climbed while held. With the body in space there is no gravity: the hero swims where the keys point and stops with them,
     /// on a tether that keeps the body's middle within <see cref="Spec.Tether"/> of where it left the ship;
     /// with a jetpack worn, untethered and flying on (<see cref="HeroInput.Jetpack"/>); a kick drifts it on besides (<see cref="Kicked"/>).
@@ -184,7 +197,7 @@ public readonly record struct Hero(
     {
         // Pushed out of a door shut on it, the body may leave the hull: tied as a step out would tie it.
         // Shift held afloat on a tether, armed, no jetpack and no grapple pulling: hauled in (tether-haul).
-        bool hauls = HaulArmed && input.Sprint && !input.Jetpack && input.Pull == null && Anchor != null && ship.Space(BodyCell(ship.Width));
+        bool hauls = HaulArmed && input.Sprint && !input.Jetpack && input.Pull == null && Anchor != null && ship.Space(BodySpot);
         var after = ShutOut(ship, this) ?? Move(this, input, ship, hauls);
         // A jetpack worn ties no tether: the hero flies free.
         var tied = input.Jetpack ? after with { Anchor = null } : Tethered(this, after, ship, hauls);
@@ -201,9 +214,9 @@ public readonly record struct Hero(
     /// </summary>
     private static Hero Tethered(Hero before, Hero after, Ship ship, bool hauled)
     {
-        int at = after.BodyCell(ship.Width);
+        var at = after.BodySpot;
         if (!ship.Space(at)) return after;
-        int left = before.BodyCell(ship.Width);
+        var left = before.BodySpot;
         // Back within the hull, the tether comes off; it ties again where the body next leaves it.
         if (ship.Hull(at)) return after;
         // Tied where the body's middle last was in the hull, not its cell's middle: at 8 px a cell's middle is under a standing
@@ -319,7 +332,7 @@ public readonly record struct Hero(
     private static Hero Move(Hero hero, HeroInput input, Ship ship, bool hauls)
     {
         int facing = input.Face ?? (input.X == 0 ? hero.Facing : input.X);
-        bool space = ship.Space(hero.BodyCell(ship.Width));
+        bool space = ship.Space(hero.BodySpot);
         // A kick carries only out in space: anywhere else the feet, the ladder or the fog take it.
         if (!space) hero = hero with { Kx = 0, Ky = 0 };
         // In a planet's fog the hero glides, the harpoon let go as it went in (fog-edges).
@@ -333,7 +346,7 @@ public readonly record struct Hero(
         // Swimming, the hero faces the way it swims, whatever the pointer does, unless it swings the axe.
         if (space) return Swim(ship, hero, input, input.X == 0 || input.Swings ? facing : input.X);
         // A jump out of the water rises on under gravity till it tops out.
-        if (!hero.Rising && ship.Wet(hero.BodyCell(ship.Width))) return Paddle(ship, hero, input, input.X == 0 || input.Swings ? facing : input.X);
+        if (!hero.Rising && ship.Wet(hero.BodySpot)) return Paddle(ship, hero, input, input.X == 0 || input.Swings ? facing : input.X);
         if (input.Reeling)
         {
             // Knocked by a ram (0103): thrown by it, not walked, so the air's control does not eat the knock; the floor brakes it.
@@ -435,7 +448,7 @@ public readonly record struct Hero(
     /// </summary>
     public static int? MantleLedge(Ship ship, Hero hero)
     {
-        if (hero.Climbing || hero.Vy >= 0 || hero.Vy < -Spec.MantleRise || ship.Space(hero.BodyCell(ship.Width))) return null;
+        if (hero.Climbing || hero.Vy >= 0 || hero.Vy < -Spec.MantleRise || ship.Space(hero.BodySpot)) return null;
         foreach (int dir in (ReadOnlySpan<int>)[hero.Facing, -hero.Facing])
             if (LedgeAhead(ship, hero.X, hero.Y, dir) is int top && hero.Y - top <= MantleReach(hero.Vy)) return hero.Y - top;
         return null;
@@ -606,8 +619,8 @@ public readonly record struct Hero(
     /// </summary>
     private static Hero Paddle(Ship ship, Hero hero, HeroInput input, int facing)
     {
-        int above = hero.BodyCell(ship.Width) - ship.Width;
-        bool surface = above >= 0 && !ship.Wet(above) && !Solid(ship, CellOf(hero.X), CellOf(hero.Y - MiddleUp) - 1);
+        var body = hero.BodySpot;
+        bool surface = !ship.Wet(body with { Y = body.Y - 1 }) && !Solid(ship, body.X, body.Y - 1);
         bool shore = input.X != 0 && LedgeAhead(ship, hero.X, hero.Y, input.X) is int top && hero.Y - top <= Spec.Height;
         if (surface && (input.Jump || shore))
             return Fall(ship, hero.X, hero.Y, Leapt(input.X * Spec.WaterSwim, input), -Leapt(Spec.Jump, input), facing, true) with { Rising = true, Leaping = true };
@@ -616,17 +629,15 @@ public readonly record struct Hero(
         int nx = MoveX(ship, hero.X, hero.Y, vx), y = hero.Y;
         if (nx != hero.X + vx && StepOnto(ship, hero.X, hero.Y, hero.X + vx) is int step) (nx, y) = (hero.X + vx, step);
         int ny = MoveY(ship, nx, y, vy, false);
-        if (vy < 0 && ship.Wet(BodyCellAt(ship, nx, y)))
+        if (vy < 0 && ship.Wet(new Spot(CellOf(nx), CellOf(y - MiddleUp))))
         {
             int row = CellOf(y - MiddleUp);
-            while (row > 0 && ship.Wet((row - 1) * ship.Width + CellOf(nx))) row--;
+            while (ship.Wet(new Spot(CellOf(nx), row - 1))) row--;
             ny = Math.Max(ny, row * Unit + MiddleUp);
         }
         if (!Clear(ship, nx, ny)) (nx, ny) = Clear(ship, nx, hero.Y) ? (nx, hero.Y) : (hero.X, hero.Y);
         return new Hero(nx, ny, nx - hero.X, ny - hero.Y, false, facing, Airborne: 0);
     }
-
-    private static int BodyCellAt(Ship ship, int x, int y) => CellOf(y - MiddleUp) * ship.Width + CellOf(x);
 
     /// <summary><paramref name="y"/> moved down by <paramref name="dy"/>, afloat: what only holds a fall (a floor, a ladder's top) holds nothing with no gravity, so only what stops a body does.</summary>
     private static int SwimDown(Ship ship, int x, int y, int dy)
@@ -921,14 +932,13 @@ public readonly record struct Hero(
     /// <summary>The cell a length in thousandths falls in, rounding down below zero too.</summary>
     private static int CellOf(int v) => Spot.Down(v, Unit);
 
-    private static int? StructureAt(Ship ship, int x, int y) =>
-        x < 0 || y < 0 || x >= ship.Width || y >= ship.Height ? null : ship.StructureAt(y * ship.Width + x);
+    /// <summary>The structure at (<paramref name="x"/>, <paramref name="y"/>), on the grid or off it; null past a closed edge (<see cref="Ship.StructureAt(Spot)"/>).</summary>
+    private static int? StructureAt(Ship ship, int x, int y) => ship.StructureAt(new Spot(x, y));
 
     /// <summary>
-    /// What a body stops in (<see cref="Trait.Blocks"/>, <see cref="Trait.BlocksFromBelow"/>: walls, shut doors and hatches), and
-    /// everything past the grid's edge: a shut hatch lies in the deck, holding a walk from above and stopping a body from below.
+    /// The first row of <paramref name="column"/> a hero stands on or stops at, from the top: its ground's top; the grid's height for
+    /// none. Read on a planet only (its fog's way in), where the grid is all there is.
     /// </summary>
-    /// <summary>The first row of <paramref name="column"/> a hero stands on or stops at, from the top: its ground's top; the grid's height for none.</summary>
     public static int TopOf(Ship ship, int column)
     {
         for (int row = 0; row < ship.Height; row++)
@@ -936,10 +946,14 @@ public readonly record struct Hero(
         return ship.Height;
     }
 
+    /// <summary>
+    /// What a body stops in (<see cref="Trait.Blocks"/>, <see cref="Trait.BlocksFromBelow"/>: walls, shut doors and hatches), and
+    /// everything past a closed edge: a shut hatch lies in the deck, holding a walk from above and stopping a body from below.
+    /// </summary>
     private static bool Solid(Ship ship, int x, int y) =>
         StructureAt(ship, x, y) is not int s || Structures.Is(s, Trait.Blocks | Trait.BlocksFromBelow);
 
-    /// <summary>Whether the cell at (<paramref name="x"/>, <paramref name="y"/>) has <paramref name="trait"/>; nothing past the grid's edge does.</summary>
+    /// <summary>Whether the cell at (<paramref name="x"/>, <paramref name="y"/>) has <paramref name="trait"/>; nothing off the grid does.</summary>
     private static bool Has(Ship ship, int x, int y, Trait trait) => StructureAt(ship, x, y) is int s && Structures.Is(s, trait);
 
     /// <summary>What a hero climbs (<see cref="Trait.Climbable"/>): a ladder, and an open hatch, a ladder of its own (0112).</summary>
