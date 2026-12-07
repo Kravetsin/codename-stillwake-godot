@@ -136,7 +136,7 @@ public class ThermometerTests
         w.Step(new EnterCell(spawn) { From = 0 });
         Assert.Equal(
             new ThermometerReading(Spec.Temperature.Hull, Spec.Temperature.BareLow, Spec.Temperature.BareHigh, -Spec.Temperature.Hull, 0, 3512,
-                Spec.Temperature.Normal + Spec.Temperature.Hull * Spec.Temperature.Sway),
+                Spec.Temperature.Normal + Spec.Temperature.Hull * Spec.Temperature.Sway, Layer: Spec.SpaceLayers.Home),
             Thermometers.Read(w.M.Crew, 0, w.M.Grid.SpotOf(spawn), 35.12f));
         w.Step(new Sim.Items.SetCreative(true));
         // The helmet's and the suit's degrees add up (gear-roles).
@@ -147,6 +147,26 @@ public class ThermometerTests
             int worn = Spec.Inventory.Slots + Spec.Inventory.Equipment.ToList().IndexOf(slot);
             w.Step(new Sim.Items.Move(new Sim.Items.Place(bag), new Sim.Items.Target(worn), 1) { From = 0 });
         }
-        Assert.Equal(new ThermometerReading(Spec.Temperature.Hull, -110, 50, 0, 0, Spec.Temperature.Normal), Thermometers.Read(w.M.Crew, 0, w.M.Grid.SpotOf(spawn), BodyHeat.Normal));
+        Assert.Equal(new ThermometerReading(Spec.Temperature.Hull, -110, 50, 0, 0, Spec.Temperature.Normal, Layer: Spec.SpaceLayers.Home), Thermometers.Read(w.M.Crew, 0, w.M.Grid.SpotOf(spawn), BodyHeat.Normal));
+    }
+
+    [Fact]
+    public void ItsHoverNamesTheLayerOfSpaceAboveTheDegreesOnTheShipAndNoneElsewhere()
+    {
+        // The layer the hero is in, by its altitude (space-layers): «Причал», «Изморозь», «Стужа» in Russian.
+        foreach (var (layer, name) in new[] { ("home", "Berth"), ("rime", "Rime"), ("frost", "Frost") })
+        {
+            var tip = Thermometers.Tip(new ThermometerReading(-120, -110, 50, 10, 0, Layer: layer));
+            Assert.Equal([name, "Here −120°", "Withstands down to −110°", "Withstands heat up to +50°"], tip.Lines.Select(l => l.Text));
+            Assert.Equal(Tone.Dim, tip.Lines[0].Tone);
+        }
+        Assert.Equal(3, Thermometers.Tip(new ThermometerReading(-120, -110, 50, 10, 0)).Lines.Count);
+        // Read by the hero's spot: frost 700 rows above the build zone's top, far to the side too.
+        var w = new TestWorld(Layout.Parse(["S"]).InWorld());
+        int spawn = w.M.Crew.Spawn;
+        w.Step(new EnterCell(spawn) { From = 0 });
+        var zone = w.M.Grid.Zone;
+        Assert.Equal(("frost", "rime", "home"), (Thermometers.Read(w.M.Crew, 0, new Spot(-4000, zone.Top - 700), 37).Layer,
+            Thermometers.Read(w.M.Crew, 0, new Spot(zone.Left, zone.Top - 128), 37).Layer, Thermometers.Read(w.M.Crew, 0, new Spot(zone.Left, zone.Top - 127), 37).Layer));
     }
 }

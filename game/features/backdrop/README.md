@@ -11,6 +11,7 @@ sky's pictures (`render/PlanetSky.cs`), both drawn by `render/Stars.cs`. Client 
 | --- | --- |
 | `logic/BackdropPlan.cs` | the generator: roles, ridges, patterns, belts, the layers' draws in order; its rng and hash |
 | `logic/GroundLine.cs` | the surface's top row per column, and its mean round the camera, wrapping |
+| `logic/LayerLook.cs` | space's look by the camera's altitude up the layers of space (space-layers), drawn by `render/Stars.cs` |
 | `BackdropAtlas.cs` | the pictures a land places, packed once into one texture at half the hi-res detail |
 | `BackdropLayer.cs` | one layer drawn once into its canvas item, its veil shader |
 | `BackdropView.cs` | the three layers made from a planet type, look and seed, laid each frame for the camera |

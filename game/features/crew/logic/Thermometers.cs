@@ -17,8 +17,9 @@ namespace Stillwake.Game.Features.Crew;
 /// <param name="Body">Its body's temperature, in hundredths of a degree (body-temperature).</param>
 /// <param name="Target">Where what it feels draws its body, in hundredths of a degree: past a death the body never stops short of it.</param>
 /// <param name="Gasp">The ticks left of its body's last breath past a death (<see cref="BodyHeat.GaspLeft"/>); 0 while none runs.</param>
+/// <param name="Layer">The layer of space it is in (space-layers, <c>ICrewQueries.LayerAt</c>), by its id; null off the ship.</param>
 public readonly record struct ThermometerReading(int Degrees, int Low, int High, int Felt, int Heat, int Body = Content.Temperature.Normal,
-    int Target = Content.Temperature.Normal, int Gasp = 0);
+    int Target = Content.Temperature.Normal, int Gasp = 0, string? Layer = null);
 
 /// <summary>
 /// What the vitals' thermometer says (the-thermometer, body-temperature): the hero's body to a tenth, calm at its normal,
@@ -33,7 +34,7 @@ public static class Thermometers
     /// </summary>
     public static ThermometerReading Read(ICrewQueries crew, int peer, Spot at, float body, int gasp = 0) =>
         new(crew.TemperatureAt(at), crew.LowOf(peer), crew.HighOf(peer), crew.Felt(peer, at), crew.Heat(peer, at), (int)MathF.Round(body * 100),
-            (int)MathF.Round(BodyHeat.Target(crew.Felt(peer, at), crew.Heat(peer, at)) * 100), gasp);
+            (int)MathF.Round(BodyHeat.Target(crew.Felt(peer, at), crew.Heat(peer, at)) * 100), gasp, crew.LayerAt(at));
 
     /// <summary>How far the body's last breath has gone, 0 at its start to 1 at its end, from its <paramref name="gasp"/> ticks left; −1 while none runs.</summary>
     public static float Breath(int gasp) => gasp > 0 ? Math.Clamp(1 - gasp / (float)Content.Crew.LastBreath, 0, 1) : -1;
@@ -112,10 +113,18 @@ public static class Thermometers
     /// <summary>A place's degrees as they are written: a true minus below zero, a plus above it, the degree sign: −50°, 0°, +20°.</summary>
     public static string Reading(int degrees) => ItemCards.Signed(degrees) + "°";
 
-    /// <summary>The hover: the body, the degrees where it stands, and the coldest and the hottest it withstands, each red while it is crossed.</summary>
+    /// <summary>
+    /// The hover: the body, the layer of space it is in on the ship (space-layers), the degrees where it stands, and the coldest and the
+    /// hottest it withstands, each red while it is crossed.
+    /// </summary>
     public static Tip Tip(ThermometerReading read) =>
-        new(Body(Shown(read.Body / 100f)),
-            new TipLine(T("crew.here", ("n", Reading(read.Degrees))), Tone.Dim),
-            new TipLine(T("crew.withstands", ("n", ItemCards.Degrees(read.Low))), read.Felt > 0 ? Tone.Bad : Tone.Dim),
-            new TipLine(T("crew.withstandsHeat", ("n", ItemCards.Signed(read.High))), read.Heat > 0 ? Tone.Bad : Tone.Dim));
+        new(Body(Shown(read.Body / 100f)), [.. Lines(read)]);
+
+    private static IEnumerable<TipLine> Lines(ThermometerReading read)
+    {
+        if (read.Layer is { } layer) yield return new TipLine(T("layer." + layer), Tone.Dim);
+        yield return new TipLine(T("crew.here", ("n", Reading(read.Degrees))), Tone.Dim);
+        yield return new TipLine(T("crew.withstands", ("n", ItemCards.Degrees(read.Low))), read.Felt > 0 ? Tone.Bad : Tone.Dim);
+        yield return new TipLine(T("crew.withstandsHeat", ("n", ItemCards.Signed(read.High))), read.Heat > 0 ? Tone.Bad : Tone.Dim);
+    }
 }

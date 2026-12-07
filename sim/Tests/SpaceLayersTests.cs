@@ -97,6 +97,18 @@ public class SpaceLayersTests
         }
     }
 
+    [Fact]
+    public void CrewNamesTheLayerAtASpotOnTheShipAndNoneOnAPlanet()
+    {
+        // What the thermometer's hover names (space-layers): by altitude alone on the ship, nothing where space has no layers.
+        var w = World();
+        var zone = w.M.Grid.Zone;
+        Assert.Equal((Layers.Home, Layers.Home, Layers.Rime, Layers.Frost), (w.M.Crew.LayerAt(new Spot(0, zone.Bottom + 500)),
+            w.M.Crew.LayerAt(At(-9000, 127)), w.M.Crew.LayerAt(At(9000, 128)), w.M.Crew.LayerAt(At(0, 640))));
+        w.M.Crew.Where = new TemperatureTests.On(Content.Surfaces.TestStrip);
+        Assert.Null(w.M.Crew.LayerAt(At(0, 640)));
+    }
+
     // The gear (gear-roles, body-temperature): a body passes out once its target, 0.2° a degree felt under normal, is past 28°.
 
     /// <summary>The degrees felt past which a body freezes: its target under <c>Temperature.ColdDeath</c>.</summary>

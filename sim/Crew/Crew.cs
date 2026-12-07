@@ -84,6 +84,11 @@ public interface ICrewQueries
     /// </summary>
     int TemperatureAt(Spot at);
     /// <summary>
+    /// The id of the layer of space <paramref name="at"/> is in by its altitude (space-layers, <c>Content.SpaceLayers</c>): what
+    /// the far field spawns there and the thermometer names; null on a surface without layers (a planet, a vessel).
+    /// </summary>
+    string? LayerAt(Spot at);
+    /// <summary>
     /// The thousandths of its speed a hero walks and runs at <paramref name="at"/>: <c>SkyNow.Pace</c> where the sky's chill
     /// reaches (<see cref="TemperatureAt"/>'s open sky), so a storm slows it out in the open and not under a back wall; whole elsewhere.
     /// </summary>
@@ -571,6 +576,8 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
         int degrees = Rules is Content.PlanetType planet ? Terrain.TemperatureOf(planet, at.Y) : Rules.Floats ? Afloat(at) : Rules.Temperatures[0];
         return OpenSky(at) ? degrees - _sky.Now.Chill : degrees;
     }
+
+    public string? LayerAt(Spot at) => Rules.Layers is { } layers ? Altitudes.LayerAt(layers, _grid.AltitudeOf(at)).Id : null;
 
     public int PaceAt(Spot at) => Aired(at) || !OpenSky(at) ? 1000 : _sky.Now.Pace;
 

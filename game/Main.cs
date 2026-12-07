@@ -707,6 +707,7 @@ public partial class Main : Node2D, ITogether
         _pieceEase.Frame(client.Id != Sim.Debris.DebrisModule.HostPlayer, client.World.Tick, session.Drift, delta * 1000);
         Snap(client);
         _stars.Seconds = (client.World.Tick + session.Progress) / World.TicksPerSecond;
+        _stars.Layers(_m.Rules.Layers, _m.Grid);
         _stars.Warp = Features.Landing.Warp.Depth(_m.Landing.Course?.TicksLeft, Content.Landing.FlightTicks, session.Progress);
         if (_allocs != null) _allocs.Counting = client.World.Tick > 5 * World.TicksPerSecond;
         if (_role != "alone" && client.World.Tick / 100 != before / 100) Log($"tick {client.World.Tick} hash {client.World.Hash():x16}");

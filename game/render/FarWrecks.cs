@@ -43,6 +43,21 @@ public partial class FarWrecks : DriftLayer
         return fine;
     }
 
+    private static readonly Color Tint = new(WreckTint.R, WreckTint.G, WreckTint.B);
+    private (Color Space, Color Tint) _look = (Space, Tint);
+
+    /// <summary>
+    /// Space's colour and the wrecks' tint by a layer of space's look (space-layers, <c>LayerLook</c>), null for today's: drawn again
+    /// only when it changes.
+    /// </summary>
+    public void Look((Color Space, Color Tint)? look)
+    {
+        var now = look ?? (Space, Tint);
+        if (now == _look) return;
+        _look = now;
+        QueueRedraw();
+    }
+
     protected override void DrawSpot(Vector2 at, uint hash)
     {
         float big = Scatter.Next(ref hash);
@@ -50,8 +65,7 @@ public partial class FarWrecks : DriftLayer
         float turn = Scatter.Next(ref hash) * Mathf.Tau;
         bool flip = Scatter.Next(ref hash) < 0.5f;
         // The biggest are the nearest: a little lighter, standing out of space more.
-        var tint = new Color(WreckTint.R, WreckTint.G, WreckTint.B);
-        var colour = Space.Lerp(tint, Mathf.Lerp(WreckFar, WreckNear, big));
+        var colour = _look.Space.Lerp(_look.Tint, Mathf.Lerp(WreckFar, WreckNear, big));
         var whole = new Transform2D(turn, new Vector2(flip ? -scale : scale, scale), 0, at);
         var core = _cores[(int)(Scatter.Next(ref hash) * _cores.Length)];
         int count = (int)(Scatter.Next(ref hash) * (WreckPiecesMost + 1));

@@ -32,6 +32,10 @@ public static partial class En
         ["crew.withstands"] = "Withstands down to {n}°",
         ["crew.withstandsHeat"] = "Withstands heat up to {n}°",
         ["crew.here"] = "Here {n}",
+        // The layers of space the thermometer names on the ship (space-layers), by their ids.
+        ["layer.home"] = "Berth",
+        ["layer.rime"] = "Rime",
+        ["layer.frost"] = "Frost",
         ["markers.home"] = "Lifepod",
         ["markers.friend"] = "Crewmate",
         ["markers.ping"] = "A marked spot",

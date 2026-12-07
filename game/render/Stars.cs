@@ -25,9 +25,13 @@ public partial class Stars : CanvasLayer
     private const float StreakLength = 220;
     /// <summary>How much of the camera's movement the stars follow.</summary>
     private const float Parallax = 0.08f;
-    private static readonly Color Star = new(223 / 255f, 232 / 255f, 245 / 255f);
+    private static readonly Color Star = new(Backdrop.StarColour.R, Backdrop.StarColour.G, Backdrop.StarColour.B);
 
     private readonly Sprite2D _sky;
+    /// <summary>Space's own colour where a layer of space turns it from the clear colour's (space-layers): hidden at today's.</summary>
+    private readonly ColorRect _space = new() { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
+    /// <summary>Frost's pale glare falling from the top of the screen, over the dust (space-layers): hidden while there is none.</summary>
+    private readonly ColorRect _glare = new() { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore, Material = new ShaderMaterial { Shader = GlareShader } };
     /// <summary>A stretch of space's far picture, behind the far wrecks (<see cref="StretchLooks"/>): none till one comes.</summary>
     private readonly StretchBackdrop _far = new() { Visible = false };
     /// <summary>A planet's sky behind its ground, drawn over the screen in place of space (0076, 0079); its set's pictures.</summary>
@@ -44,10 +48,12 @@ public partial class Stars : CanvasLayer
         // After every node at the default priority, the camera among them: its centre is this frame's.
         ProcessPriority = 1;
         _sky = Sky();
+        AddChild(_space);
         AddChild(_sky);
         AddChild(_far);
         AddChild(_wrecks);
         AddChild(_dust);
+        AddChild(_glare);
         AddChild(_streaks);
     }
 
@@ -66,7 +72,58 @@ public partial class Stars : CanvasLayer
         TextureRepeat = CanvasItem.TextureRepeatEnum.Enabled,
         // The project draws nearest: a star would hold still and jump a whole pixel every few frames.
         TextureFilter = CanvasItem.TextureFilterEnum.Linear,
+        Material = new ShaderMaterial { Shader = StarShader },
     };
+
+    /// <summary>
+    /// The stars in their colour (<c>tint</c>), brightness (<c>bright</c>) and the share of them shown (<c>share</c>), the dimmest gone
+    /// first, as the page drew them (space-layers): a star's own brightness is its texel's red over its alpha (<see cref="MakeTile"/>).
+    /// </summary>
+    private static readonly Shader StarShader = new()
+    {
+        Code = $$"""
+            shader_type canvas_item;
+            uniform vec3 tint = vec3({{Num(Star.R)}}, {{Num(Star.G)}}, {{Num(Star.B)}});
+            uniform float bright = 1.0;
+            uniform float share = 1.0;
+            varying vec4 modulated;
+            void vertex() { modulated = COLOR; }
+            void fragment() {
+                vec4 t = texture(TEXTURE, UV);
+                float own = t.a > 0.0 ? t.r / t.a : 0.0;
+                float rank = 1.0 - clamp((own - 0.2) / 0.55, 0.0, 1.0);
+                COLOR = modulated * vec4(tint, min(1.0, t.a * bright) * clamp((share * 1.12 - rank) / 0.12, 0.0, 1.0));
+            }
+            """,
+    };
+
+    /// <summary>
+    /// The glare over a screen (space-layers, «Блик»): <c>amount</c> of <c>colour</c> at the top, gone four fifths down, falling as a
+    /// power of 1.5, stirred ±15 % by a soft value noise that drifts with the far plane (<c>drift</c>, screen pixels).
+    /// </summary>
+    private static readonly Shader GlareShader = new()
+    {
+        Code = """
+            shader_type canvas_item;
+            uniform float amount = 0.0;
+            uniform vec3 colour = vec3(1.0);
+            uniform vec2 drift = vec2(0.0);
+            uniform vec2 screen = vec2(1280.0, 720.0);
+            float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+            float value(vec2 p) {
+                vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+                return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+            }
+            void fragment() {
+                vec2 g = (UV * screen + drift) * (1.7 / 8.0);
+                float m = 0.5 * value(g / 32.0) + 0.3 * value(g / 16.0 + 17.0) + 0.2 * value(g / 8.0 + 41.0);
+                float v = clamp(1.0 - UV.y / 0.8, 0.0, 1.0);
+                COLOR = vec4(colour, amount * pow(v, 1.5) * (0.85 + 0.3 * m));
+            }
+            """,
+    };
+
+    private static string Num(float v) => v.ToString("0.0000", System.Globalization.CultureInfo.InvariantCulture);
 
     private static readonly ImageTexture TileOfStars = MakeTile();
 
@@ -74,12 +131,14 @@ public partial class Stars : CanvasLayer
     {
         var rng = new RandomNumberGenerator { Seed = 7 };
         var image = Image.CreateEmpty(Tile, Tile, false, Image.Format.Rgba8);
-        // Clear in the stars' own colour: filtered toward black, a star between two pixels would dim twice over.
-        image.Fill(new Color(Star, 0));
+        // A texel holds its star's coverage in alpha and its own brightness times that in red: filtered between two pixels, red over
+        // alpha is still the star's brightness, which the shader ranks by; its colour is the shader's (StarShader).
+        image.Fill(new Color(0, 0, 0, 0));
         for (int i = 0; i < Count; i++)
         {
             int size = rng.Randf() < 0.15f ? 2 : 1;
-            var colour = new Color(Star, 0.2f + rng.Randf() * 0.55f);
+            float alpha = 0.2f + rng.Randf() * 0.55f;
+            var colour = new Color(alpha * alpha, 0, 0, alpha);
             int x = rng.RandiRange(0, Tile - size), y = rng.RandiRange(0, Tile - size);
             image.FillRect(new Rect2I(x, y, size, size), colour);
         }
@@ -174,6 +233,55 @@ public partial class Stars : CanvasLayer
     /// <summary>The world's time, in seconds of ticks, that the far wrecks and the dust have drifted by: every peer's alike.</summary>
     public double Seconds { get; set; }
 
+    private Content.Layering? _layering;
+    private Sim.Grid.IGridQueries? _grid;
+    private SpaceLook _look = LayerLook.Today;
+
+    /// <summary>
+    /// The surface's layers of space and its grid (space-layers): the backdrop takes the look of the camera's altitude
+    /// (<see cref="LayerLook"/>); today's with no layers, a planet's or a vessel's.
+    /// </summary>
+    public void Layers(Content.Layering? layering, Sim.Grid.IGridQueries grid) => (_layering, _grid) = (layering, grid);
+
+    /// <summary>The look at the camera's <paramref name="centre"/>, in pixels of the world: shown once it changes, a few lerps a frame.</summary>
+    private void Look(Vector2 centre, Vector2 screen, float zoom)
+    {
+        var look = _layering is { } layering && _grid is { } grid && _tops == null
+            ? LayerLook.At(layering, grid.AltitudeOf(new Sim.Spot(0, 0)) - centre.Y / ShipCamera.Cell)
+            : LayerLook.Today;
+        if (look.Glare > 0.003f)
+        {
+            _glare.Size = screen;
+            var drift = new Vector2(centre.X * zoom * WashParallax + WashDrift * (float)Seconds, centre.Y * zoom * WashParallax);
+            ((ShaderMaterial)_glare.Material).SetShaderParameter("drift", drift);
+            ((ShaderMaterial)_glare.Material).SetShaderParameter("screen", screen);
+        }
+        _space.Size = screen;
+        if (look == _look) return;
+        _look = look;
+        bool today = look == LayerLook.Today;
+        _space.Visible = !today;
+        _space.Color = Colour(look.Space);
+        var stars = (ShaderMaterial)_sky.Material;
+        stars.SetShaderParameter("tint", new Vector3(look.Star.R, look.Star.G, look.Star.B));
+        stars.SetShaderParameter("bright", look.StarBright);
+        stars.SetShaderParameter("share", look.StarShare);
+        _wrecks.Look(today ? null : (Colour(look.Space), Colour(look.Wreck)));
+        _dustTint = new Color(look.DustColour.R / Backdrop.DustColour.R, look.DustColour.G / Backdrop.DustColour.G, look.DustColour.B / Backdrop.DustColour.B, look.Dust);
+        _glare.Visible = look.Glare > 0.003f;
+        var glare = (ShaderMaterial)_glare.Material;
+        glare.SetShaderParameter("amount", look.Glare);
+        glare.SetShaderParameter("colour", new Vector3(look.GlareColour.R, look.GlareColour.G, look.GlareColour.B));
+    }
+
+    /// <summary>The dust's colour and amount by the look, over its own (<see cref="Backdrop.DustColour"/>): white and whole at today's.</summary>
+    private Color _dustTint = Colors.White;
+
+    /// <summary>How much of the camera's movement the glare's noise follows, and how fast it drifts, in screen pixels a second: the page's washes'.</summary>
+    private const float WashParallax = 0.05f, WashDrift = 2f;
+
+    private static Color Colour((float R, float G, float B) c) => new(c.R, c.G, c.B);
+
     public override void _Process(double delta)
     {
         _stream = (_stream + (float)delta * Speed * (1 + (WarpSpeed - 1) * Warp)) % Tile;
@@ -193,8 +301,10 @@ public partial class Stars : CanvasLayer
         _far.Follow(centre, zoom, screen, Seconds);
         _wrecks.Follow(centre, zoom, screen, Seconds);
         _dust.Follow(centre, zoom, screen, Seconds);
+        Look(centre, screen, zoom);
         // Left behind as the warp builds: they drift with the ship's orbit, not its flight.
-        _wrecks.Modulate = _dust.Modulate = new Color(1, 1, 1, 1 - Warp);
+        _wrecks.Modulate = new Color(1, 1, 1, 1 - Warp);
+        _dust.Modulate = _dustTint with { A = _dustTint.A * (1 - Warp) };
         _streaks.Show(Warp, (float)delta, screen, _sky.Visible);
     }
 

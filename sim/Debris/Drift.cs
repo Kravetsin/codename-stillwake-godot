@@ -503,7 +503,7 @@ public sealed partial class DebrisModule
                 : from.Y + (int)Random.Below((uint)(to.Y - from.Y + 1));
             int x = at.X + (across ? (side == 0 ? depth : -depth) : offset);
             int y = at.Y + (across ? offset : (side == 2 ? -depth : depth));
-            string layer = LayerAt(new Spot(x, y));
+            string layer = _crew.LayerAt(new Spot(x, y)) ?? Content.SpaceLayers.Home;
             var item = KindOf(zone, x, y, hull, layer);
             int speed = zone.DriftMin + (int)Random.Below((uint)(zone.DriftMax - zone.DriftMin + 1));
             if (new Spot(x, y).Reached(_grid.Width, _grid.Height) != new Spot(x, y) || InStream(x, y, hull) || InView(x, y)) continue;
@@ -525,9 +525,6 @@ public sealed partial class DebrisModule
             count += 1;
         }
     }
-
-    /// <summary>The id of the layer of space at <paramref name="at"/> by its altitude (space-layers); <c>home</c> on a kind without layers.</summary>
-    private string LayerAt(Spot at) => Rules.Layers is { } layers ? Altitudes.LayerAt(layers, _grid.AltitudeOf(at)).Id : Content.SpaceLayers.Home;
 
     private bool InStream(int x, int y, (int Left, int Right, int Top, int Bottom) hull) => InStream(x, y, hull, Content.Debris.Zones, _running);
 
