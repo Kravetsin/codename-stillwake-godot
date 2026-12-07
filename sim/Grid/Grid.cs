@@ -109,6 +109,11 @@ public interface IGridQueries
     /// <summary>Where <paramref name="cell"/>, one on the grid, is in the plane.</summary>
     Spot SpotOf(int cell);
     /// <summary>
+    /// <paramref name="at"/>'s altitude in space (space-layers): its rows above the build zone's top, negative under it. The one place a
+    /// spot becomes an altitude: the ship never climbs, so the zone's top is altitude 0.
+    /// </summary>
+    int AltitudeOf(Spot at);
+    /// <summary>
     /// The structure at <paramref name="at"/>: on the grid, its cell's; off it <see cref="Structure.Empty"/>, as past a cell's edge: none
     /// is stored there, and whether it is solid is <see cref="Solid(Spot)"/>'s answer.
     /// </summary>
@@ -468,6 +473,8 @@ public sealed partial class GridModule : Module<GridState>, IGridQueries, IGridO
         at.X >= 0 && at.Y >= 0 && at.X < State.Width && at.Y < State.Height ? at.Y * State.Width + at.X : null;
 
     public Spot SpotOf(int cell) => new(cell % State.Width, cell / State.Width);
+
+    public int AltitudeOf(Spot at) => State.Zone.Top - at.Y;
 
     /// <summary>The one answer for outside the grid (space-layers): open space on a surface whose kind has debris, the ship's; solid elsewhere.</summary>
     private bool OpenOutside => Rules.Debris;

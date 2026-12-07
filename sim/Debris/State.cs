@@ -15,6 +15,11 @@ public sealed class Piece
     [JsonInclude] public int Id { get; internal set; }
     /// <summary>The zone it spawned in, by its id in <c>Debris.Zones</c>: the stream past the ship, or the far field round the heroes.</summary>
     [JsonInclude] public string Zone { get; internal set; } = "";
+    /// <summary>
+    /// The layer of space it spawned in (<c>Content.SpaceLayers</c>), kept wherever it is towed: a far piece's above <c>home</c>, by its
+    /// spawn's altitude. Null, and unwritten, for <c>home</c>: every other zone's, a far one there and one spawned before layers (<c>DebrisModule.LayerOf</c>).
+    /// </summary>
+    [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Layer { get; internal set; }
     /// <summary>The item it is: salvage caught as itself, a container that opens when caught, or wreckage broken with an axe.</summary>
     [JsonInclude] public string Item { get; internal set; } = "";
     [JsonInclude] public int X { get; internal set; }

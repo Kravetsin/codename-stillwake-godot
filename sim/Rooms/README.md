@@ -58,7 +58,7 @@ from `packages/sim/src/modules/rooms`; its rules hold here unchanged.
 - **Queries** (`IRoomsQueries`, what a module depending on rooms receives): `RoomAt(cell)` — a room's id, `Space`, or null for a solid cell or off the grid;
   `Afloat(cell)` — whether something there floats: in `Space`, or in a room before no back wall ([no-back-wall-floats](../../docs/decisions/2026-11-04-no-back-wall-floats.md)), on a kind of surface that floats (the ship's), never on a
   planet, whose gravity holds everywhere (0076; `Items`' stacks and the client's hero read it); both by spot too: off the grid, `Space` and afloat where the grid
-  is open space (the ship), null and not afloat where it is solid (space-layers);
+  is open space (the ship), null and not afloat where it is solid (open-space);
   `RoomById(id)`; `All`, in id order, a new list whenever the rooms or their openings are found again;
   `RoomOfCells` — every cell at once, live and read-only: a room's id, `Space` or `Solid`, for a
   module walking every cell (`atmosphere`); `Version`, bumped each time rooms are found again, never

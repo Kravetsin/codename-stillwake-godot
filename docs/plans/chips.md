@@ -136,7 +136,7 @@ Chips are never crafted (u, leaning): every one drops, straight into the board's
 |---|---|
 | starting layer | air only (u); biohack too? (open) |
 | upper layers, once the jetpack makes charge matter | charge joins (u) |
-| layer ids | from the space-layers plan |
+| layer ids | `home`, `rime`, `frost` ([space-layers](../decisions/2026-12-07-space-layers.md), `IDebrisQueries.LayerOf`) |
 | a stretch (contraband drift, ice belt) | only its own unique chips, none of the usual (u: the player must notice the event is special) |
 | debris cluster full of mobs, cleared then looted (u, later) | its own pool |
 

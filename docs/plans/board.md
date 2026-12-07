@@ -137,7 +137,7 @@ player makes it, but the fuzz must not throw. `SetCores` with `n` below 0 or a b
 (open in co-op). No breaker (`FloorStack.Nobody`: a creature's shot, a meteor) or an empty pool: no drop and no Rng drawn,
 so rock, soil and ice keep today's Rng stream. Otherwise the toy's rule: chance `min(1000, 5 × hp)` permille; then
 `1 + hp / 10` (rounded down) tier rolls, the best wins; the family from the pool Content gives for the piece and the
-place. Today one pool, none for rock, soil, ice and contraband crates; the space-layers plan fills the lookup. The
+place. Today one pool, none for rock, soil, ice and contraband crates; the lookup by layer (`IDebrisQueries.LayerOf`, [space-layers](../decisions/2026-12-07-space-layers.md)) is still to fill. The
 world's Rng. The chip goes into storage with `NextChip`.
 
 **Merge (stage 2):** each of the four is a quarter of the chance for its branch; the base tier is their average, a half

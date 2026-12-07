@@ -39,6 +39,12 @@ public static class Surfaces
         /// </summary>
         public IReadOnlyList<int> Temperatures { get; init; } = [Temperature.Space];
 
+        /// <summary>
+        /// Its layers of space (space-layers): afloat above its build zone the degrees by altitude, and the far field's kinds by the
+        /// layer a piece spawns in; null for a kind without, its space the field's (<see cref="Field"/>).
+        /// </summary>
+        public Layering? Layers { get; init; }
+
         /// <summary>Its day and night (2026-11-07-night-chills); null where there is none: the ship.</summary>
         public Content.Sky.Cycle? Cycle { get; init; }
 
@@ -108,6 +114,7 @@ public static class Surfaces
         MeteorsBeforeLanding = Content.Meteors.BeforeLanding,
         Flares = MagneticFlares.StartingSpace,
         Stretches = Content.Stretches.Ship,
+        Layers = SpaceLayers.Ship,
     };
 
     /// <summary>

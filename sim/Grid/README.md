@@ -10,7 +10,7 @@
 | `Grid.cs` | The ship's cells in layers. |
 | `Grown.cs` | What a save holds of a grown surface's grid (0077): its size and zone, its machines, and the cells changed since … |
 
-The ship as cells in ship-local coordinates, layer by layer; rooms, pipes and air are read from here. Depends on nothing.
+The ship as cells, layer by layer; rooms, pipes and air read it. Depends on nothing.
 
 - **Size and zone:** the map's, fixed: a new world `Content.World`, the zone and `World.Rim` round it, the wreck
   centred; an old save's 2048×1024 (open-space). The zone (`Layout.Zone`, 0048): where things are built, a test map's all.
@@ -42,10 +42,10 @@ once. A machine needs every footprint cell free of structure and machines; a bac
   `BackLayer`, `BackMaterialLayer`); `StructureAt`, `WallAt` / `BackAt` (the `Material`, null for none), `GrownBack` (0084).
 - **Traits per cell:** `Blocks`, `Supports`, `Climbable`, `Seals`, `BlocksLight`, `Solid` (blocks or supports), `Footing`
   (solid, no doorway; machines-stand); past the grid all block and are solid, nothing else.
-- **Spots:** `CellOf(spot)` (null off the grid), `SpotOf(cell)`; by spot `Solid`, `Blocks`, `BackAt` (`StructureAt` empty): open
-  space off the ship's grid, wall and hull off others.
+- **Spots:** `CellOf(spot)` (null off the grid), `SpotOf(cell)`, `AltitudeOf(spot)` (zone top minus row, the only one; space-layers);
+  by spot `Solid`, `Blocks`, `BackAt` (`StructureAt` empty): open space off the ship's grid, wall and hull off others.
 - **Machines:** `MachineAt`, `MachineById`, `Machines`, `MachinesWith(trait)` (one `MachineTrait`, id order: what a system walks, 0113), `MachinesOf(kind)` (id order: one kind's own rule, the analyzer's), `PortsOf(machine)` (0109), `PortAt(cell)` (its way and fluid, typed-ports).
-- **Pieces:** `Footprint(kind, cell)` — what a machine or piece would cover from that top-left, null when it does not fit;
+- **Pieces:** `Footprint(kind, cell)` — what a machine or piece covers from that top-left, null if it does not fit;
   `PieceOf(cell)` — the cells taken apart with it: its build's piece, columns paired from its row's run of the same (a
   doorway's group), rows from its column's top; any other structure its own cell.
 - `PlacementProblem(cell, placement)`: a machine with an `Exhaust` (the engine) also needs, in every row of its footprint, one
@@ -71,7 +71,7 @@ once. A machine needs every footprint cell free of structure and machines; a bac
 
 A structure's map character is its spec's `Char` (`#` wall, `=` floor, `H` ladder, `D`/`d` door, `h`/`o` hatch, `_`/`~` launch
 platform, `%` the grate); `-` pipe, `v`/`x` valve, a machine by its spec's `Char`. A machine is drawn as its whole footprint. Every character
-but a space has a back wall of the default hull, a solar panel's and a net's excepted. Machines take ids by their top-left cells in reading order.
+but a space has a back wall of the default hull, a solar panel's and a net's excepted. Machines take ids by top-left cell in reading order.
 
 Maps are drawn a character a 16 px cell and doubled (`Layout.Doubled()`): a character fills its 2×2 cells, a `Flat` structure
 (floor, hatch) its top row only, `S` its bottom-left, a conduit its top-left toward its neighbours. A test of a rule per cell
@@ -85,8 +85,8 @@ through as its back wall: no second lump of ore.
 ## Invariants
 
 - Machines never overlap and stand only on cells without structure; `Occupancy`, `ById` and `ByKind` match `Machines`.
-- Machine ids only grow and are never reused.
-- Every write goes through `Set`, which logs it and bumps `Version`; `ChangedSince(v)` names exactly what differs since `v`.
+- Machine ids only grow, never reused.
+- Every write goes through `Set`: logged, `Version` bumped; `ChangedSince(v)` names exactly what differs since `v`.
 - Nothing is put outside `Zone` but by `Lay`; `Built` is the tight box of everything after any change and any load.
 - Stored codes are the save format: never renumber them.
 - A doorway is a door or a hatch (0111), its shape derived (`Doorways`): a door cell joins the door cells above and below

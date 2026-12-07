@@ -92,9 +92,9 @@ and constants; the rest in `///` summaries.
   hide them. Unlit.
   - *Stars*: a filtered tile over the screen, a screen pixel a star at any zoom, streaming on local time; in
     the ship's flight (`Warp`) 60 times faster, torn into lines, wrecks and dust faded.
-  - *Far wrecks*: each a core of one of the wrecks' pictures (`art/debris`), up to five pieces round it.
-    One grey mipmapped atlas made at start, lightness lifted to `WreckLift`, tinted between space's clear colour and
-    `WreckTint` by size; soft, never outlined.
+  - *Far wrecks*: each a core of a wreck's picture (`art/debris`), up to five pieces round it.
+    One grey mipmapped atlas made at start, lightness lifted to `WreckLift`, tinted by size in a shader between space and
+    `WreckTint`, or a layer's look's; soft, never outlined.
   - *Dust*: specks one or two screen pixels wide at every zoom, drawn filtered so they glide by fractions of a pixel;
     faster than the wrecks, slower than the debris.
 - **A plane** (`DriftLayer`): a point `(x, y)` is on screen at `screen/2 + ((x, y) − centre) × zoom`, the centre

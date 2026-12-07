@@ -10,6 +10,12 @@ namespace Stillwake.Game;
 /// </summary>
 public static class Backdrop
 {
+    /// <summary>Space's own colour behind the stars: the project's clear colour (<c>project.godot</c>), today's look.</summary>
+    public static readonly (float R, float G, float B) Space = (11 / 255f, 15 / 255f, 23 / 255f);
+
+    /// <summary>The stars' colour (<c>Stars</c>).</summary>
+    public static readonly (float R, float G, float B) StarColour = (223 / 255f, 232 / 255f, 245 / 255f);
+
     public const float WreckParallax = 0.3f, WreckDrift = 5f, WreckMean = 1f;
     public const int WreckTile = 560;
 

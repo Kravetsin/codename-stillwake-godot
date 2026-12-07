@@ -362,7 +362,7 @@ stale. Read an ADR only when a README, plan or this list points you to it. A new
 | [raw-tool-pictures](2026-11-14-raw-tool-pictures.md) | Held tools ship their picked reference's own paint | accepted |  |
 | [salvage-tools-raw](2026-11-14-salvage-tools-raw.md) | Cutter, spear and sledgehammer drawn raw | accepted | homemade-cutter (in part) |
 | [spear-effects](2026-11-14-spear-effects.md) | The spear's effects | accepted |  |
-| [temperature-gradients](2026-11-14-temperature-gradients.md) | Temperature gradients: colder away from the ship, smooth down the bands | accepted | body-temperature (in part) |
+| [temperature-gradients](2026-11-14-temperature-gradients.md) | Temperature gradients: colder away from the ship, smooth down the bands | accepted | body-temperature, space-layers (in part) |
 | [temperature-in-degrees](2026-11-14-temperature-in-degrees.md) | Temperature in degrees | accepted | body-temperature, gear-roles (in part) |
 | [the-thermometer](2026-11-14-the-thermometer.md) | The thermometer: a frost star and the degrees, a row under the charge | superseded | body-temperature, hud-dials |
 | [tool-card-pictures](2026-11-14-tool-card-pictures.md) | A tool's card shows its picture enlarged | accepted |  |
@@ -449,4 +449,5 @@ stale. Read an ADR only when a README, plan or this list points you to it. A new
 | [terminal-market](2026-12-04-terminal-market.md) | The black market is a terminal: every lot open, paid in credits and resources, sold to at once | accepted |  |
 | [satiety-bar](2026-12-05-satiety-bar.md) | One satiety bar in kcal, no food buffs | accepted |  |
 | [chip-board](2026-12-06-chip-board.md) | The chip board: each hero's processor of chips | accepted |  |
-| [open-space](2026-12-07-open-space.md) | Open space | accepted |  |
+| [open-space](2026-12-07-open-space.md) | Open space | accepted | space-layers (in part) |
+| [space-layers](2026-12-07-space-layers.md) | Space layers | accepted |  |

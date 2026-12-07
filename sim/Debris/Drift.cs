@@ -477,9 +477,9 @@ public sealed partial class DebrisModule
     /// <summary>
     /// Round each hero in id order, out past every stream's box, that has fewer than its share in its keep
     /// box, while the zone is under its cap: a point on the ring round its reported spot, drawn as its
-    /// side, the offset along it and the depth across, then a kind by the tier its distance from the hull
-    /// picks and a speed. A point past the reach, in a stream's box or in any hero's view spawns nothing,
-    /// its draws taken all the same; off the grid it spawns as on it (space-layers). It goes by <see cref="Kept"/>.
+    /// side, the offset along it and the depth across, then a kind by the point's layer of space, in <c>home</c> by the tier
+    /// its distance from the hull picks, and a speed; the piece keeps that layer. A point past the reach, in a stream's box or
+    /// in any hero's view spawns nothing, its draws taken all the same; off the grid it spawns as on it (space-layers). It goes by <see cref="Kept"/>.
     /// </summary>
     private void SpawnAround(DebrisZone zone, AroundHeroes around, (int Left, int Right, int Top, int Bottom) hull)
     {
@@ -503,7 +503,8 @@ public sealed partial class DebrisModule
                 : from.Y + (int)Random.Below((uint)(to.Y - from.Y + 1));
             int x = at.X + (across ? (side == 0 ? depth : -depth) : offset);
             int y = at.Y + (across ? offset : (side == 2 ? -depth : depth));
-            var item = KindOf(zone, x, y, hull);
+            string layer = _crew.LayerAt(new Spot(x, y)) ?? Content.SpaceLayers.Home;
+            var item = KindOf(zone, x, y, hull, layer);
             int speed = zone.DriftMin + (int)Random.Below((uint)(zone.DriftMax - zone.DriftMin + 1));
             if (new Spot(x, y).Reached(_grid.Width, _grid.Height) != new Spot(x, y) || InStream(x, y, hull) || InView(x, y)) continue;
             int start = x * Unit + Unit / 2;
@@ -511,6 +512,7 @@ public sealed partial class DebrisModule
             {
                 Id = s.NextId,
                 Zone = zone.Id,
+                Layer = layer == Content.SpaceLayers.Home ? null : layer,
                 Item = item,
                 X = start,
                 Y = y * Unit + Unit / 2,
@@ -583,14 +585,17 @@ public sealed partial class DebrisModule
         return tier;
     }
 
-    /// <summary>A kind drawn by weight, one draw, from <see cref="TierOf"/>'s tier, walking its kinds in order.</summary>
-    private string KindOf(DebrisZone zone, int x, int y, (int Left, int Right, int Top, int Bottom) hull)
+    /// <summary>
+    /// A kind drawn by weight, one draw, walking its kinds in order: <paramref name="layer"/>'s if the zone lists it (space-layers),
+    /// else <see cref="TierOf"/>'s tier's.
+    /// </summary>
+    private string KindOf(DebrisZone zone, int x, int y, (int Left, int Right, int Top, int Bottom) hull, string layer = Content.SpaceLayers.Home)
     {
-        var tier = TierOf(zone, x, y, hull);
+        var kinds = zone.KindsIn(layer) ?? TierOf(zone, x, y, hull).Kinds;
         int total = 0;
-        foreach (var (_, weight) in tier.Kinds) total += weight;
+        foreach (var (_, weight) in kinds) total += weight;
         int roll = (int)Random.Below((uint)total);
-        foreach (var (item, weight) in tier.Kinds)
+        foreach (var (item, weight) in kinds)
         {
             if (roll < weight) return item;
             roll -= weight;

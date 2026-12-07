@@ -76,13 +76,18 @@ public interface ICrewQueries
     /// <summary>Whether a hero at <paramref name="at"/> draws the lifepod's air: within <c>Crew.PodReach</c> of it.</summary>
     bool ByPod(Spot at);
     /// <summary>
-    /// <paramref name="at"/>'s temperature in degrees (2026-11-14-temperature-in-degrees): <c>Temperature.Room</c> aired; afloat
-    /// <c>Temperature.Hull</c> by the ship, falling to space's at the field's line and on to the deep's <c>Field.Deep</c> past it,
-    /// off the grid too (body-temperature); on a planet its depth's (<c>Terrain.TemperatureOf</c>); <c>SkyNow.Chill</c> colder under
+    /// <paramref name="at"/>'s temperature in degrees (2026-11-14-temperature-in-degrees): <c>Temperature.Room</c> aired; afloat by
+    /// the ship its altitude's alone, colder up the layers of space (space-layers), <c>Temperature.Hull</c> down the zone and falling
+    /// under it, off the grid too; in a vessel's world space's past its field (body-temperature); on a planet its depth's (<c>Terrain.TemperatureOf</c>); <c>SkyNow.Chill</c> colder under
     /// the <see cref="OpenSky"/>. <c>Temperature.Deep</c> off a grid whose outside is solid, or that has no build zone. What moves a
     /// hero's body, which its client keeps.
     /// </summary>
     int TemperatureAt(Spot at);
+    /// <summary>
+    /// The id of the layer of space <paramref name="at"/> is in by its altitude (space-layers, <c>Content.SpaceLayers</c>): what
+    /// the far field spawns there and the thermometer names; null on a surface without layers (a planet, a vessel).
+    /// </summary>
+    string? LayerAt(Spot at);
     /// <summary>
     /// The thousandths of its speed a hero walks and runs at <paramref name="at"/>: <c>SkyNow.Pace</c> where the sky's chill
     /// reaches (<see cref="TemperatureAt"/>'s open sky), so a storm slows it out in the open and not under a back wall; whole elsewhere.
@@ -572,6 +577,8 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
         return OpenSky(at) ? degrees - _sky.Now.Chill : degrees;
     }
 
+    public string? LayerAt(Spot at) => Rules.Layers is { } layers ? Altitudes.LayerAt(layers, _grid.AltitudeOf(at)).Id : null;
+
     public int PaceAt(Spot at) => Aired(at) || !OpenSky(at) ? 1000 : _sky.Now.Pace;
 
     /// <summary>Units of a hero's own air a breath the running storm's grit grinds out at <paramref name="at"/>: under the open sky, unaired; 0 elsewhere.</summary>
@@ -587,18 +594,28 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
     private bool NoZone => _grid.Zone == new Box(0, 0, _grid.Width - 1, _grid.Height - 1);
 
     /// <summary>
-    /// An airless spot's degrees afloat: <c>Temperature.Hull</c> in the zone and a vessel's box, falling straight to the kind's own
-    /// (space's, <c>Temperature.Space</c>) at the field's line, <c>Field.Margin</c> cells out by the farther axis; past it on to
+    /// An airless spot's degrees afloat. On a kind with layers (the ship's, space-layers) by its altitude alone, any column: by the
+    /// layers from the zone's top up, <c>Temperature.Hull</c> down to the zone's bottom, and under it the field's fall by depth.
+    /// Elsewhere (a vessel's) <c>Temperature.Hull</c> in the zone, falling straight to the kind's own (space's,
+    /// <c>Temperature.Space</c>) at the field's line, <c>Field.Margin</c> cells out by the farther axis; past it on to
     /// <c>Temperature.Deep</c> <c>Field.Deep</c> cells further, by the deeper axis's share of the way there (body-temperature), on the
     /// grid or off it. Rounded toward the warmer.
     /// </summary>
     private int Afloat(Spot at)
     {
         var zone = _grid.Zone;
-        int beyond = Math.Max(Math.Max(zone.Left - at.X, at.X - zone.Right), Math.Max(zone.Top - at.Y, at.Y - zone.Bottom));
         int far = Rules.Temperatures[0], near = Content.Temperature.Hull, margin = Content.Field.Margin;
-        if (beyond <= margin) return near + (far - near) * Math.Max(0, beyond) / margin;
         var deep = Content.Field.Deep;
+        if (Rules.Layers is { } layers)
+        {
+            int altitude = _grid.AltitudeOf(at);
+            if (altitude >= 0) return Altitudes.DegreesAt(layers, altitude);
+            int under = at.Y - zone.Bottom;
+            if (under <= margin) return near + (far - near) * Math.Max(0, under) / margin;
+            return far + (Content.Temperature.Deep - far) * Share(under - margin, deep.Y) / 1000;
+        }
+        int beyond = Math.Max(Math.Max(zone.Left - at.X, at.X - zone.Right), Math.Max(zone.Top - at.Y, at.Y - zone.Bottom));
+        if (beyond <= margin) return near + (far - near) * Math.Max(0, beyond) / margin;
         int left = zone.Left - margin, right = zone.Right + margin, top = zone.Top - margin, bottom = zone.Bottom + margin;
         int share = Math.Max(Math.Max(Share(left - at.X, deep.X), Share(at.X - right, deep.X)),
             Math.Max(Share(top - at.Y, deep.Y), Share(at.Y - bottom, deep.Y)));

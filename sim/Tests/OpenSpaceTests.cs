@@ -40,7 +40,7 @@ public class OpenSpaceTests
     ];
 
     [Fact]
-    public void AHeroFarOffTheShipsGridIsAfloatUnderOpenSkyInTheDeepsColdAndNothingIsRefused()
+    public void AHeroFarOffTheShipsGridIsAfloatUnderOpenSkyInItsAltitudesColdAndNothingIsRefused()
     {
         foreach (var spot in Away(World().M.Grid))
         {
@@ -52,8 +52,11 @@ public class OpenSpaceTests
             var hero = w.M.Crew.HeroOf(0)!;
             Assert.Equal(spot, hero.At);
             Assert.Null(w.M.Grid.CellOf(spot));
-            // The cold that place had before the grid ended: past the field's spans, the deep's.
-            Assert.Equal(Content.Temperature.Deep, w.M.Crew.TemperatureAt(spot));
+            // Its altitude's cold (space-layers): the hull's in the zone's rows however far aside, the layers' above, the deep's far under.
+            var zone = w.M.Grid.Zone;
+            int expected = spot.Y < zone.Top ? Altitudes.DegreesAt(Content.SpaceLayers.Ship, zone.Top - spot.Y)
+                : spot.Y > zone.Bottom ? Content.Temperature.Deep : Content.Temperature.Hull;
+            Assert.Equal(expected, w.M.Crew.TemperatureAt(spot));
             Assert.True(w.M.Rooms.Afloat(spot));
             Assert.Equal(Rooms.RoomsModule.Space, w.M.Rooms.RoomAt(spot));
             Assert.True(w.M.Crew.OpenSky(spot));
@@ -64,16 +67,22 @@ public class OpenSpaceTests
     }
 
     [Fact]
-    public void ABigGridsEdgeAndTheSpotPastItReadTheDeepsColdAsTheFieldsSpansReachIt()
+    public void ABigGridsEdgeAndTheSpotPastItReadTheSameColdByAltitude()
     {
+        // Under the zone the deep's, as the field's span reaches the bottom edge; aside the hull's; above the layers' (space-layers).
         var w = BigWorld();
         var grid = w.M.Grid;
-        foreach (var (edge, past) in new (Spot, Spot)[]
+        int top = Altitudes.DegreesAt(Content.SpaceLayers.Ship, grid.Zone.Top);
+        foreach (var (edge, past, degrees) in new (Spot, Spot, int)[]
         {
-            (new(0, grid.Height / 2), new(-1, grid.Height / 2)), (new(grid.Width - 1, grid.Height / 2), new(grid.Width, grid.Height / 2)),
-            (new(grid.Width / 2, 0), new(grid.Width / 2, -1)), (new(grid.Width / 2, grid.Height - 1), new(grid.Width / 2, grid.Height)),
+            (new(0, grid.Height / 2), new(-1, grid.Height / 2), Content.Temperature.Hull),
+            (new(grid.Width - 1, grid.Height / 2), new(grid.Width, grid.Height / 2), Content.Temperature.Hull),
+            (new(grid.Width / 2, grid.Height - 1), new(grid.Width / 2, grid.Height), Content.Temperature.Deep),
         })
-            Assert.Equal((Content.Temperature.Deep, Content.Temperature.Deep), (w.M.Crew.TemperatureAt(edge), w.M.Crew.TemperatureAt(past)));
+            Assert.Equal((degrees, degrees), (w.M.Crew.TemperatureAt(edge), w.M.Crew.TemperatureAt(past)));
+        var (topEdge, abovePast) = (new Spot(grid.Width / 2, 0), new Spot(grid.Width / 2, -1));
+        Assert.Equal(top, w.M.Crew.TemperatureAt(topEdge));
+        Assert.Equal(Altitudes.DegreesAt(Content.SpaceLayers.Ship, grid.Zone.Top + 1), w.M.Crew.TemperatureAt(abovePast));
     }
 
     [Fact]
@@ -133,9 +142,11 @@ public class OpenSpaceTests
             int expected = big.M.Crew.TemperatureAt(new Spot(bz.Left + dx, bz.Top + dy));
             Assert.Equal(expected, small.M.Crew.TemperatureAt(new Spot(sz.Left + dx, sz.Top + dy)));
         }
-        // Not all the deep's: the field between them counts too.
-        Assert.NotEqual(Content.Temperature.Deep, small.M.Crew.TemperatureAt(new Spot(sz.Left - 64, sz.Top + 10)));
-        Assert.Equal(Content.Temperature.Deep, small.M.Crew.TemperatureAt(new Spot(sz.Left - 500, sz.Top - 300)));
+        // Not all one cold: the hull's aside in the zone's rows, the layers' above, the field's and the deep's under.
+        Assert.Equal(Content.Temperature.Hull, small.M.Crew.TemperatureAt(new Spot(sz.Left - 64, sz.Top + 10)));
+        Assert.Equal(Altitudes.DegreesAt(Content.SpaceLayers.Ship, 300), small.M.Crew.TemperatureAt(new Spot(sz.Left - 500, sz.Top - 300)));
+        Assert.NotEqual(Content.Temperature.Deep, small.M.Crew.TemperatureAt(new Spot(sz.Left - 64, sz.Bottom + 64)));
+        Assert.Equal(Content.Temperature.Deep, small.M.Crew.TemperatureAt(new Spot(sz.Left - 500, sz.Bottom + 300)));
     }
 
     [Fact]

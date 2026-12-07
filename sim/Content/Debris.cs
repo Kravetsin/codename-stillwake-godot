@@ -152,6 +152,14 @@ public static class Debris
     /// <summary>The stream past the ship, as it always was: by the hull, in one tier.</summary>
     public static readonly DebrisZone Ship = new("ship", new ByHull(Margin, Lead), Every, Jitter, Max, DriftMin, DriftMax, [new(0, Kinds)]);
 
+    /// <summary>The far field's outer tier, from 512 cells out of the hull in <c>home</c>, and <c>rime</c>'s with its ice: before <see cref="Far"/>, which reads it.</summary>
+    private static readonly IReadOnlyList<(string Item, int Weight)> FarOuter =
+    [
+        ("scrapChunk", 8), ("hullPlate", 12), ("cargoCrate", 12), ("supplyPod", 20), ("fridge", 12), ("hullSection", 12),
+        ("cargoContainer", 16), ("machineBlock", 16), ("cableRack", 1), ("tankCluster", 16), ("shieldSlab", 12), ("fuelDrum", 8),
+        ("engineBlock", 2), ("cargoHold", 1), ("podCluster", 2), ("asteroidLarge", 2), ("asteroidRich", 2),
+    ];
+
     /// <summary>
     /// The far field round every hero out past the stream (0052), tuned by <c>DebrisDensityTests</c>: a hero
     /// sees some 4 pieces at the default zoom and 30 to 40 at the farthest, hovering or flying. The ring hugs
@@ -180,13 +188,22 @@ public static class Debris
                 ("cargoContainer", 16), ("machineBlock", 12), ("cableRack", 1), ("tankCluster", 12), ("shieldSlab", 8), ("fuelDrum", 6),
                 ("engineBlock", 1), ("cargoHold", 1),
             ]),
-            new(512,
+            new(512, FarOuter),
+        ])
+    {
+        // Up the layers of space (space-layers): rime the outer tier with ice; frost twice its derelicts and rich rock, half its
+        // plain salvage, more ice.
+        Layers =
+        [
+            new(SpaceLayers.Rime, [.. FarOuter, ("iceBlock", 4)]),
+            new(SpaceLayers.Frost,
             [
-                ("scrapChunk", 8), ("hullPlate", 12), ("cargoCrate", 12), ("supplyPod", 20), ("fridge", 12), ("hullSection", 12),
+                ("scrapChunk", 4), ("hullPlate", 6), ("cargoCrate", 12), ("supplyPod", 20), ("fridge", 12), ("hullSection", 12),
                 ("cargoContainer", 16), ("machineBlock", 16), ("cableRack", 1), ("tankCluster", 16), ("shieldSlab", 12), ("fuelDrum", 8),
-                ("engineBlock", 2), ("cargoHold", 1), ("podCluster", 2), ("asteroidLarge", 2), ("asteroidRich", 2),
+                ("engineBlock", 4), ("cargoHold", 2), ("podCluster", 4), ("asteroidLarge", 2), ("asteroidRich", 4), ("iceBlock", 8),
             ]),
-        ]);
+        ],
+    };
 
     /// <summary>
     /// The asteroid band (0054): ore in two bands 44 to 88 rows above the hull's top and below its bottom,
@@ -220,7 +237,24 @@ public sealed record DebrisZone(string Id, ZoneAnchor Anchor, int Every, int Jit
 {
     /// <summary>The stretch it belongs to (<c>Stretches</c>): it spawns only while that one runs. Null for a zone always there.</summary>
     public string? Stretch { get; init; }
+
+    /// <summary>
+    /// Its kinds by the layer of space a piece spawns in (space-layers), in place of its tiers there; a layer not listed draws by
+    /// the tiers. None for a zone whose pieces are all <c>home</c>'s.
+    /// </summary>
+    public IReadOnlyList<LayerKinds> Layers { get; init; } = [];
+
+    /// <summary>The kinds it draws in layer <paramref name="layer"/>, or null for its tiers'.</summary>
+    public IReadOnlyList<(string Item, int Weight)>? KindsIn(string layer)
+    {
+        for (int i = 0; i < Layers.Count; i++)
+            if (Layers[i].Layer == layer) return Layers[i].Kinds;
+        return null;
+    }
 }
+
+/// <summary>The kinds by weight a zone draws in layer of space <paramref name="Layer"/> (space-layers), whatever the distance from the hull.</summary>
+public sealed record LayerKinds(string Layer, IReadOnlyList<(string Item, int Weight)> Kinds);
 
 /// <summary>
 /// The kinds by weight a zone draws at <paramref name="From"/> cells or more from the hull's box, measured

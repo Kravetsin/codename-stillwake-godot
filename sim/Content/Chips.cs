@@ -173,7 +173,7 @@ public static class Chips
     /// <summary>What wreckage drops no chips: rock, soil and ice hold no machines; a contraband crate will drop only its own.</summary>
     private static readonly HashSet<string> NoChips = new(["asteroid", "asteroidSmall", "asteroidLarge", "asteroidRich", "soilClod", "iceBlock", "contrabandCrate"], StringComparer.Ordinal);
 
-    /// <summary>The families wreckage drops today, every place alike: the space-layers plan fills the lookup.</summary>
+    /// <summary>The families wreckage drops today, every place alike: a pool by layer (space-layers, <c>LayerOf</c>) is still to come.</summary>
     private static readonly IReadOnlyList<string> Pool = [Tank, Alveoli, Nerve, Regen, Adrenaline, Metabolism, Amplifier, Muffler];
 
     /// <summary>The families a broken <paramref name="item"/> may drop on a surface of kind <paramref name="place"/>; null for none.</summary>

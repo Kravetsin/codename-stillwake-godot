@@ -11,13 +11,13 @@
 | `Nets.cs` | The nets: the catch, `Collect`, a net gone. |
 | `State.cs` | The saved slice and its records: `Piece`, `Line`, `Beat`, `FoundKind`, `NetEntry`, `StackSeen`, `DebrisState`. |
 
-Pieces drifting by in zones and the mafia's deliveries; caught by hand or net, towed, wrecks broken; kinds found (0009, 0034, 0041, 0052, 0054, 0056, 0060, 0066, debris-host-physics).
+Pieces drifting by and the mafia's deliveries; caught by hand or net, towed, broken; kinds found (0009, 0034, 0041, 0052, 0054, 0056, 0060, 0066, debris-host-physics).
 
-- **Depends on:** `Grid` (size, `Version`, the log, the hull, machines), `Crew` (heroes;
+- **Depends on:** `Grid` (size, `Version`, the log, hull, machines), `Crew` (heroes;
   `Loot` of what one breaks), `Knowledge` (deliveries), `Rooms` (what is space), `Items` (`GiveOrDrop`,
-  `GiveWhatFits`, `DropAt`, `Floor`, `Lose`), `Sky` (the stretch running), `Chips`. Runs after `Hazards`, before `Furnace`. Creatures reads it
+  `GiveWhatFits`, `DropAt`, `Floor`, `Lose`), `Sky` (stretch), `Chips`. Runs after `Hazards`, before `Furnace`. Creatures reads it
   (`Breaks`) and changes it (`Unreel`, `Hit`, `TakeBursting`).
-- **State** (`DebrisState`, saved): `Pieces` in id order, at thousandths of a cell (`Piece`); `NextId`, never reused; `Clock`; `Beats`, each zone's next due
+- **State** (`DebrisState`, saved): `Pieces` in id order, at thousandths of a cell (`Piece`), `Layer` its spawn's for good (null `home`, `LayerOf`); `NextId`, never reused; `Clock`; `Beats`, each zone's next due
   clock; `AtStart`; `Found` (0066) in the order first found; `Held`, nets'
   entries in catch order; `Bursting`; `Lines` in hook order; `StacksSeen` by stack. **Unsaved:** the last `CaughtKept` grabs and collected
   entries, by catcher (`CaughtFrom`). **Derived:** the hull's bounds (0051); the grid version nets saw; lines by hero and by piece.
@@ -26,7 +26,7 @@ Pieces drifting by in zones and the mafia's deliveries; caught by hand or net, t
 
 `Content.Debris.Zones`, in order, each an anchor and tiers of kinds by distance from the hull's box, `d = max(dx, 2·dy)`
 (`TierOf`, 0052): **`ship`** (`ByHull`: the hull grown by `Lead` columns, `Margin` rows; alone with clods, 0060);
-**`far`** (`AroundHeroes`, round heroes out of every stream's box, 0050, 0056); **`asteroids`** (`HullBand`, 0054);
+**`far`** (`AroundHeroes`, out of every stream's box, 0050, 0056); **`asteroids`** (`HullBand`, 0054);
 each stretch's (`ByHull`, stretches-of-space).
 
 ## Rules
@@ -38,13 +38,13 @@ each stretch's (`ByHull`, stretches-of-space).
 - **No zone on a surface without debris** (`Surfaces.Kind.Debris`, 0076): nothing spawns.
 - **A hero's view** (`Debris.View`): no zone spawns or removes a piece in one.
 - **A beat** is due `Every` plus `Below(Jitter + 1)` on. A zone with no beat gets one.
-  A stretch's zone beats only while it runs, out of the streams' box else; the `ship` stream's is `Thins` times longer meanwhile.
+  A stretch's zone beats only while it runs, out of the streams' box else; the `ship` stream's `Thins` times longer then.
 - **Stream and band beats** spawn while fewer than `Max` of the zone are out and there is a hull (0048). Draws: row, kind, speed. A piece starts `Lead` right of the hull, ends `Lead` left
   of it; a start in a hero's view is pushed past every view it lands in.
-- **The far field's beat** (0052): each tick, each hero in id order while fewer than `Max` are out, but
+- **The far field's beat** (0052): each tick, heroes in id order while fewer than `Max` are out, but
   one in a stream's box or with `PerHero` in its `Keep` box: a point on its ring, a kind
-  by its tier, a speed; past the reach, in a stream's box or a view, none. `End` 0, `SeenAt` the clock.
-- **Despawn** (space-layers): never on a line. Far: kept seen in a hero's `Keep` box, then while in a `Hard` box under
+  by its layer (space-layers; `home` by tier), a speed; past the reach, in a stream's box or a view, none. `End` 0, `SeenAt` the clock.
+- **Despawn** (open-space): never on a line. Far: kept seen in a hero's `Keep` box, then while in a `Hard` box under
   `Linger`. Stream: unseen left of its box, or above or below it short of its lead; no hull, past `End`. Others: past `End`, unseen.
 - **Floating loot**: a floor stack, no body's, out of `NearShip` (the zone grown by `Keep`) goes by the far
   rule (`StacksSeen`), through `Items.Lose`.
@@ -55,14 +55,14 @@ each stretch's (`ByHull`, stretches-of-space).
   `HewWrecks(Tool, X, Y, Heading)`: each fan ray strikes the first wreck whose turned box it crosses,
   or stops at a wall; `HewPieces(Tool, Pieces)` (tool-edge) each listed, reach unchecked.
   One whose middle is not in space is passed. Each takes `Damage` once (0098) through `Hit`; at its hit points its `Loot` falls
-  under its middle, anyone's, and `Chips.Drop` for the breaker; a `Bursts` kind queues its burst for Creatures. Salvaging hits add to `Cut`; broken with some,
+  under its middle, anyone's, `Chips.Drop` for the breaker; a `Bursts` kind queues its burst for Creatures. Salvaging hits add to `Cut`; broken with some,
   `Below(hp) < Cut` wins each line half again.
   Refused `debris.notOutside`, `debris.nothingToHit`, `items.flat`, then `items.notRunning` (0055).
 - **Deliveries** (mafia-deliveries): on the ship, before the beats, the first queued one with
-  no piece out spawns at the stream's start on the hatch's row (`Crew.Spawn`), zone `delivery`, never netted. A
+  no piece out spawns at the stream's start on the hatch's row, zone `delivery`, never netted. A
   `parcel` is grabbed, a `deliveryCrate` or the container broken, only the container found; past its `End`, lost.
 - **Found** (0066): every catch (grab, break, net, drone) records the kind, the items `LootOf` drew and the
-  look worn (`Content.Looks.Of`), each once.
+  look worn (`Looks.Of`), each once.
 - **Lines** (debris-host-physics): `Hook(Piece, HookX, HookY)` hooks it there (clamped to its box), as long as the hero's
   span, at most `Harpoon.Range`; one a hero, one a piece, the last wins; refused `debris.gone`, `debris.notOutside`.
   `Wind(On)`, `LetGo` refused `debris.noLine`. A piece gone takes its line (`Unreel` too). The sim pulls nothing.

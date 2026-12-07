@@ -69,6 +69,12 @@ public interface IDebrisQueries
 
     Piece? PieceById(int id);
 
+    /// <summary>
+    /// The id of the layer of space <paramref name="piece"/> spawned in (space-layers), wherever it is now: what its loot is rolled by;
+    /// <c>home</c> for one spawned before layers.
+    /// </summary>
+    string LayerOf(Piece piece);
+
     IReadOnlyList<TurnedBox> Wrecks();
 
     /// <summary>The turned box <paramref name="piece"/> is hit in (<see cref="DebrisModule.ShapeOf"/>); none for a piece caught by hand.</summary>
@@ -252,6 +258,8 @@ public sealed partial class DebrisModule : Module<DebrisState>, IDebrisQueries, 
         int at = IndexOf(id);
         return at < 0 ? null : State.Pieces[at];
     }
+
+    public string LayerOf(Piece piece) => piece.Layer ?? Content.SpaceLayers.Home;
 
     // Operations.
 

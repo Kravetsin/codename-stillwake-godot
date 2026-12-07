@@ -2,7 +2,8 @@
 
 - Status: accepted; supersedes [0048](0048-a-big-world-a-build-zone-inside-it.md)'s one 2048×1024 size for every world,
   [0050](0050-the-edge-is-made-of-oxygen.md)'s edge of the world and [0052](0052-debris-by-zones-around-every-hero.md)'s
-  removal of what reaches the grid's edge and its point off the grid that spawns nothing
+  removal of what reaches the grid's edge and its point off the grid that spawns nothing; its cold above and beside the
+  zone superseded by [space-layers](2026-12-07-space-layers.md)
 - Date: 2026-12-07
 
 ## Context
@@ -10,7 +11,7 @@
 Space round the ship was a fixed 2048×1024 sheet of cells (0048): whatever reached its end was removed or stopped, a hero
 met a wall there, and three quarters of its cells could never be built on yet cost memory on every peer, in every grid-sized
 array, a save and a welcome. The user wanted space with no edge (2026-12-05/06), the grid only where the ship is built, and
-later layers of space stacked upward (`docs/plans/space-layers.md`, stage B).
+later layers of space stacked upward ([space-layers](2026-12-07-space-layers.md)).
 
 ## Decision
 
@@ -57,7 +58,7 @@ later layers of space stacked upward (`docs/plans/space-layers.md`, stage B).
   open. No one flies there (some 9 hours out).
 - Sleeping surfaces nobody is on; a floating origin in the client (past some 250 000 cells its float32 makes bodies shake); a
   physics space per hero.
-- The layers of space and their cold (stage B of the plan).
+- The layers of space and their cold: [space-layers](2026-12-07-space-layers.md).
 
 ## Consequences
 
