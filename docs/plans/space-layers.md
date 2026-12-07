@@ -231,14 +231,23 @@ The audit of every grid bound with its file:line was made on `899c9e15`; each st
   on the grid too.
 - Left for A-5: the hero still walls at the grid; the client's `Aim` off the grid.
 
-### A-5 — The client opens (try, then ship; ~200 lines)
+### A-5 — The client opens (try, then ship) — built on `feat/open-space-client`, flown by the user 2026-12-07
 
-- The controller reads outside the grid as empty on the ship (`Hero.cs`: `Ship.Space` and the hull lambda by spot,
-  `StructureAt` empty off the grid; `TopOf` planets only); the body's place is a spot.
-- The views left: `HeroView.cs`, `HeroView.Feel.cs`, `PixelBursts.cs`, `PixelDust.cs`, `BuildingView.cs`, the dev scenes `FarDemo.cs`, `SortieDemo.cs`. Host physics (`TickBodies`, debris
-  bodies) checked for a wall at the grid's end; the light map and the star backdrop looked at past the grid.
-- One frames run: 2 000 cells right of the ship and back, and 600 up (creative, so the cold does not end it).
-- The user flies it in the plain game (creative) before it ships.
+- Controller (`logic/Hero.cs`): `Ship` answers by spot (`StructureAt`, `Space`, `Hull`, `Wet`, `Wading`, `CellOf`);
+  `Ship.Of` asks Grid's `Solid(Spot)`, so off the grid is open on the ship and a wall on planets and vessels. A spot past
+  `Space.Reach` is solid to the controller, where the sim clamps a hero (Grid and the views read it open: no one gets there,
+  accepted). `BodySpot` and `FeetSpot` replace `BodyCell` and `FeetCell`; `TopOf` is read on planets only.
+- Views: `HeroView` (and `Others`, `Hands`) read spots, a hero dead off the grid lies where the sim has it;
+  `PixelBursts` asks Grid and Rooms by spot. `Aim.Cell` is `int?`, null off the grid: a piece out there is aimed at and
+  grabbed by spot. Dev starts are spots (`OnCell` wraps a grid cell); `FarDemo`, `SortieDemo`, `AsteroidDemo` and `--edge`
+  start off the grid.
+- Found fine as they were: the camera (no limits), host physics (`DebrisBodies`, `TickBodies`: no grid bounds), the light
+  map (past what is built is open and lit) and the star backdrop (repeats round the camera).
+- Frames: 2 000 cells right of the bow among the far field, 700 left of the field's line and 700 rows above the hull: debris
+  and stars, no seam (left and up the deep cold's frost, as today).
+- Tests (`OpenSpaceHeroTests`): swimming 30 cells past each edge and back, a 2 000-cell jetpack flight out and back, open
+  space ending only at the reach, a planet's edge still walling, an aim at a piece off the grid; five fail with the rule
+  taken out.
 
 ### A-6 — A new world's grid is its build zone and rim; the ADR (ship; ~250 lines)
 
