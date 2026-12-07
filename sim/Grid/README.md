@@ -12,8 +12,8 @@
 
 The ship as cells in ship-local coordinates, layer by layer; rooms, pipes and air are read from here. Depends on nothing.
 
-- **Size and zone:** the map.s, never grown: a new world `Content.World`, the zone and `World.Rim` round it, the wreck
-  centred; an old save's 2048×1024 (open-space). The zone (`Layout.Zone`, 0048): where things are built, a test map.s all.
+- **Size and zone:** the map's, fixed: a new world `Content.World`, the zone and `World.Rim` round it, the wreck
+  centred; an old save's 2048×1024 (open-space). The zone (`Layout.Zone`, 0048): where things are built, a test map's all.
 - **Cells:** row by row from the top-left, `cell = y * width + x`. A cell is 8 px (0104); every cell is whole, no slopes (0106).
 - **State** (`GridState`, members internal): the layers as `int[]` codes (`Structure`, `Material`, `Back`, `BackMaterial`),
   `Zone`, `Machines` (id order), `NextMachineId`, `Swings` (doors moving). Saved as runs (`Runs`).

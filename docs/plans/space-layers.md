@@ -1,8 +1,8 @@
 # Plan: open space, then layers of space
 
-Space round the ship is a fixed 2048×1024 sheet of cells: everything that reaches its end is removed or stopped, three
-quarters of its cells can never be built on and still cost memory on every peer, and flying up pays no more than flying
-sideways. This plan makes space a boundless plane of coordinates with the grid only where the ship is built (stage A),
+Space round the ship was a fixed 2048×1024 sheet of cells: everything that reached its end was removed or stopped, three
+quarters of its cells could never be built on and still cost memory on every peer, and flying up paid no more than flying
+sideways. Stage A is done (2026-12-07, ADR [open-space](../decisions/2026-12-07-open-space.md)). This plan makes space a boundless plane of coordinates with the grid only where the ship is built (stage A),
 then splits it into layers stacked upward, each colder and richer than the one below (stage B). Rules confirmed with the
 user on 2026-12-06; designed by `design-author`, cut by `design-reviewer` (three rounds for stage A), reviewed by `/review-plan`.
 
@@ -10,7 +10,7 @@ user on 2026-12-06; designed by `design-author`, cut by `design-reviewer` (three
 own PR, mergeable alone (each moves the client callers it breaks, so the game builds). A-5 is a try the user flies before it
 ships. **Stage B** is one mechanic: B-1 and B-2 are built on one branch as a try, played, then shipped in one PR with their
 docs. Time is in ticks, 20 a second; the jetpack flies 30 cells a second. Each save format step takes the next free format
-number when it merges (77 today), as two developers share them.
+number when it merges (81 after stage A), as two developers share them.
 
 ## Words used here
 

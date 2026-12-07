@@ -53,6 +53,8 @@ later layers of space stacked upward (`docs/plans/space-layers.md`, stage B).
 
 - Building, digging, liquids, air, cables and drones outside the grid; vessel worlds open to space.
 - Meteors, flares, lightning, hazards and stretches of their own outside the grid; a net catches only on the grid.
+- The hero controller treats a spot past `Space.Reach` as solid, where the sim clamps a hero; Grid and the views read it
+  open. No one flies there (some 9 hours out).
 - Sleeping surfaces nobody is on; a floating origin in the client (past some 250 000 cells its float32 makes bodies shake); a
   physics space per hero.
 - The layers of space and their cold (stage B of the plan).
