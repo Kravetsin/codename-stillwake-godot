@@ -9,8 +9,9 @@ using JetpackSpec = Stillwake.Content.Jetpack;
 namespace Stillwake.Sim.Tests;
 
 /// <summary>
-/// The field round the build zone (0048) and its degrees (body-temperature): the hull's by the ship, colder across the field to
-/// space's at its line, falling to the deep's at the world's edge; the cold there moves the body, never the air.
+/// The field under the build zone (0048) and its degrees (body-temperature): the hull's by the ship, colder across the field to
+/// space's at its line, falling to the deep's at the world's edge, by depth alone; the cold there moves the body, never the air.
+/// Above the zone the layers of space decide (<c>SpaceLayersTests</c>), and sideways there is no cold of its own (space-layers).
 /// </summary>
 public class FieldTests
 {
@@ -44,6 +45,7 @@ public class FieldTests
     private static readonly Lazy<Scenario> Still = new(World);
     private static int Degrees(int cell) => Still.Value.M.Crew.TemperatureAt(Still.Value.SpotOf(cell));
     private static int Degrees(int x, int y) => Degrees(At(x, y));
+    private static int DegreesAt(int x, int y) => Still.Value.M.Crew.TemperatureAt(new Spot(x, y));
 
     private static Hero HeroOf(Scenario w, int id = 0) => w.M.Crew.HeroOf(id)!;
 
@@ -73,35 +75,39 @@ public class FieldTests
     }
 
     [Fact]
-    public void SpaceIsTheHullsByTheShipColderAcrossTheFieldByTheFartherAxisAndSpacesFromItsLineOn()
+    public void UnderTheZoneSpaceIsTheHullsColderAcrossTheFieldByDepthAndSpacesOnItsLineInEveryColumn()
     {
-        // The user's ask: the farther from the ship, the colder (2026-11-14-temperature-in-degrees), −100° to −200° (body-temperature).
+        // The user's ask: the farther from the ship, the colder (2026-11-14-temperature-in-degrees), −100° to −200° (body-temperature);
+        // by depth alone since the layers (space-layers): sideways no cold of its own.
         var zone = Still.Value.M.Grid.Zone;
-        Assert.Equal((Hull, Hull), (Degrees(zone.Left, MidY), Degrees(MidX, zone.Top)));
-        // One cell out, 100° × 1/128 rounded toward the warmer; half way, 64 of 128 cells by the farther axis, half of it.
-        Assert.Equal(-100, Degrees(zone.Left - 1, MidY));
-        Assert.Equal(-101, Degrees(zone.Left - 2, MidY));
-        Assert.Equal((-150, -150), (Degrees(zone.Left - FieldSpec.Margin / 2, MidY), Degrees(zone.Left - FieldSpec.Margin / 2, zone.Top - 10)));
-        Assert.Equal((-150, -150), (Degrees(MidX, zone.Bottom + FieldSpec.Margin / 2), Degrees(zone.Right + FieldSpec.Margin / 2, MidY)));
-        Assert.Equal(Space, Degrees(Left, MidY));
-        for (int x = zone.Left; x > Left; x--)
-            Assert.InRange(Degrees(x, MidY) - Degrees(x - 1, MidY), 0, 1);
+        Assert.Equal((Hull, Hull), (Degrees(MidX, zone.Bottom), Degrees(MidX, zone.Top)));
+        // One row under, 100° × 1/128 rounded toward the warmer; half way, 64 of 128 rows, half of it.
+        Assert.Equal(-100, Degrees(MidX, zone.Bottom + 1));
+        Assert.Equal(-101, Degrees(MidX, zone.Bottom + 2));
+        Assert.Equal((-150, -150, -150), (Degrees(MidX, zone.Bottom + 64), Degrees(0, zone.Bottom + 64), Degrees(Width - 1, zone.Bottom + 64)));
+        Assert.Equal((-150, -150), (DegreesAt(-5000, zone.Bottom + 64), DegreesAt(Width + 5000, zone.Bottom + 64)));
+        Assert.Equal(Space, Degrees(MidX, Bottom));
+        for (int y = zone.Bottom; y < Bottom; y++)
+            Assert.InRange(Degrees(MidX, y) - Degrees(MidX, y + 1), 0, 1);
+        // The zone's rows read the hull's in every column, on the grid and off it: the field's line no longer matters sideways.
+        foreach (int x in new[] { zone.Left - 1, Left, Left / 2, 0, Width - 1, -5000, Width + 5000 })
+            Assert.Equal((Hull, Hull, Hull), (DegreesAt(x, zone.Top), DegreesAt(x, MidY), DegreesAt(x, zone.Bottom)));
     }
 
     [Fact]
-    public void PastTheFieldsLineFallsStraightToTheDeepsAtTheWorldsEdgeByTheDeeperAxis()
+    public void PastTheFieldsLineUnderTheZoneFallsStraightToTheDeepsAtTheWorldsEdge()
     {
-        // The edge stays out of reach (body-temperature): every way, from space's on the line to the deep's at the grid's end.
-        foreach (int cell in new[] { At(Left, MidY), At(Right, MidY), At(MidX, Top), At(MidX, Bottom), At(Left, Top), At(Right, Bottom) })
+        // The edge under the ship stays out of reach (body-temperature): from space's on the line to the deep's at the grid's end.
+        foreach (int cell in new[] { At(0, Bottom), At(MidX, Bottom), At(Width - 1, Bottom) })
             Assert.Equal(Space, Degrees(cell));
         int half = (Space + Deep) / 2;
-        foreach (int cell in new[] { At(Left / 2, MidY), At(Right + Left / 2, MidY), At(MidX, Top / 2), At(MidX, Bottom + Top / 2), At(Left / 2, Top - 10) })
+        foreach (int cell in new[] { At(MidX, Bottom + Top / 2), At(0, Bottom + Top / 2), At(Width - 1, Bottom + Top / 2) })
             Assert.Equal(half, Degrees(cell));
-        foreach (int cell in new[] { At(0, MidY), At(Width - 1, MidY), At(MidX, 0), At(Width - 1, Height - 1) })
+        foreach (int cell in new[] { At(MidX, Height - 1), At(0, Height - 1), At(Width - 1, Height - 1), Width * Height })
             Assert.Equal(Deep, Degrees(cell));
-        Assert.Equal((Deep, Deep), (Degrees(-1), Degrees(Width * Height)));
-        for (int x = Left; x > 0; x--)
-            Assert.True(Degrees(x - 1, MidY) <= Degrees(x, MidY), $"{x}");
+        Assert.Equal(Deep, DegreesAt(MidX, Height + 5000));
+        for (int y = Bottom; y < Height - 1; y++)
+            Assert.True(Degrees(MidX, y + 1) <= Degrees(MidX, y), $"{y}");
     }
 
     [Fact]
@@ -114,9 +120,9 @@ public class FieldTests
     [Fact]
     public void PastTheFieldTheColdCostsNoAirAndIsFeltNinetyPastABasicSuitOnItsLineDeeperOut()
     {
-        // Space's −200° on a basic suit's −110°: 90 felt on the line, 1890 at the edge, for the client's body to cool by; the air
-        // pays the breath alone.
-        foreach (var (cell, felt) in new[] { (At(Left, MidY), 90), (At(0, MidY), 1890), (At(MidX, 0), 1890), (-5, 1890) })
+        // Space's −200° on a basic suit's −110°: 90 felt on the line under the zone, 1890 at the edge, for the client's body to cool
+        // by; the air pays the breath alone. Far to the side in the zone's rows, nothing.
+        foreach (var (cell, felt) in new[] { (At(MidX, Bottom), 90), (At(MidX, Height - 1), 1890), (At(0, Height - 1), 1890), (Width * Height + 5, 1890), (At(0, MidY), 0) })
         {
             var w = Breaths(BroughtIn(cell), 3);
             Assert.Equal((Scenario.Full - 3, 0, 0, felt), (HeroOf(w).Air, HeroOf(w).Out, HeroOf(w).Gasp, w.M.Crew.Felt(0, w.SpotOf(cell))));
@@ -126,10 +132,10 @@ public class FieldTests
     [Fact]
     public void ACellsColdIsFeltFromTheTickTheReportFromItLands()
     {
-        // Half way across the field, −150° on −110°: 40 felt; back in the zone, nothing, on the tick the report lands.
-        var w = Breaths(BroughtIn(At(Left + FieldSpec.Margin / 2, MidY)), 1);
+        // Half way across the field under the zone, −150° on −110°: 40 felt; back in the zone, nothing, on the tick the report lands.
+        var w = Breaths(BroughtIn(At(MidX, Bottom - FieldSpec.Margin / 2)), 1);
         Assert.Equal((40, Scenario.Full - 1), (w.M.Crew.Felt(0, HeroOf(w).At), HeroOf(w).Air));
-        ToBreath(w).Do(new EnterCell(At(Left + FieldSpec.Margin + 10, MidY)) { From = 0 }).Run();
+        ToBreath(w).Do(new EnterCell(At(MidX, Bottom - FieldSpec.Margin - 10)) { From = 0 }).Run();
         Assert.Equal((0, Scenario.Full - 2), (w.M.Crew.Felt(0, HeroOf(w).At), HeroOf(w).Air));
     }
 
@@ -137,7 +143,7 @@ public class FieldTests
     public void ThrustVentsOnlyItsOwnPastTheField()
     {
         var w = ToBreath(World().Wear(0, JetpackSpec.Item)).Run();
-        int cell = At(Left + FieldSpec.Margin / 2, MidY);
+        int cell = At(MidX, Bottom - FieldSpec.Margin / 2);
         w.Do(new EnterCell(cell) { From = 0 }).Do(new EnterCell(cell) { From = 1 }).Do(new Thrust(true) { From = 0 }).Run();
         Breaths(w, 1);
         // Hero 1 breathes; hero 0 too, and vents 20 ticks of thrust on top; the cold takes neither's air, felt by both alike.
@@ -149,7 +155,7 @@ public class FieldTests
     [Fact]
     public void ACanisterBreathedPastTheFieldPaysOnlyTheBreath()
     {
-        var w = BroughtIn(At(Left / 2, MidY)).GiveItems(0, (Content.Crew.Canister, 1));
+        var w = BroughtIn(At(MidX, Bottom + Top / 2)).GiveItems(0, (Content.Crew.Canister, 1));
         HeroOf(w).Air = 2;
         w.Do(new Refill { From = 0 }).Run();
         Assert.Equal(2 + Content.Crew.CanisterRefill, HeroOf(w).Air);
@@ -160,7 +166,7 @@ public class FieldTests
     [Fact]
     public void IsTheHullsAnywhereOnAMapThatSetsNoZoneAndTheDeepsOffIt()
     {
-        // A test map's zone is the whole map, so its field reaches past the grid every way.
+        // A test map's zone is the whole map: on it the hull's, off it the deep's, as ever.
         var w = new Scenario(PodRoom);
         Assert.All(Enumerable.Range(0, w.Layout.Width * w.Layout.Height), cell => Assert.Equal(Hull, w.M.Crew.TemperatureAt(w.SpotOf(cell))));
         Assert.Equal((Deep, Deep), (w.M.Crew.TemperatureAt(w.SpotOf(-1)), w.M.Crew.TemperatureAt(w.SpotOf(w.Layout.Width * w.Layout.Height))));
@@ -168,25 +174,24 @@ public class FieldTests
 
     // Invariants.
 
-    private static readonly Gen<(int X, int Y)> Cells =
-        from x in Gen.Choose(0, Width - 1) from y in Gen.Choose(0, Height - 1) select (x, y);
+    private static readonly Gen<(int X, int Y)> Spots =
+        from x in Gen.Choose(-3 * Width, 4 * Width) from y in Gen.Choose(-3 * Height, 4 * Height) select (x, y);
 
     [Property(MaxTest = 500)]
-    public Property TheDegreesAreTheHullsInTheZoneSpacesOrColderPastTheFieldAndNeverWarmerFartherOut()
+    public Property TheDegreesAreTheLayersAboveTheHullsInTheZonesRowsSpacesOrColderPastTheFieldTheSameInEveryColumnAndNeverWarmerFartherOut()
     {
         var zone = Still.Value.M.Grid.Zone;
-        return Prop.ForAll(Cells.ToArbitrary(), c =>
+        return Prop.ForAll(Spots.ToArbitrary(), c =>
         {
-            int degrees = Degrees(c.X, c.Y);
-            bool inZone = c.X >= zone.Left && c.X <= zone.Right && c.Y >= zone.Top && c.Y <= zone.Bottom;
-            bool inside = c.X > Left && c.X < Right && c.Y > Top && c.Y < Bottom;
-            if (inZone && degrees != Hull) return false.Label($"{degrees} in the zone");
-            if (!inside && (degrees > Space || degrees < Deep)) return false.Label($"{degrees} past the field");
-            if (degrees < Deep || degrees > Hull) return false.Label($"{degrees}");
-            // A cell farther from the middle on either axis is no warmer.
-            int outX = c.X < MidX ? c.X - 1 : c.X + 1, outY = c.Y < MidY ? c.Y - 1 : c.Y + 1;
-            if (outX >= 0 && outX < Width && Degrees(outX, c.Y) > degrees) return false.Label("warmer farther out sideways");
-            if (outY >= 0 && outY < Height && Degrees(c.X, outY) > degrees) return false.Label("warmer farther out up or down");
+            int degrees = DegreesAt(c.X, c.Y);
+            if (c.Y <= zone.Top && degrees != Altitudes.DegreesAt(Content.SpaceLayers.Ship, zone.Top - c.Y)) return false.Label($"{degrees} not the layers'");
+            if (c.Y >= zone.Top && c.Y <= zone.Bottom && degrees != Hull) return false.Label($"{degrees} in the zone's rows");
+            if (c.Y >= Bottom && (degrees > Space || degrees < Deep)) return false.Label($"{degrees} past the field");
+            if (c.Y > zone.Top && (degrees < Deep || degrees > Hull)) return false.Label($"{degrees}");
+            // The same in another column; a row farther from the zone, up or down, no warmer.
+            if (DegreesAt(c.X * 7 + 13, c.Y) != degrees) return false.Label("another column");
+            int outY = c.Y < MidY ? c.Y - 1 : c.Y + 1;
+            if (DegreesAt(c.X, outY) > degrees) return false.Label("warmer farther out up or down");
             return true.ToProperty();
         });
     }

@@ -56,7 +56,8 @@ Heroes: where (as each client says), breathing, passing out.
 - **The last breath** (the-last-breath): air run dry starts `Hero.Gasp` at `Crew.LastBreath`, counted down; air back (regen too) ends it, a covered breath only with no grit or lava. Lava, shocks and blows past the air cut `Crew.LastBreathPerUnit` a unit; running, thrust nothing.
 - **Passing out is death**: a spent last breath puts it out `Crew.PassOut` ticks (tool stopped), then made at the spawn, full, dressed, hungry; `LeaveBody` leaves all but gear at its spot, on the grid or off it. It clears the air, `CanisterIn`, `Satiety`, `Surplus`, `Owed`, `Worked`.
 - **Degrees** (temperature-gradients, body-temperature): `TemperatureAt(spot)`: `Temperature.Deep` off a closed grid or a map with no
-  zone, `Room` aired; afloat `Hull` in the zone, `Temperatures[0]` at the field's line, `Deep` `Field.Deep` past it, grid or not; on a planet `Terrain.TemperatureOf`, open
+  zone, `Room` aired; afloat on the ship by altitude alone (`Grid.AltitudeOf`, space-layers): `Altitudes.DegreesAt` up the layers,
+  `Hull` down the zone, under it `Temperatures[0]` at the field's line, `Deep` `Field.Deep` past; a vessel's by its field every way, grid or not; on a planet `Terrain.TemperatureOf`, open
   sky (band 0, no `BackAt`) `Chill` colder. `Felt` under `LowOf`, `Heat` over `HighOf` (`Bare*` + helmet's + suit's, gear-roles; `Cape.Warmth`
   lower) cost no air: they move the client's body; its death is `Succumb`. `PaceAt`, `GritAt`: a storm's
   `Pace`, `Grit` there, unaired; grit paid from the suit after the regen chip (mild-surface).

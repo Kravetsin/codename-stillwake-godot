@@ -11,11 +11,11 @@
 | `Nets.cs` | The nets: the catch, `Collect`, a net gone. |
 | `State.cs` | The saved slice and its records: `Piece`, `Line`, `Beat`, `FoundKind`, `NetEntry`, `StackSeen`, `DebrisState`. |
 
-Pieces drifting by in zones and the mafia's deliveries; caught by hand or net, towed, wrecks broken; kinds found (0009, 0034, 0041, 0052, 0054, 0056, 0060, 0066, debris-host-physics).
+Pieces drifting by and the mafia's deliveries; caught by hand or net, towed, broken; kinds found (0009, 0034, 0041, 0052, 0054, 0056, 0060, 0066, debris-host-physics).
 
-- **Depends on:** `Grid` (size, `Version`, the log, the hull, machines), `Crew` (heroes;
+- **Depends on:** `Grid` (size, `Version`, the log, hull, machines), `Crew` (heroes;
   `Loot` of what one breaks), `Knowledge` (deliveries), `Rooms` (what is space), `Items` (`GiveOrDrop`,
-  `GiveWhatFits`, `DropAt`, `Floor`, `Lose`), `Sky` (the stretch running), `Chips`. Runs after `Hazards`, before `Furnace`. Creatures reads it
+  `GiveWhatFits`, `DropAt`, `Floor`, `Lose`), `Sky` (its stretch), `Chips`. Runs after `Hazards`, before `Furnace`. Creatures reads it
   (`Breaks`) and changes it (`Unreel`, `Hit`, `TakeBursting`).
 - **State** (`DebrisState`, saved): `Pieces` in id order, at thousandths of a cell (`Piece`); `NextId`, never reused; `Clock`; `Beats`, each zone's next due
   clock; `AtStart`; `Found` (0066) in the order first found; `Held`, nets'
@@ -43,7 +43,7 @@ each stretch's (`ByHull`, stretches-of-space).
   of it; a start in a hero's view is pushed past every view it lands in.
 - **The far field's beat** (0052): each tick, each hero in id order while fewer than `Max` are out, but
   one in a stream's box or with `PerHero` in its `Keep` box: a point on its ring, a kind
-  by its tier, a speed; past the reach, in a stream's box or a view, none. `End` 0, `SeenAt` the clock.
+  by its layer (`LayerOf`), in `home` its tier, a speed; past the reach, in a stream's box or a view, none. `End` 0, `SeenAt` the clock.
 - **Despawn** (space-layers): never on a line. Far: kept seen in a hero's `Keep` box, then while in a `Hard` box under
   `Linger`. Stream: unseen left of its box, or above or below it short of its lead; no hull, past `End`. Others: past `End`, unseen.
 - **Floating loot**: a floor stack, no body's, out of `NearShip` (the zone grown by `Keep`) goes by the far
@@ -55,7 +55,7 @@ each stretch's (`ByHull`, stretches-of-space).
   `HewWrecks(Tool, X, Y, Heading)`: each fan ray strikes the first wreck whose turned box it crosses,
   or stops at a wall; `HewPieces(Tool, Pieces)` (tool-edge) each listed, reach unchecked.
   One whose middle is not in space is passed. Each takes `Damage` once (0098) through `Hit`; at its hit points its `Loot` falls
-  under its middle, anyone's, and `Chips.Drop` for the breaker; a `Bursts` kind queues its burst for Creatures. Salvaging hits add to `Cut`; broken with some,
+  under its middle, anyone's, `Chips.Drop` for the breaker; a `Bursts` kind queues its burst for Creatures. Salvaging hits add to `Cut`; broken with some,
   `Below(hp) < Cut` wins each line half again.
   Refused `debris.notOutside`, `debris.nothingToHit`, `items.flat`, then `items.notRunning` (0055).
 - **Deliveries** (mafia-deliveries): on the ship, before the beats, the first queued one with
