@@ -45,6 +45,11 @@ sky's pictures (`render/PlanetSky.cs`), both drawn by `render/Stars.cs`. Client 
 - **Out of focus** (moving-sun): `FocusView`, on the stars' layer after all they draw, blurs the sky and the land behind by
   the look's `Far` (0.4 mip levels at 1080 rows) through the screen's mipmaps; the play plane stays sharp. Hidden while sharp,
   aboard and in space, so no screen is copied for it.
+- **Space's look by altitude** ([space-layers](../../../docs/decisions/2026-12-07-space-layers.md), «Блик»): `LayerLook.At`
+  the camera's altitude, today's at and under the zone's top, rime's and frost's at their layers' anchors, smoothstepped
+  between; space's colour, the stars (tint, brightness, the dimmest hidden first), the far wrecks, the dust, frost's glare
+  from above stirred by `GlareNoise`'s tile. `render/Stars.cs` sets shader parameters when the look changes, nothing redrawn;
+  a planet's sky, a vessel and a ship with no layers keep today's.
 
 ## Deliberately not handled
 

@@ -40,6 +40,11 @@ A living document: what is decided about the game and what is still open. Techni
 - **Space has no edge:** the wreck lies in the middle of a 1024×512 build zone, the only place the ship is built, and space
   goes on past it every way, there to fly out into ([0048](decisions/0048-a-big-world-a-build-zone-inside-it.md),
   [open-space](decisions/2026-12-07-open-space.md)).
+- **Layers of space, colder and richer up:** above the ship space is split into layers hung at altitudes, `home` (Причал)
+  by the ship, `rime` (Изморозь) some 320 rows above the hull, `frost` (Стужа) higher; the cold falls smoothly with
+  height, so the gear a hero wears decides how far up it goes, and each layer's far wrecks are richer. A piece keeps the
+  layer it spawned in. Space's look eases with the camera's height, the layer's name is in the thermometer's hover
+  ([space-layers](decisions/2026-12-07-space-layers.md)).
 - **Room is bought:** a hero starts with the hotbar and two rows of bag on the wrist ([inventor-toys](decisions/2026-11-30-inventor-toys.md)), and one belt slot. The black
   market sells more for credits, a slot at a time, for the whole crew ([upgrades](decisions/2026-10-30-room-upgrades.md)).
 - **Things are learned by having them,** each player for themselves: a blueprint or craft is understood once that player has had one of each of its parts caught, made,
@@ -140,9 +145,9 @@ A living document: what is decided about the game and what is still open. Techni
   the shard, so a hero kills them for circuits or takes the shard and leaves; and breakers, the dead fleet's service machines
   asleep in nests on far wrecks, that wake in packs to take a hero apart and are there to be mown down
   ([companion-fights](decisions/2026-11-22-companion-fights.md)). Which others is open.
-- **Temperature:** every place has one in degrees: space −100° by the ship, −200° at the field's line and colder on into the
+- **Temperature:** every place has one in degrees: space −100° by the ship, colder only with height above it (−150° in `rime`, −220° in `frost` and falling on) and with depth below it into the
   deep, an aired room +20°, a planet smoothly by its depth, the first one mild on its surface and cold in its caves
-  ([temperature-gradients](decisions/2026-11-14-temperature-gradients.md), [mild-surface](decisions/2026-11-18-mild-surface.md)).
+  ([temperature-gradients](decisions/2026-11-14-temperature-gradients.md), [space-layers](decisions/2026-12-07-space-layers.md), [mild-surface](decisions/2026-11-18-mild-surface.md)).
   A suit withstands down to its limit and up to its high, the cape adds 5°. Past either the hero's own body cools from 37° or
   heats, slowing it on foot and at its tools, and at 28° or 42° it dies after a last breath: how far a hero goes from the
   ship is its suit's to decide, not its air's ([body-temperature](decisions/2026-11-18-body-temperature.md)). The HUD shows

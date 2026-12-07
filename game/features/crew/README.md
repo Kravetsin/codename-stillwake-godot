@@ -129,7 +129,7 @@ Client-authoritative (0002).
 
 - Lengths, speeds: cell/1000 (`Content.Hero`); step 1000/60 ms.
 - A step never ends in a wall, shut door, hatch, past a planet's or vessel's edge; the ship's grid has none: past it is open
-  space, by spot (`Ship.Of` asks `IGridQueries.Solid(Spot)`, space-layers). Afloat, unjetted, within `Hero.Tether`; shut doors push
+  space, by spot (`Ship.Of` asks `IGridQueries.Solid(Spot)`, open-space). Afloat, unjetted, within `Hero.Tether`; shut doors push
   it `Hero.PushStep` (0089). Doors go as shown (0014); presses send `SetDoor`, `SetValve` (0071), `SetPlatform`.
 - **Holes, floors, steps** (0106): falls in holes it fits; down drops through; jump wins; a cell up, down; two stop.
 - **Jump** (0089): coyote, buffer, short hop; **figure answers motion** (0090, hero-gait).

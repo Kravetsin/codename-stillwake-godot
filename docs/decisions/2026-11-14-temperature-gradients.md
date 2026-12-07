@@ -1,6 +1,7 @@
 # Temperature gradients: colder away from the ship, smooth down the bands
 
-- Status: accepted; built with the thermometer ([the-thermometer](2026-11-14-the-thermometer.md))
+- Status: accepted; built with the thermometer ([the-thermometer](2026-11-14-the-thermometer.md)); its afloat rule on the
+  ship superseded by [space-layers](2026-12-07-space-layers.md): the cold by altitude, no field's line
 - Date: 2026-11-14
 - Amends [temperature-in-degrees](2026-11-14-temperature-in-degrees.md): the ship's −40° everywhere and a band's one number
   all through it

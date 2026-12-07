@@ -26,7 +26,7 @@ Heroes: where (as each client says), breathing, passing out.
 - **The chips** (chip-board): `SituationOf(peer)` (running, vacuum, planet, low air, hungry) goes to `Chips`; `ChipsOf` its
   totals. Dark lungs: air 0 and the last breath runs anywhere, by the pod and aired rooms too; `Refill` refused. Dark
   stomach: `Eat` refused, the bar drains. `RunOf` = `max(Chips.RunFloor, 1000 + 10 × Run)`‰, the client's speed.
-- **Enter and report**: `Enter(X, Y)` puts the sender's hero at that spot (`Hero.At`; space-layers), clamped to
+- **Enter and report**: `Enter(X, Y)` puts the sender's hero at that spot (`Hero.At`; open-space), clamped to
   `Space.Reach` past the grid, made full (bare, empty on a peer's
   first) if none. Sent on a new room or air side, each `Crew.ReportEvery` ticks off its spot, `ReportThreatened` threatened.
 - **The breath**: every `Crew.BreathEvery` ticks, in id order, each awake hero breathes: by
@@ -74,7 +74,7 @@ Heroes: where (as each client says), breathing, passing out.
 
 ## API
 
-- **Queries** (`ICrewQueries`): `Spawn`; `ByPod(spot)`; `CapacityOf`, `PartsOf(peer)`, `SituationOf`, `ChipsOf`, `RunOf`; `Hungry(peer)`; `TemperatureAt`, `PaceAt`, `LowOf`, `Felt` (frost), `HighOf`, `Heat`, `OpenSky`;
+- **Queries** (`ICrewQueries`): `Spawn`; `ByPod(spot)`; `CapacityOf`, `PartsOf(peer)`, `SituationOf`, `ChipsOf`, `RunOf`; `Hungry(peer)`; `TemperatureAt`, `LayerAt`, `PaceAt`, `LowOf`, `Felt` (frost), `HighOf`, `Heat`, `OpenSky`;
   `SuccumbProblem`; `SignalOf(peer)`, `Hunted(peer)`;
 
 undefined
