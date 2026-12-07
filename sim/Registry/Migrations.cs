@@ -577,7 +577,7 @@ public static class Migrations
             Renamed(root, "regenSuit", "suit");
             return root;
         },
-        // 78 → 79 (space-layers A-1): a hero is at a spot in the plane, not a grid cell. Each hero's cell becomes its column and row
+        // 78 → 79 (open-space): a hero is at a spot in the plane, not a grid cell. Each hero's cell becomes its column and row
         // by the width of its own surface's grid, rounded down, so one the fuzz left off the grid stays off it.
         root =>
         {
@@ -595,7 +595,7 @@ public static class Migrations
             }
             return root;
         },
-        // 79 → 80 (space-layers A-2): a drum's pending burst is at a spot in the plane, not a grid cell. Each one's cell becomes its
+        // 79 → 80 (open-space): a drum's pending burst is at a spot in the plane, not a grid cell. Each one's cell becomes its
         // column and row by the width of its own surface's grid, as a hero's did in 79.
         root =>
         {
@@ -613,7 +613,7 @@ public static class Migrations
             }
             return root;
         },
-        // 80 → 81 (space-layers A-4): a creature's memories of places are spots in the plane, not grid cells. Its path and every
+        // 80 → 81 (open-space): a creature's memories of places are spots in the plane, not grid cells. Its path and every
         // note that held a cell are dropped, its gather with them: a creature from an older save plans and aims again.
         root =>
         {

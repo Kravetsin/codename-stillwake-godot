@@ -46,7 +46,7 @@ public sealed partial class CreaturesModule
     /// Where a catcher comes for a hero at <paramref name="at"/>, <paramref name="out_"/> columns to its <paramref name="right"/> or
     /// left: the row nearest the hero's, above first at a tie, where its body is in nothing solid and in no hero's view, as its bottom
     /// middle, within the grid's height of the hero's row; null for none, or out of the <see cref="Plane"/>: past the ship's grid it
-    /// comes in open space as on it (space-layers).
+    /// comes in open space as on it (open-space).
     /// </summary>
     private (int X, int Y)? Lair(Spec.Species spec, (int X, int Y) at, bool right, int out_)
     {

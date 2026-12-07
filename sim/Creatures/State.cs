@@ -136,7 +136,7 @@ public sealed class Creature
 
     /// <summary>
     /// What a spot's column or row is kept as, plus it: never 0, which keeps nothing, for any spot a body in thousandths of a cell
-    /// can be at (space-layers).
+    /// can be at (open-space).
     /// </summary>
     internal const int SpotBias = 1 << 24;
 

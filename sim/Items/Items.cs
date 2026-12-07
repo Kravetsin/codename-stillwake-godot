@@ -11,7 +11,7 @@ public sealed record Move(Place Src, Target Dst, int Count) : Command;
 
 /// <summary>
 /// Throws up to <c>Count</c> from a slot from spot <c>At</c>, the sender's body as its client reports it, on the grid or off it in open
-/// space (space-layers), the way it faces: -1 left, 1 right.
+/// space (open-space), the way it faces: -1 left, 1 right.
 /// </summary>
 public sealed record Drop(Place Src, int Count, Spot At, int Facing) : Command;
 
@@ -136,7 +136,7 @@ public interface IItemsOps
     Stack? Lift(int floorId);
     /// <summary>
     /// Floor stack <paramref name="floorId"/> gone with all it holds, picked up by no one: floating loot no hero has seen for long, as Debris
-    /// judges it (space-layers). A stack gone already is let be.
+    /// judges it (open-space). A stack gone already is let be.
     /// </summary>
     void Lose(int floorId);
 }
@@ -872,7 +872,7 @@ public sealed partial class ItemsModule : Module<ItemsState>, IItemsQueries, IIt
         var problem = DropSide(side => SideOf(c.From, side), c.Src, out var slots)
             ?? Stacks.TakenFrom(slots, c.Src.Slot, c.Count, out _, out _);
         if (problem != null) return problem;
-        // Off the grid only where space is open (the ship's), and never past the reach (space-layers).
+        // Off the grid only where space is open (the ship's), and never past the reach (open-space).
         return _grid.CellOf(c.At) == null && (_grid.Solid(c.At) || c.At.Reached(_grid.Width, _grid.Height) != c.At) ? "items.noCell" : null;
     }
 

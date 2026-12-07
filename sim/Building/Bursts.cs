@@ -101,7 +101,7 @@ public sealed partial class BuildingModule
             }
         if (shocked && peer != FloorStack.Nobody) _crewOps.Shock(peer, Ruins.CradleShock, Harm.Shock);
         // All it broke thrown at once from where it burst, a few pieces rather than a stack a cell carpeting the crater, on the grid or
-        // floating off it (space-layers).
+        // floating off it (open-space).
         if (_burstSpoils.Count > 0) _itemsOps.Spray([.. _burstSpoils], from, 0, Content.Floor.BurstPieces);
         _burstBacks.Sort();
         foreach (int at in _burstBacks)

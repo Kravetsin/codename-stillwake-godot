@@ -5,7 +5,7 @@ namespace Stillwake.Sim.Debris;
 
 /// <summary>
 /// One piece drifting by, its middle at <see cref="X"/>, <see cref="Y"/> in thousandths of a cell, on the grid or off it,
-/// within <c>Space.Reach</c> (space-layers). It moves by <see cref="Vx"/>, <see cref="Vy"/> a tick from <see cref="Start"/>, at first its
+/// within <c>Space.Reach</c> (open-space). It moves by <see cref="Vx"/>, <see cref="Vy"/> a tick from <see cref="Start"/>, at first its
 /// own drift left by <see cref="Speed"/>, as the host player's bodies feed it (<see cref="Moved"/>), and is gone by its zone's rule
 /// (<c>DebrisModule.Gone</c>). Read by others, changed by debris alone.
 /// </summary>
@@ -88,7 +88,7 @@ public sealed class Beat
 }
 
 /// <summary>
-/// When a floating stack far from the ship was last seen (space-layers): floor stack <see cref="Stack"/>'s, by its id in Items, at
+/// When a floating stack far from the ship was last seen (open-space): floor stack <see cref="Stack"/>'s, by its id in Items, at
 /// the debris clock <see cref="At"/>, as a far piece's <see cref="Piece.SeenAt"/>.
 /// </summary>
 public sealed class StackSeen
@@ -184,7 +184,7 @@ public sealed class DebrisState
     [JsonIgnore] internal List<PendingBurst> Bursting { get; set; } = [];
 
     /// <summary>
-    /// Each floating stack's seen tick (space-layers): the floor stacks out of the near box round the ship and no body's, in stack id
+    /// Each floating stack's seen tick (open-space): the floor stacks out of the near box round the ship and no body's, in stack id
     /// order, kept by <c>DebrisModule.LetFloatingGo</c>; one back near the ship, or gone, drops out.
     /// </summary>
     [JsonIgnore] internal List<StackSeen> StacksSeen { get; set; } = [];

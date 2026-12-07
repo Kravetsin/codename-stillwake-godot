@@ -476,7 +476,7 @@ public sealed partial class GridModule : Module<GridState>, IGridQueries, IGridO
 
     public int AltitudeOf(Spot at) => State.Zone.Top - at.Y;
 
-    /// <summary>The one answer for outside the grid (space-layers): open space on a surface whose kind has debris, the ship's; solid elsewhere.</summary>
+    /// <summary>The one answer for outside the grid (open-space): open space on a surface whose kind has debris, the ship's; solid elsewhere.</summary>
     private bool OpenOutside => Rules.Debris;
 
     public int StructureAt(Spot at) => CellOf(at) is int cell ? StructureAt(cell) : Structure.Empty;

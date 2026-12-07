@@ -53,7 +53,7 @@ public sealed class FloorStack
     [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Charge { get; internal set; }
     /// <summary>The module fitted into its tool, as <see cref="Stack.Module"/>, kept as its charge is; none for most, and unwritten in a save.</summary>
     [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Module { get; internal set; }
-    /// <summary>The grid's cell it is in, kept with its position; null off the grid, floating in open space (space-layers), and unwritten then.</summary>
+    /// <summary>The grid's cell it is in, kept with its position; null off the grid, floating in open space (open-space), and unwritten then.</summary>
     [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? Cell { get; internal set; }
     /// <summary>Its bottom middle, and its speed, in thousandths of a cell and per tick.</summary>
     [JsonInclude] public int X { get; internal set; }

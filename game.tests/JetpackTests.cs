@@ -91,7 +91,7 @@ public class JetpackTests
     {
         Assert.Equal((Pack.Top, 0), Hero.Flown(Spec.MaxFall, 0, Worn with { Thrust = East }));
         Assert.Equal((Pack.Top - Pack.Drag, 0), Hero.Flown(Pack.Top, 0, Worn));
-        // Into a wall of hull over open space: what the wall stops, the hero loses. Past the ship's grid there is none (space-layers).
+        // Into a wall of hull over open space: what the wall stops, the hero loses. Past the ship's grid there is none (open-space).
         var ship = HeroTests.ShipFrom(["##########", .. Enumerable.Repeat(new string(' ', 10), 4)]);
         var h = Hero.At(new Stillwake.Sim.Spot(10, 9));
         for (int i = 0; i < 2000; i++) h = h.Step(Worn with { Thrust = new Point(0, -Unit) }, ship);

@@ -92,7 +92,7 @@ public interface IBuildingOps
     /// its <see cref="Content.Damage.OwnShipTakes"/> share (damage-scale); bedrock, lava, the fog and machines stop it. What breaks goes as
     /// <paramref name="spoils"/> says; a relic it takes shocks the peer. Logged with <paramref name="push"/>, how far it pushes debris
     /// (<see cref="BuildingModule.Bursts"/>). Past the grid the wave goes on through open space on the ship and stops on a closed grid's edge
-    /// (space-layers). Whether it went off: not from where it stops.
+    /// (open-space). Whether it went off: not from where it stops.
     /// </summary>
     bool Burst(int peer, Spot at, int power, int reach, int push, Spoils spoils);
 

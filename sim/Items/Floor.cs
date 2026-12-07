@@ -171,7 +171,7 @@ internal static class FloorRules
 
     /// <summary>
     /// A tick of the floor: each stack moves, in id order, and one past a closed edge is gone for good; off the ship's grid it
-    /// floats on (Debris lets floating loot go, space-layers). A body's stack is gone <see cref="Tune.BodyLasts"/> ticks after its death, wherever it
+    /// floats on (Debris lets floating loot go, open-space). A body's stack is gone <see cref="Tune.BodyLasts"/> ticks after its death, wherever it
     /// is, and any other <see cref="Tune.Lasts"/> ticks after it was dropped. Then stacks of one item at rest in a
     /// cell of the grid merge into the oldest, up to its limit, only within one body or outside any; the one merged into lies on
     /// from the later drop.

@@ -15,7 +15,7 @@ namespace Stillwake.Game.Features.Crew;
 /// walked over the plane as the sim walks one (<see cref="Rays"/>), stopping at its first cell that stops a body; it strikes the cells
 /// it walked and every wreck whose drawn pixels and every creature it crosses before it stops: a wreck shields none behind it. Past the
 /// grid it walks on through open space on the ship, wrecks there struck too; a planet's or a vessel's edge stops it unrecorded, as the
-/// sim's does (space-layers).
+/// sim's does (open-space).
 /// </summary>
 public static class ToolRays
 {

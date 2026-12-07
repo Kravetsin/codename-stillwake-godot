@@ -60,7 +60,7 @@ public class SentryTests
     [Fact]
     public void ItKeepsRidingItsWreckPastTheGrid()
     {
-        // Past the ship's grid is open space (space-layers): the wreck drifts on past the edge, its sentry clamped on.
+        // Past the ship's grid is open space (open-space): the wreck drifts on past the edge, its sentry clamped on.
         var (w, piece, c) = OnAWreck(speed: 150);
         for (int ticks = 0; piece.X >= -20_000 && ticks < 1000; ticks++)
         {
@@ -574,7 +574,7 @@ public class SentryTests
         Guarded(w);
         w.Do(new Release(Sentry.Id, 1 * 160 + 1)).Run();
         var c = w.M.Creatures.Creatures.Single();
-        // Past the ship's grid is open space (space-layers): it sits on its wreck's top, its head past the grid's.
+        // Past the ship's grid is open space (open-space): it sits on its wreck's top, its head past the grid's.
         Assert.True(Mounted(c));
         Assert.True(c.Y - Sentry.Body.Height * Unit < 0, $"at {c.Y}");
         var home = (c.X, c.Y);
@@ -670,7 +670,7 @@ public class SentryInvariantTests
                 foreach (var c in w.M.Creatures.Creatures)
                 {
                     if (c.Act is not { Phase: ActPhase.Active }) foreach (var key in hits.Keys.Where(k => k.Creature == c.Id).ToList()) hits.Remove(key);
-                    // On the ship past the grid is open space (space-layers): within the reach of it.
+                    // On the ship past the grid is open space (open-space): within the reach of it.
                     long half = Sentry.Body.Width * 1000 / 2, reach = Content.Space.Reach * 1000L;
                     if (c.X - half < -reach || c.X + half > Width * 1000 + reach || c.Y - Sentry.Body.Height * 1000 < -reach || c.Y > Height * 1000 + reach)
                         broken ??= $"sentry {c.Id} past the reach at ({c.X}, {c.Y})";

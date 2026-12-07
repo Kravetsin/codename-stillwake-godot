@@ -86,7 +86,7 @@ public class ShotsTests
         w.Do(new Fire(Nailer, 10_500, (20 + Spec.Space.Reach) * Unit, Right)).Run();
         Assert.Equal(["creatures.noGun", "creatures.noGun", "creatures.blocked", "creatures.blocked"], w.Refusals.Select(r => r.Reason));
         Assert.Empty(w.M.Creatures.Shots);
-        // Just past a planet's edge every place is solid (space-layers); just past the ship's, open space.
+        // Just past a planet's edge every place is solid (open-space); just past the ship's, open space.
         var ground = Ground();
         ground.Do(new Fire(Nailer, -1, 10_500, Right)).Run();
         Assert.Equal("creatures.blocked", ground.Refusals.Single().Reason);
@@ -360,7 +360,7 @@ public class ShotsTests
     public void ANailLeavingAPlanetsGridEndsInTheLastCellItCrossedOneLeavingTheShipsFliesOn()
     {
         Assert.Equal(10, EndOf(Ground(), At(10, 10, Up)));
-        // Past the ship's grid is open space (space-layers): seven ticks reach its edge, the nail flies on.
+        // Past the ship's grid is open space (open-space): seven ticks reach its edge, the nail flies on.
         var w = Space();
         w.Do(At(300, 10, Right)).Run(20);
         Assert.True(w.M.Creatures.Shots.Single().X > 320 * Unit);

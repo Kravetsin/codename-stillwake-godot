@@ -72,7 +72,7 @@ internal sealed class SwarmDrive : DriveRule
             return;
         }
         const int unit = CreaturesModule.Unit;
-        // Its way's clock is past 0 once drawn, so 0 means no home yet: a body's middle may be at 0 past the grid (space-layers).
+        // Its way's clock is past 0 once drawn, so 0 means no home yet: a body's middle may be at 0 past the grid (open-space).
         if (c.Recall(WayTill) == 0)
         {
             c.Keep(HomeX, c.X);

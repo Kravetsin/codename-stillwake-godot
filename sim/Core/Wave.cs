@@ -7,7 +7,7 @@ namespace Stillwake.Sim;
 /// charge's (blasting-charge). A spot costs <see cref="Damage.Step"/> and what its caller says entering it costs more, times the
 /// length of the step to it: <see cref="Straight"/> to a side, up or down, <see cref="Aslant"/> aslant, so the wave keeps round in
 /// even ground as in the open. Past the charge, or farther than <c>most</c> cells from where it starts, it is not reached. It
-/// spreads in the plane, in a box round its start, on the grid or past it (space-layers): what a place past the grid costs is its
+/// spreads in the plane, in a box round its start, on the grid or past it (open-space): what a place past the grid costs is its
 /// caller's word. Whole numbers and buckets by cost, so every peer finds the same spots in the same order. One per module, its
 /// buffers kept between blasts.
 /// </summary>

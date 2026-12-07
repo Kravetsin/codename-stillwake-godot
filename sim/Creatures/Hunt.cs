@@ -11,7 +11,7 @@ namespace Stillwake.Sim.Creatures;
 /// and then it rises and lobs a salvo of shells round its quarry, then falls; shut out with no spot in sight, it lobs a charge at what
 /// stands between them. Out of time it calls the hunt off and leaves straight up through anything. Its quarry out, gone or off the
 /// surface, crew has reset the meter: it leaves. A blow from another hero it answers with its second move, at most every
-/// <c>AnswerEvery</c> ticks, then turns back. Past the ship's grid it hunts as on it, in the plane (space-layers). What it keeps, in its
+/// <c>AnswerEvery</c> ticks, then turns back. Past the ship's grid it hunts as on it, in the plane (open-space). What it keeps, in its
 /// <c>Mem</c>, a clock or a cell plus one of none kept as 0, a spot as two (<see cref="Creature.KeepSpot"/>): its quarry (its peer
 /// plus one), when its hunt ends and its next answer; when its path is due again, the goal it last sought and whether that search
 /// fell short; its quarry's spot when last sampled, how far it went in the sample before, the closest it came and since when;

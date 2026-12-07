@@ -39,7 +39,7 @@ public static class CreaturesTesting
     public static Scenario Planet(Layout map, Spec.Surfaces.Kind? kind = null, uint seed = 1, bool cells = false)
     {
         var w = new Scenario(map, seed, doubled: !cells);
-        // The grid too, so past its edge is solid as on a planet (space-layers).
+        // The grid too, so past its edge is solid as on a planet (open-space).
         w.M.Creatures.Where = w.M.Grid.Where = new On(kind ?? Spec.PlanetTypes.First);
         return w;
     }

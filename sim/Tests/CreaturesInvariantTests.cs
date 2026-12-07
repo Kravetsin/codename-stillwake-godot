@@ -137,7 +137,7 @@ public class CreaturesInvariantTests
     };
 
     /// <summary>
-    /// On the ship (space-layers): heroes hunted, flying anywhere out to the plane's edge, wrecks guarded round them, struck: every
+    /// On the ship (open-space): heroes hunted, flying anywhere out to the plane's edge, wrecks guarded round them, struck: every
     /// creature's body within <c>Space.Reach</c> of the grid, out of the hull but for a catcher leaving and a sentry, which rides its
     /// wreck through it and flies through walls (0006).
     /// </summary>

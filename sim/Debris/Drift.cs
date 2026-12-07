@@ -130,7 +130,7 @@ public sealed partial class DebrisModule
         // A holder gone, out or reported off into a room lets go before anything moves (debris-physics).
         DropLetGo();
         // Moved by its motion, then gone by its zone's rule (Gone) or caught in a net, in id order; the line on one gone dropped with
-        // it. Space has no edge (space-layers): only the reach, which nothing is placed past, ends a piece's way.
+        // it. Space has no edge (open-space): only the reach, which nothing is placed past, ends a piece's way.
         var pieces = s.Pieces;
         bool nets = _grid.MachinesWith(MachineTrait.Catches).Count > 0;
         int kept = 0;
@@ -139,7 +139,7 @@ public sealed partial class DebrisModule
             var piece = pieces[i];
             long x = (long)piece.X + piece.Vx, y = (long)piece.Y + piece.Vy;
             piece.Angle = (piece.Angle + piece.Spin) & 0xFFFF;
-            // Past the reach an unlined piece is gone; a towed one is held at it, as a feed is (space-layers).
+            // Past the reach an unlined piece is gone; a towed one is held at it, as a feed is (open-space).
             var (rx, ry) = Reached(x, y);
             bool gone = (rx, ry) != (x, y) && LineOn(piece.Id) == null;
             if (!gone)
@@ -204,7 +204,7 @@ public sealed partial class DebrisModule
 
     /// <summary>
     /// The point (<paramref name="x"/>, <paramref name="y"/>), in thousandths of a cell, clamped to within <c>Space.Reach</c> of the
-    /// grid (space-layers), so every position stays an <c>int</c>.
+    /// grid (open-space), so every position stays an <c>int</c>.
     /// </summary>
     private (int X, int Y) Reached(long x, long y)
     {
@@ -213,7 +213,7 @@ public sealed partial class DebrisModule
     }
 
     /// <summary>
-    /// Whether <paramref name="piece"/>, just moved, goes (space-layers): never on a line, towed wherever it is; round the heroes by
+    /// Whether <paramref name="piece"/>, just moved, goes (open-space): never on a line, towed wherever it is; round the heroes by
     /// <see cref="Kept"/>; by the hull, the stream's only once no hero sees it outside the stream's box (<see cref="OutOfStream"/>),
     /// never on its way in; a delivery's and the band's once past their end unseen.
     /// </summary>
@@ -273,11 +273,11 @@ public sealed partial class DebrisModule
         return false;
     }
 
-    /// <summary>The far field's rule, which floating loot goes by too (space-layers).</summary>
+    /// <summary>The far field's rule, which floating loot goes by too (open-space).</summary>
     private static AroundHeroes FarRule => (AroundHeroes)Content.Debris.Far.Anchor;
 
     /// <summary>
-    /// The box round the ship where floating loot counts as seen (space-layers): the build zone grown by the far field's keep box, so a
+    /// The box round the ship where floating loot counts as seen (open-space): the build zone grown by the far field's keep box, so a
     /// stack thrown out of the airlock drifts past the ship as it always has.
     /// </summary>
     internal Box NearShip
@@ -293,7 +293,7 @@ public sealed partial class DebrisModule
     private List<StackSeen> _seenNext = [];
 
     /// <summary>
-    /// Floating loot's rule, owned here as it needs the heroes (space-layers): each floor stack in id order, a body's passed over (its
+    /// Floating loot's rule, owned here as it needs the heroes (open-space): each floor stack in id order, a body's passed over (its
     /// <c>BodyLasts</c> stands), one near the ship (<see cref="NearShip"/>) seen always. Any other is seen while in some hero's keep
     /// box; one out of every hard box, or unseen for the far field's linger, is lost through <see cref="IItemsOps.Lose"/>, in id order.
     /// </summary>
@@ -447,7 +447,7 @@ public sealed partial class DebrisModule
 
     /// <summary>
     /// A piece in the band by the hull, drawn by the world's Rng: its row, of the band's above the hull and
-    /// then below it, its kind and its speed, on the grid or off it (space-layers). It drifts from its lead right of the hull, or past
+    /// then below it, its kind and its speed, on the grid or off it (open-space). It drifts from its lead right of the hull, or past
     /// every hero's view, to as far left of it, as the stream does.
     /// </summary>
     private void SpawnInBand(DebrisZone zone, HullBand band, (int Left, int Right, int Top, int Bottom) hull)
@@ -479,7 +479,7 @@ public sealed partial class DebrisModule
     /// box, while the zone is under its cap: a point on the ring round its reported spot, drawn as its
     /// side, the offset along it and the depth across, then a kind by the point's layer of space, in <c>home</c> by the tier
     /// its distance from the hull picks, and a speed; the piece keeps that layer. A point past the reach, in a stream's box or
-    /// in any hero's view spawns nothing, its draws taken all the same; off the grid it spawns as on it (space-layers). It goes by <see cref="Kept"/>.
+    /// in any hero's view spawns nothing, its draws taken all the same; off the grid it spawns as on it (open-space). It goes by <see cref="Kept"/>.
     /// </summary>
     private void SpawnAround(DebrisZone zone, AroundHeroes around, (int Left, int Right, int Top, int Bottom) hull)
     {

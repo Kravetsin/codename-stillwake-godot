@@ -174,7 +174,7 @@ public sealed partial class ItemsModule
     }
 
     /// <summary>
-    /// A spot mostly on the grid, now and then off it every way as far as the reach, or a spot past it (space-layers): where a drop
+    /// A spot mostly on the grid, now and then off it every way as far as the reach, or a spot past it (open-space): where a drop
     /// or a stash is sent from.
     /// </summary>
     private Spot SpotIn(Rng rng)

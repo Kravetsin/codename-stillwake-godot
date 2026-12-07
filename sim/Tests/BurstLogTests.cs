@@ -22,7 +22,7 @@ public class BurstLogTests
         Assert.Empty(Log(w));
         Assert.True(w.M.Building.Burst(FloorStack.Nobody, new Spot(3, 0), 500, 8, 30, Spoils.Drop));
         Assert.Equal([new RecentBurst(1, new Spot(3, 0), 500, 30)], Log(w));
-        // One of no push is logged too, pushing nothing; one past the ship's grid too, where debris drifts (space-layers).
+        // One of no push is logged too, pushing nothing; one past the ship's grid too, where debris drifts (open-space).
         w.M.Building.Burst(FloorStack.Nobody, new Spot(4, 0), 300, 0, 0, Spoils.Lost);
         Assert.True(w.M.Building.Burst(FloorStack.Nobody, new Spot(-1, 0), 300, 6, 30, Spoils.Drop));
         Assert.Equal([new RecentBurst(1, new Spot(3, 0), 500, 30), new RecentBurst(2, new Spot(4, 0), 300, 0), new RecentBurst(3, new Spot(-1, 0), 300, 30)], Log(w));

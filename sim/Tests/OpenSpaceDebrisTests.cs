@@ -14,7 +14,7 @@ using Inventory = Stillwake.Content.Inventory;
 namespace Stillwake.Sim.Tests;
 
 /// <summary>
-/// Debris, lines and floating loot in open space (space-layers, A-3): nothing ends at the ship's grid; what floats far off goes as the
+/// Debris, lines and floating loot in open space (open-space): nothing ends at the ship's grid; what floats far off goes as the
 /// far field does, unseen for its linger or out of every hero's hard box, but near the ship, a body or a towed piece.
 /// </summary>
 public class OpenSpaceDebrisTests

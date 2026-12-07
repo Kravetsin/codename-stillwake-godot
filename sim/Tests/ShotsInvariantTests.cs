@@ -52,7 +52,7 @@ public class ShotsInvariantTests
             var gun = Spec.Shots.GunOf(s.Gun)!;
             int most = gun.Reach * Unit / gun.Speed;
             if (i > 0 && shots[i - 1].Id >= s.Id) return $"ids {shots[i - 1].Id} then {s.Id}";
-            // A closed grid holds every shot; on the ship one flies on into open space, never past the reach (space-layers).
+            // A closed grid holds every shot; on the ship one flies on into open space, never past the reach (open-space).
             var under = Spot.Under(s.X, s.Y);
             if (closed ? s.X < 0 || s.Y < 0 || s.X >= Width * Unit || s.Y >= Height * Unit : under.Reached(Width, Height) != under)
                 return $"shot {s.Id} off the grid at ({s.X}, {s.Y})";

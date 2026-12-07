@@ -125,7 +125,7 @@ public class ItemsFloorTests
         Assert.True(Column(w) > 14);
         Assert.True(Floor(w)[0].Cell / Width <= 3);
         w.Run(200);
-        // Past the grid's edge it floats on in open space (space-layers), near the ship and so kept.
+        // Past the grid's edge it floats on in open space (open-space), near the ship and so kept.
         var off = Assert.Single(Floor(w));
         Assert.Null(off.Cell);
         Assert.True(off.Spot.X >= Width || off.Spot.Y < 0, $"{off.Spot}");
@@ -203,7 +203,7 @@ public class ItemsFloorTests
         Assert.Equal(CellOf(map, 1, 2), Floor(w)[0].Cell);
         Assert.Equal(RoomsModule.Space, w.M.Rooms.RoomAt(CellOf(map, 1, 2)));
         w.Run(2 * 1000 / Content.Floor.SpaceDrift);
-        // Past the grid's edge it floats on in open space (space-layers).
+        // Past the grid's edge it floats on in open space (open-space).
         Assert.Equal(new Spot(-1, 2), Assert.Single(Floor(w)).Spot);
         Assert.Null(Floor(w)[0].Cell);
     }
@@ -301,7 +301,7 @@ public class ItemsFloorTests
         Drop(w, Own(5), 1, At(2, 1));
         Drop(w, Own(0), 0, At(2, 1));
         Drop(w, new Items.Place(0, Crate: 7), 1, At(2, 1));
-        // Off the ship's grid is open space as far as the reach (space-layers), and nothing past it.
+        // Off the ship's grid is open space as far as the reach (open-space), and nothing past it.
         Drop(w, Own(0), 1, new Spot(-Content.Space.Reach - 1, 2));
         Drop(w, Own(0), 1, new Spot(2, Map.Length + Content.Space.Reach));
         Assert.Equal(
@@ -359,7 +359,7 @@ public class ItemsFloorTests
     [Property(MaxTest = 150)]
     public Property NeverMakesOrLosesAnItemInsideTheShipWhateverIsMovedDroppedOrPickedUp()
     {
-        // Anywhere inside the room, thrown any way; or let go still off the grid, where it floats on near the ship (space-layers),
+        // Anywhere inside the room, thrown any way; or let go still off the grid, where it floats on near the ship (open-space),
         // drifting slower than these steps can take it out of that box: only space throws things away.
         var place = Gen.OneOf(
             from x in Gen.Choose(1, 10) from y in Gen.Choose(1, 3) from facing in Gen.Choose(-1, 1) select (At: new Spot(x, y), Facing: facing),

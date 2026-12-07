@@ -154,7 +154,7 @@ public sealed partial class CreaturesModule
     /// Where a shot's step (<see cref="ShotFlight.Step"/>) that came to <paramref name="next"/>, met <paramref name="met"/> and last flew
     /// through <paramref name="last"/> ends it, and whether it met something there: what it met, on the grid or in open space past it;
     /// unmet, in the last spot it flew through, when it ran out of reach or came to a closed grid's edge (a planet's, a vessel's: solid past
-    /// it, space-layers); null while it flies on. The sim's and a client's copy's (<see cref="ShotTick.End"/>) alike.
+    /// it, open-space); null while it flies on. The sim's and a client's copy's (<see cref="ShotTick.End"/>) alike.
     /// </summary>
     internal (Spot At, bool Met)? EndOf(ShotMotion next, Spot? met, Spot last)
     {
@@ -369,7 +369,7 @@ public sealed partial class CreaturesModule
     /// Then every wreck within its <see cref="Content.Blast.Wave"/> takes its damage, in spawn order, one gone skipped; every awake hero
     /// whose reported spot is within it and in its sight its <see cref="Content.Blast.Body"/>, in the crew's order; every live creature
     /// whose body's box is within it and whose middle it sees the same, in id order, through the hit path with no knock: whoever set it
-    /// off too. All by column and row (space-layers). The body <paramref name="shot"/> struck is spared: a burst hurts it once, by its hit.
+    /// off too. All by column and row (open-space). The body <paramref name="shot"/> struck is spared: a burst hurts it once, by its hit.
     /// </summary>
     private void Burst(int peer, Spot at, Content.Blast blast, Shot? shot)
     {

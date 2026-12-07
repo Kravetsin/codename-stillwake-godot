@@ -30,7 +30,7 @@ public sealed partial class CreaturesModule
     internal int GridWidth => _grid.Width;
 
     /// <summary>
-    /// The cells a body may cover (space-layers): within <c>Space.Reach</c> of the grid every way where the plane past it is open, the
+    /// The cells a body may cover (open-space): within <c>Space.Reach</c> of the grid every way where the plane past it is open, the
     /// grid's answer for outside (the ship's), else the grid. Paths are searched in it, and what nothing stops is held in it.
     /// </summary>
     internal Box Plane => _grid.Solid(new Spot(-1, -1))
@@ -111,7 +111,7 @@ public sealed partial class CreaturesModule
         long dx = (long)x1 - x0, dy = (long)y1 - y0;
         int steps = (int)Math.Max(1, (Math.Max(Math.Abs(dx), Math.Abs(dy)) + Unit / 2 - 1) / (Unit / 2));
         int from = 1, to = steps;
-        // Where the plane past the grid is open (space-layers), only the grid and the reach stop a body: both ends' bodies in the
+        // Where the plane past the grid is open (open-space), only the grid and the reach stop a body: both ends' bodies in the
         // plane, so is every one between, and only the steps whose body may touch the grid are walked, however far the way.
         if (Plane.Left < 0 && InPlane(s, x0, y0))
         {
@@ -212,7 +212,7 @@ public sealed partial class CreaturesModule
         return false;
     }
 
-    /// <summary>Every hero's reported spot, in id order, as a column and row, on the grid or past it (space-layers).</summary>
+    /// <summary>Every hero's reported spot, in id order, as a column and row, on the grid or past it (open-space).</summary>
     private void FindHeroes()
     {
         _heroes.Clear();
@@ -404,7 +404,7 @@ public sealed partial class CreaturesModule
     /// </summary>
     internal Spot? FirstSolid(int x0, int y0, int x1, int y1)
     {
-        // Where the plane past the grid is open (space-layers), nothing past it stops a line: only its part over the grid is walked.
+        // Where the plane past the grid is open (open-space), nothing past it stops a line: only its part over the grid is walked.
         var grid = Plane.Left < 0 ? new Box(0, 0, _grid.Width - 1, _grid.Height - 1) : (Box?)null;
         Spot? first = null;
         Rays.Walk(x0, y0, (long)x1 - x0, (long)y1 - y0, at =>
@@ -418,7 +418,7 @@ public sealed partial class CreaturesModule
 
     /// <summary>
     /// Whether <paramref name="at"/> stops a shot or a line of sight: on the grid, what stops a creature (<see cref="Solid(int, int)"/>);
-    /// past it, the grid's answer: open space on the ship, solid past a planet's or a vessel's edge (space-layers).
+    /// past it, the grid's answer: open space on the ship, solid past a planet's or a vessel's edge (open-space).
     /// </summary>
     internal bool Stops(Spot at) => _grid.CellOf(at) != null ? Solid(at.X, at.Y) : _grid.Solid(at);
 
@@ -447,7 +447,7 @@ public sealed partial class CreaturesModule
     /// <summary>
     /// Whether a body of <paramref name="s"/> with its bottom middle at (<paramref name="x"/>, <paramref name="y"/>) lies wholly in open
     /// space, in no room and nothing solid (catchers-space), and in the <see cref="Plane"/>: where a catcher may come, or blink to, where
-    /// things float. Past the ship's grid, so is all of it (space-layers).
+    /// things float. Past the ship's grid, so is all of it (open-space).
     /// </summary>
     internal bool InSpace(Spec.Shape s, int x, int y)
     {

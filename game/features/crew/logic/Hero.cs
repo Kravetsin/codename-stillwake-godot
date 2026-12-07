@@ -39,7 +39,7 @@ public readonly record struct HeroInput(
 /// hero floats; and which are the hull, where a tether is not yet needed: any cell with a structure or a back
 /// wall, aired or not, or in a room. <paramref name="gravity"/> is what a fall gains a step, the ship's unless its surface's
 /// kind scales it (0076): a planet's lower one, where nothing floats, lets the hero jump higher and farther.
-/// <paramref name="liquid"/>, the units of liquid in a cell (flowing-liquids): where the hero swims. A place is a spot (space-layers):
+/// <paramref name="liquid"/>, the units of liquid in a cell (flowing-liquids): where the hero swims. A place is a spot (open-space):
 /// off the grid, one <paramref name="open"/> says is open is open space, empty, afloat, out of the hull and dry; any other is
 /// solid, a closed edge, as everywhere off the grid with none given.
 /// </summary>
@@ -98,7 +98,7 @@ public sealed class Ship(
     /// its surface's kind, <paramref name="rules"/>, the ship's when none: the hero floats only where the rooms say
     /// something does, never on a planet, and falls by the kind's gravity (0076), coming down the faster under a
     /// planet's own (<c>Hero.PlanetFallGravity</c>, 0089). Off the grid it is open where the grid says no spot there is solid:
-    /// the ship's open space, a planet's or a vessel's closed edge (space-layers); past <c>Space.Reach</c>, the plane's one limit,
+    /// the ship's open space, a planet's or a vessel's closed edge (open-space); past <c>Space.Reach</c>, the plane's one limit,
     /// nothing is open, so a body's thousandths never overflow.
     /// </summary>
     public static Ship Of(
@@ -187,7 +187,7 @@ public readonly record struct Hero(
 
     /// <summary>
     /// One controller step. Walls, closed doors and a planet's or a vessel's edges block; past the ship's grid, open space,
-    /// nothing does (space-layers). Floors and the tops of ladders hold the hero up but let them through from below, and down
+    /// nothing does (open-space). Floors and the tops of ladders hold the hero up but let them through from below, and down
     /// drops through floors; ladders are
     /// climbed while held. With the body in space there is no gravity: the hero swims where the keys point and stops with them,
     /// on a tether that keeps the body's middle within <see cref="Spec.Tether"/> of where it left the ship;
