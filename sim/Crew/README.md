@@ -24,8 +24,8 @@ Heroes: where (as each client says), breathing, passing out.
   air total (`AirPart.Chips`), capacity never under `Chips.AirFloor`; spent last first, a part gone taking its fill (`Shape`).
   Helmets and bodies hold no air, only degrees. Recut first each tick, awake.
 - **The chips** (chip-board): `SituationOf(peer)` (running, vacuum, planet, low air, hungry) goes to `Chips`; `ChipsOf` its
-  totals. Dark lungs: air 0 and the last breath runs anywhere, by the pod and aired rooms too; `Refill` refused. Dark
-  stomach: `Eat` refused, the bar drains. `RunOf` = `max(Chips.RunFloor, 1000 + 10 × Run)`‰, the client's speed.
+  totals. Dark lungs: air 0 and the last breath runs anywhere, by the pod and aired rooms too. Dark
+  stomach: the bar drains. `RunOf` = `max(Chips.RunFloor, 1000 + 10 × Run)`‰, the client's speed.
 - **Enter and report**: `Enter(X, Y)` puts the sender's hero at that spot (`Hero.At`; open-space), clamped to
   `Space.Reach` past the grid, made full (bare, empty on a peer's
   first) if none. Sent on a new room or air side, each `Crew.ReportEvery` ticks off its spot, `ReportThreatened` threatened.
@@ -74,14 +74,14 @@ Heroes: where (as each client says), breathing, passing out.
 
 ## API
 
-- **Queries** (`ICrewQueries`): `Spawn`; `ByPod(spot)`; `CapacityOf`, `PartsOf(peer)`, `SituationOf`, `ChipsOf`, `RunOf`; `Hungry(peer)`; `TemperatureAt`, `LayerAt`, `PaceAt`, `LowOf`, `Felt` (frost), `HighOf`, `Heat`, `OpenSky`;
-  `SuccumbProblem`; `SignalOf(peer)`, `Hunted(peer)`;
+- **Queries** (`ICrewQueries`): `Spawn`; `ByPod`; `CapacityOf`, `PartsOf`, `SituationOf`, `ChipsOf`, `RunOf`; `Hungry`; `TemperatureAt`, `LayerAt`, `PaceAt`, `LowOf`, `Felt` (frost), `HighOf`, `Heat`, `OpenSky`;
+  `SuccumbProblem`; `SignalOf`, `Hunted`; `HeroOf` or null; `Heroes`, live, by id. On the module: `Burns`, `GritAt`, `RefillProblem`, `EatProblem`, the client's checks.
+- **Commands** (refused `crew.<why>`, or `items.notEnough`): `Enter(X, Y)`, `ChooseLook(Look)`, `ChooseSkins(Ids)`: never;
+  `PickColour(Colour)`: `noHero`, `noSuchColour`, `colourTaken`; `Leave`, `Exert(On)`, `Track`: `noHero`; `Thrust(On)`: `noHero`,
+  `noJetpack`; `Refill`: `noHero`/out, `noLungs`, `suitFull`, `canisterCooling`; `Eat(Item)`: `noHero`/out, `notFood`, `noStomach`;
+  `Succumb`: `noHero`/out/creative. **Ops** (`ICrewOps`): `Shock`, `Blow`, `Loot`, `CallOff`, `Works`.
+- **Fuzz:** every command, refusal; `Enter` off grid.
 
-undefined
-  `HeroOf(id)` or null; `Heroes`, live, by id. On the module: `Burns`, `GritAt`, `RefillProblem`, `EatProblem`: the client sends none they refuse.
-- **Commands:** `Enter(X, Y)`, `ChooseLook(Look)`, `ChooseSkins(Ids)`, never refused; `PickColour(Colour)` —
-  `crew.noHero`, `crew.noSuchColour`, `crew.colourTaken`; `Leave`, `Exert(On)`, `Track` — `crew.noHero`; `Thrust(On)` —
-undefined
 ## Invariants
 
 - Air holds within 0 and capacity, a last breath runs only with none, awake (`SuitsTests`, `FieldTests`).
