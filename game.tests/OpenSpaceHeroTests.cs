@@ -8,7 +8,7 @@ using Structure = Stillwake.Content.Structure;
 namespace Stillwake.Game.Tests;
 
 /// <summary>
-/// The hero past the grid (space-layers A-5): on the ship every spot off it is open space, swum and flown through with no wall
+/// The hero past the grid (open-space): on the ship every spot off it is open space, swum and flown through with no wall
 /// and back; a planet's edge still walls; the hands aim at a piece out there.
 /// </summary>
 public class OpenSpaceHeroTests

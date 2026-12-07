@@ -259,7 +259,7 @@ public class LinesTests
     [Fact]
     public void AHeldPieceFloatsOffTheGridOnItsLineHeldAtTheReachAndALoosePieceIsGonePastIt()
     {
-        // Space has no edge (space-layers): towed off the grid on any side, a piece stays on its line, however long.
+        // Space has no edge (open-space): towed off the grid on any side, a piece stays on its line, however long.
         var w = Out();
         var held = Put(w, 0, 20, vx: -600);
         Hooked(w, held);

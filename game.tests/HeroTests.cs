@@ -1153,7 +1153,7 @@ public class HeroTests
             var rows = Enumerable.Range(0, t.height).Select(y => new string(t.cells, y * t.width, t.width)).ToArray();
             var ship = ShipFrom(rows);
             bool Blocked(int x, int y) =>
-                // Past the ship's grid is open space (space-layers): a step may end there.
+                // Past the ship's grid is open space (open-space): a step may end there.
                 ship.StructureAt(new Spot(x, y)) is null or Structure.Wall or Structure.DoorClosed;
             bool Inside(Hero h)
             {

@@ -429,7 +429,7 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
         hero.Hurt = harm;
     }
 
-    /// <summary>Passing out is death (0061): what it carried stays where it fell, on the grid or floating off it (space-layers).</summary>
+    /// <summary>Passing out is death (0061): what it carried stays where it fell, on the grid or floating off it (open-space).</summary>
     private void PassOut(Hero hero)
     {
         // Out of the cold with air left, it holds none while out: a part swapped then never holds more than it may.

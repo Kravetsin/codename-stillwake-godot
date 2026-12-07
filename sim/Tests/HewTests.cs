@@ -57,7 +57,7 @@ public class HewTests
         // Through the corners of the diagonal: each corner\x27s two cells beside it, x first, then the next on the diagonal.
         Rays.Cast(500, 500, 32, 3000, s => { seen.Add(s.Y * 10 + s.X); return false; });
         Assert.Equal([0, 1, 10, 11, 12, 21, 22], seen);
-        // Past the grid it walks on, left of it and negative (space-layers): only the visitor stops it.
+        // Past the grid it walks on, left of it and negative (open-space): only the visitor stops it.
         var past = new List<Spot>();
         Rays.Cast(500, 500, Left, 3500, s => { past.Add(s); return false; });
         Assert.Equal([new(0, 0), new(-1, 0), new(-2, 0), new(-3, 0)], past);

@@ -60,7 +60,7 @@ public sealed partial class DebrisModule
 
     /// <summary>
     /// Each body, in id order, set as fed and carried on its own motion from <c>ForTick</c> to this tick, on the grid or off it, held
-    /// within <c>Space.Reach</c> (space-layers): its sum in a <c>long</c>, clamped, so it fits an <c>int</c>. Then each line's length,
+    /// within <c>Space.Reach</c> (open-space): its sum in a <c>long</c>, clamped, so it fits an <c>int</c>. Then each line's length,
     /// where that hero's line is still on that piece.
     /// </summary>
     private void Apply(Moved c)

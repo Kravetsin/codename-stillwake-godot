@@ -64,7 +64,7 @@ public sealed partial class CreaturesModule
         int x, y, heading = (int)rng.Below(Content.Headings.Turn);
         if (rng.Below(4) == 0 && WreckPoint(rng) is var (wx, wy))
             (x, y, heading) = (wx - 4 * Unit, wy, 0);
-        // From the hero's spot, off the grid too, so flights and bursts far past it are drawn (space-layers).
+        // From the hero's spot, off the grid too, so flights and bursts far past it are drawn (open-space).
         else if (_crew.HeroOf(from) is { } hero)
             (x, y) = (hero.At.X * Unit - 4 * Unit + (int)rng.Below(8 * Unit), hero.At.Y * Unit - 4 * Unit + (int)rng.Below(8 * Unit));
         else (x, y) = ((int)rng.Below((uint)(_grid.Width + 2) * Unit) - Unit, (int)rng.Below((uint)(_grid.Height + 2) * Unit) - Unit);

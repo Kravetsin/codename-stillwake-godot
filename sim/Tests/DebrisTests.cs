@@ -167,7 +167,7 @@ public class DebrisTests
     [Fact]
     public void KeepsWhereAPieceSpawnsAndIsGonePastTheGrid()
     {
-        // The lead right of the hull's right edge, column 5, and left of its left, column 1: off the grid, in open space (space-layers).
+        // The lead right of the hull's right edge, column 5, and left of its left, column 1: off the grid, in open space (open-space).
         var piece = Pieces(Spawned())[0];
         Assert.Equal(((5 + DebrisSpec.Lead) * 1000 + 500, (1 - DebrisSpec.Lead) * 1000, (5 + DebrisSpec.Lead) * 1000 + 500), (piece.Start, piece.End, piece.X));
     }
@@ -230,7 +230,7 @@ public class DebrisTests
             var all = Pieces(w);
             Assert.Equal(all.Select(p => p.Id).Order(), all.Select(p => p.Id));
             Assert.All(all.Where(p => p.Id > newest), p => Assert.Equal(++newest, p.Id));
-            // The stream's own: the asteroids' bands, past the grid's edges, spawn too (space-layers).
+            // The stream's own: the asteroids' bands, past the grid's edges, spawn too (open-space).
             var out_ = all.Where(p => p.Zone == DebrisSpec.Ship.Id).ToList();
             if (out_.Count > 0 && out_[^1].Id > last)
             {
@@ -758,7 +758,7 @@ public class DebrisTests
             int row = cell.Y;
             if (row < top - DebrisSpec.Margin || row > bottom + DebrisSpec.Margin)
                 return $"piece {p.Id} in row {row}, out of the hull's band";
-            // On its lead, or farther right where no hero sees it start, on the grid or off it (space-layers).
+            // On its lead, or farther right where no hero sees it start, on the grid or off it (open-space).
             int lead = right + DebrisSpec.Lead, start = Spot.Down(p.Start, 1000);
             bool onLead = Seen(lead, row) ? start > lead && !Seen(start, row) : start == lead;
             if (!onLead || p.Start - start * 1000 != 500 || p.End != (left - DebrisSpec.Lead) * 1000)

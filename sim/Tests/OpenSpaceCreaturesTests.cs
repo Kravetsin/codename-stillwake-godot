@@ -14,7 +14,7 @@ using Tune = Stillwake.Content.Creatures;
 namespace Stillwake.Sim.Tests;
 
 /// <summary>
-/// Creatures in open space (space-layers, A-4): past the ship's grid is open space for them too, within <c>Space.Reach</c>. A catcher
+/// Creatures in open space (open-space): past the ship's grid is open space for them too, within <c>Space.Reach</c>. A catcher
 /// hunts a hero far out round the hull, a sentry rides its wreck past the grid, and every hero keeps the creatures round it.
 /// </summary>
 public class OpenSpaceCreaturesTests

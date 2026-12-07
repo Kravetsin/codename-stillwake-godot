@@ -25,7 +25,7 @@ public class DeliveriesTests
     ];
     private const int Width = 80;
     private const int Unit = 1000;
-    /// <summary>Where a delivery starts: the stream's lead right of the hull's right edge, column 39, past the grid (space-layers).</summary>
+    /// <summary>Where a delivery starts: the stream's lead right of the hull's right edge, column 39, past the grid (open-space).</summary>
     private static readonly int Start = (39 + DebrisSpec.Lead) * Unit + Unit / 2;
     /// <summary>A cell in space, right of the hull, where a hero catches and breaks what drifts by.</summary>
     private static readonly int Out = 2 * Width + 60;
@@ -227,7 +227,7 @@ public class DeliveriesTests
     [Fact]
     public void ADeliveryFloatsOffTheGridOnEitherSideTillItsEnd()
     {
-        // Space has no edge (space-layers): it starts past the grid's right edge and is lost only past its end, left of the grid.
+        // Space has no edge (open-space): it starts past the grid's right edge and is lost only past its end, left of the grid.
         var w = Buy(World(), "bag1");
         var piece = Sent(w).Single();
         Assert.True(piece.X >= Width * Unit, $"{piece.X}");

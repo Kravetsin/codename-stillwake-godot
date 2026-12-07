@@ -167,7 +167,7 @@ public class ModulesTests
     /// <summary>
     /// A hull a wall down its bow, ten debris nets hung on it, the stream already out and catching (docs/decisions/2026-11-03-debris-net.md): what
     /// Debris' fuzz draws <c>Collect</c> on, most of its draws refused elsewhere. The stream runs its whole way off the grid too
-    /// (space-layers), some 260 columns and its margin's rows past the hull's, so the hull is tall and the run long for it to reach the nets.
+    /// (open-space), some 260 columns and its margin's rows past the hull's, so the hull is tall and the run long for it to reach the nets.
     /// </summary>
     private static readonly Layout Nets = Layout.Parse(
         [.. Enumerable.Range(0, 68).Select(y => y is >= 4 and < 64 ? "    #nn".PadRight(40) : new string(' ', 40))]) with

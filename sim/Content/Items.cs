@@ -356,7 +356,7 @@ public static class Floor
 
     /// <summary>
     /// Afloat, a sprayed piece flies this share of its speed in thousandths, up or down by a draw, rounded toward none: nothing
-    /// slows it there, and far off the ship unseen it is let go (space-layers).
+    /// slows it there, and far off the ship unseen it is let go (open-space).
     /// </summary>
     public const int SpraySpaceShare = 300;
 
@@ -434,7 +434,7 @@ public static class Floor
 
     /// <summary>
     /// Out in space, where nothing falls or slows it, how fast a stack drifts back past the moving ship
-    /// as debris does: far off the ship unseen it is let go (space-layers).
+    /// as debris does: far off the ship unseen it is let go (open-space).
     /// </summary>
     public const int SpaceDrift = 60;
 

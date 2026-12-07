@@ -102,7 +102,7 @@ public class DebrisZonesTests
     public void SpawnsFarPiecesOffTheGridButNoneInTheStreamsBoxYetTakesTheDrawsForIt()
     {
         // The hull a wall down the left edge: its stream's box covers rows -24 to 63 out to column 128. The hero
-        // at column 200 is past it, its ring's left side in the box and the rest off the grid, where space goes on (space-layers).
+        // at column 200 is past it, its ring's left side in the box and the rest off the grid, where space goes on (open-space).
         var narrow = Layout.Parse([.. Enumerable.Range(0, 40).Select(_ => "#".PadRight(300))]);
         var alone = new Scenario(narrow);
         var watched = new Scenario(narrow).Do(new EnterCell(20 * 300 + 200));
@@ -347,7 +347,7 @@ public class DebrisZonesTests
     public void DriftsAFarPiecePastTheGridsLeftEdgeKeptWhileAHeroSeesIt()
     {
         // A hero by the left edge, above the stream's box: its first piece, moved to two cells from the edge, drifts past it and
-        // on, kept in its keep box as anywhere (space-layers).
+        // on, kept in its keep box as anywhere (open-space).
         var w = new Scenario(Wide).Do(new EnterCell(120 * 1280 + 60)).Run(DebrisSpec.Far.Every);
         for (int t = 0; t < 100 && !Far(w).Any(); t++) w.Run();
         var first = Far(w).First();
@@ -505,7 +505,7 @@ public class DebrisZonesTests
         }
         var heroes = w.M.Crew.Heroes.Select(h => (h.At.X, h.At.Y)).ToList();
         bool Seen((int X, int Y) c) => heroes.Any(h => Within(c, h, DebrisSpec.View));
-        // No piece of any zone appears in a hero's farthest view, nor is taken away in one: space has no edge (space-layers).
+        // No piece of any zone appears in a hero's farthest view, nor is taken away in one: space has no edge (open-space).
         int newest = last;
         foreach (var p in pieces.Where(p => p.Id > newest))
             if (Seen(CellOf(p)))

@@ -309,7 +309,7 @@ public class ArcModuleTests
         + w.M.Grid.Machines.Sum(m => Held(w, m.Id, Arc) + w.M.Items.FittedTo(m.Id).Count(f => f == Arc))
         + w.M.Items.Floor.Where(s => s.Item == Arc).Sum(s => s.Count);
 
-    /// <summary>A move into the trash, which loses what it held (TrashTests), or a drop off the grid, let go unseen there (space-layers).</summary>
+    /// <summary>A move into the trash, which loses what it held (TrashTests), or a drop off the grid, let go unseen there (open-space).</summary>
     internal static bool Loses(Scenario w, Command c) =>
         c is Move { Dst: { Crate: null, Slot: int slot } } && slot == Spec.Inventory.Trash || c is Drop d && w.M.Grid.CellOf(d.At) == null;
 

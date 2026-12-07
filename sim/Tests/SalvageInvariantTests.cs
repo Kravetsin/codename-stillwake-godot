@@ -173,7 +173,7 @@ public class SalvageInvariantTests
 
     /// <summary>
     /// The floor stacks this tick's move may take where they are let go: past a closed edge, Items' own rule, or out of the box near
-    /// the ship, where Debris lets floating loot go unseen (space-layers). Afloat they fly on and drift, elsewhere they fall at most
+    /// the ship, where Debris lets floating loot go unseen (open-space). Afloat they fly on and drift, elsewhere they fall at most
     /// <c>MaxFall</c>. A wall built on a stack in space can send it so; no drone is needed.
     /// </summary>
     private static List<Lying> Edge(Scenario w)

@@ -34,7 +34,7 @@ public class BurstTests
 
     /// <summary>
     /// <paramref name="row"/> of <paramref name="materials"/> aboard, ringed by bedrock: past the ship's grid is open space
-    /// (space-layers), where a burst would get round the row. Its cell x is cell <c>Width + 1 + x</c> of the grid.
+    /// (open-space), where a burst would get round the row. Its cell x is cell <c>Width + 1 + x</c> of the grid.
     /// </summary>
     private static Scenario Ringed(string row, string materials)
     {

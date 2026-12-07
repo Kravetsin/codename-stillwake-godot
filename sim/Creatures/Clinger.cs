@@ -7,7 +7,7 @@ namespace Stillwake.Sim.Creatures;
 /// <summary>
 /// The clinger (the sentry, 2026-10-26-creatures-are-composed): clamped to the top of a wreck, <c>along</c> from its middle, on
 /// one of its picture's perches (<c>Wreckage.Perches</c>), or on its box's top when let out on one with none; riding its drift, past
-/// the grid too (space-layers).
+/// the grid too (open-space).
 /// Watching, it crawls along its perch. Off it, it flies straight by its speed, nothing stopping it (0006), and clamps on again
 /// when its drive brings it home. With its wreck gone it dies. What it keeps, in its <c>Mem</c>:
 /// its piece, its perch (one past its number; 0 for the box's top), the point along it, whether it crawls back, whether it is

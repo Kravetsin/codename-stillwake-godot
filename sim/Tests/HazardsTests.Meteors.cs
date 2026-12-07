@@ -258,7 +258,7 @@ public partial class HazardsTests
 
     /// <summary>One row of <paramref name="row"/> as drawn, a cell a character, meteors falling; iron built at once over <paramref name="iron"/>.</summary>
     /// <summary>
-    /// <paramref name="row"/> as <see cref="Row"/> draws it, ringed by bedrock: past the ship's grid is open space (space-layers),
+    /// <paramref name="row"/> as <see cref="Row"/> draws it, ringed by bedrock: past the ship's grid is open space (open-space),
     /// where a burst would get round the row. Its cell x is cell <c>Width + 1 + x</c> of the grid.
     /// </summary>
     private static Scenario Ringed(string row)

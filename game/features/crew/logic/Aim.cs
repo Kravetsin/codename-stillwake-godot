@@ -29,7 +29,7 @@ public sealed record WorkAim(int Plan, string? Problem, int? Repair = null);
 /// a door or valve, puts a canister into a tank, grabs a piece of debris or opens <see cref="Crate"/>, a machine holding items or a computer.
 /// <see cref="Piece"/> names the piece of debris a press grabs, a wreck outlined itself, not its cell. What a tool or a weapon
 /// hits is never aimed at: it hits what it is drawn touching (tool-edge, melee-edge). <see cref="Cell"/> is null off the grid, in
-/// the ship's open space (space-layers), where only a piece is aimed at.
+/// the ship's open space (open-space), where only a piece is aimed at.
 /// </summary>
 public sealed record Aim(int? Cell, bool InReach, Use? Press = null, WorkAim? Work = null, int? Crate = null, int? Piece = null);
 
@@ -246,7 +246,7 @@ public static class Aiming
     /// opened or shut as <paramref name="shown"/> shows it (the world's without it): with this peer's own toggles in
     /// flight, the next press undoes them, and a press says what its sender saw should become of it. Where a machine's
     /// picture, built or planned, rises over the cells above its footprint by <paramref name="riseOf"/> (<see cref="Risen"/>), and
-    /// nothing there is worked, it is that machine or plan. Off the grid only a piece is aimed at (space-layers); else nothing.
+    /// nothing there is worked, it is that machine or plan. Off the grid only a piece is aimed at (open-space); else nothing.
     /// </summary>
     public static Aim? AimAt(
         Registry m, int peer, Hero hero, (double X, double Y) point,

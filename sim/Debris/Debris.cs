@@ -506,7 +506,7 @@ public sealed partial class DebrisModule : Module<DebrisState>, IDebrisQueries, 
         return null;
     }
 
-    /// <summary>Whether spot <paramref name="at"/> is in space: off the ship's grid, everywhere (space-layers).</summary>
+    /// <summary>Whether spot <paramref name="at"/> is in space: off the ship's grid, everywhere (open-space).</summary>
     private bool Outside(Spot at) => _rooms.RoomAt(at) == RoomsModule.Space;
 
     /// <summary>Whether <paramref name="hero"/> is in space, on the grid or off it.</summary>

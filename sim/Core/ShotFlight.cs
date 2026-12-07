@@ -39,7 +39,7 @@ public static class ShotFlight
     /// tick's mean, so its arc is the parabola's at every tick. <c>Met</c> is the first spot <paramref name="stops"/> says true of, the
     /// x one first at an exact corner, null for none; <c>Last</c> the last spot it flew through short of that, its own when it met at
     /// once. Each spot is asked once, none after <c>Met</c>, on the grid or past it: only <paramref name="stops"/> ends the walk
-    /// (space-layers). The sim's hits what it meets there as it is asked, the walk going on over the world so changed
+    /// (open-space). The sim's hits what it meets there as it is asked, the walk going on over the world so changed
     /// (2026-10-27-shots-pierce); a client's copy only asks.
     /// </summary>
     public static (ShotMotion Next, Spot? Met, Spot Last) Step(ShotMotion f, int gravity, Func<Spot, bool> stops)

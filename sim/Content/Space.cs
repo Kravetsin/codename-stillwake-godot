@@ -1,6 +1,6 @@
 namespace Stillwake.Content;
 
-/// <summary>Space round the ship, a plane with no edge (space-layers).</summary>
+/// <summary>Space round the ship, a plane with no edge (open-space).</summary>
 public static class Space
 {
     /// <summary>

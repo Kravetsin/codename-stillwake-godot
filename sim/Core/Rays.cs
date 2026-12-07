@@ -3,7 +3,7 @@ using Stillwake.Content;
 namespace Stillwake.Sim;
 
 /// <summary>
-/// A tool's fan of rays walked over the plane in whole numbers (the fan of rays, space-layers): from a point in thousandths of a
+/// A tool's fan of rays walked over the plane in whole numbers (the fan of rays, open-space): from a point in thousandths of a
 /// cell, each ray visits the spots it crosses in order, on the grid or past it, until the visitor says it stops there or its
 /// range runs out: whether a place past the grid stops it is the visitor's word. A ray through a cell's exact corner visits both
 /// spots beside it, the x one first, and stops if either stops it, so two cells touching at a corner close the gap between them.
@@ -120,7 +120,7 @@ public static class Rays
     /// <summary>
     /// <see cref="Walk(int, int, long, long, Func{Spot, bool})"/> for a visitor stopped nowhere outside <paramref name="within"/>: the same
     /// line and the same spots in it, in the same order, but the spots before the ray may first be in it go unvisited, and it ends once
-    /// past it, so a ray from or to far off costs only its part over the box (space-layers). Null walks it all.
+    /// past it, so a ray from or to far off costs only its part over the box (open-space). Null walks it all.
     /// </summary>
     public static void Walk(int x, int y, long run, long rise, Func<Spot, bool> stops, Box? within)
     {

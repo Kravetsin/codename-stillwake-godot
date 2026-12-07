@@ -91,7 +91,7 @@ public class AsteroidTests
     [Fact]
     public void SpawnsAsteroidsInBandsPastAShortGridsEdges()
     {
-        // A hull filling a short grid: both bands lie past its edges, in open space (space-layers), rows -72 to -28 and 65 to 109.
+        // A hull filling a short grid: both bands lie past its edges, in open space (open-space), rows -72 to -28 and 65 to 109.
         var w = new Scenario(DebrisZonesTests.Open(400, 40, 180, 16, 12, 6));
         var rows = new HashSet<int>();
         for (int t = 0; t < 20_000; t++)
@@ -392,7 +392,7 @@ public class AsteroidTests
             int row = Spot.Down(p.Y, 1000);
             bool above = row >= top - Band.To && row <= top - Band.From, below = row >= bottom + Band.From && row <= bottom + Band.To;
             if (!above && !below) return $"asteroid {p.Id} in row {row}, the hull's rows {top} to {bottom}";
-            // On its lead, or farther right where no hero sees it start, as the stream's, on the grid or off it (space-layers).
+            // On its lead, or farther right where no hero sees it start, as the stream's, on the grid or off it (open-space).
             int lead = right + Band.Lead, start = Spot.Down(p.Start, 1000);
             bool onLead = Seen(lead, row) ? start > lead && !Seen(start, row) : start == lead;
             if (!onLead || p.Start - start * 1000 != 500 || p.End != (left - Band.Lead) * 1000)

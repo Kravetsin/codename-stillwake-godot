@@ -10,7 +10,7 @@ using Xunit;
 namespace Stillwake.Sim.Tests;
 
 /// <summary>
-/// A hero's place is a spot in the plane (space-layers, A-1): off the ship's grid every question about a place answers open
+/// A hero's place is a spot in the plane (open-space): off the ship's grid every question about a place answers open
 /// space; a planet's or a vessel's grid stays closed past its edge.
 /// </summary>
 public class OpenSpaceTests
@@ -266,7 +266,7 @@ public class OpenSpaceTests
     {
         // The ship's open space, 320 cells by 20; hero 0 30 cells left of it.
         var w = ShotsTests.Space();
-        // Hero 1 on the grid, hero 0 off it: both keep the wreck seen (space-layers).
+        // Hero 1 on the grid, hero 0 off it: both keep the wreck seen (open-space).
         w.Do(new Enter(-30, 10)).Do(new EnterCell(16 * 320 + 20) { From = 1 }).Run();
         var wreck = Put(w, 20_000, 10_000, "engineBlock");
         w.Do(new Fire(Nailer, -29_500, 10_500, Right)).Run(30);
