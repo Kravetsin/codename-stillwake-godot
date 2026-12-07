@@ -454,6 +454,50 @@ public class KeystonesTests
         Assert.Equal(400, drops);
     }
 
+    // The generic suites, with One breath in play: the fuzz alone never finds a keystone, which drops only in frost.
+
+    /// <summary>A wreck world with One breath given to every peer the fuzz sends from, seated by peers 0, 2 and 4.</summary>
+    private static World Keyed(uint seed, Registry m)
+    {
+        var world = World.Create(seed, Registry.Wreck, m.All);
+        for (int peer = 0; peer < 5; peer++) m.Chips.Give(peer, new Chip { Family = C.OneBreath });
+        world.Step([.. new[] { 0, 2, 4 }.Select(p => new SetKeystone(m.Chips.BoardOf(p).Storage.Single(c => c.Kind.Keystone).Id) { From = p })]);
+        return world;
+    }
+
+    [Theory]
+    [InlineData(3u)]
+    [InlineData(42u)]
+    public void WithOneBreathSeatedTwoWorldsStayAlikeAndASaveLoadsAndPlaysOnTheSame(uint seed)
+    {
+        var rng = new Rng(new RngState { S = seed });
+        var (a, b) = (new Registry(), new Registry());
+        var (first, second) = (Keyed(seed, a), Keyed(seed, b));
+        int breathing = 0;
+        for (int i = 0; i < 300; i++)
+        {
+            var commands = ModulesTests.RandomCommands(first, rng);
+            first.Step(commands);
+            second.Step(commands);
+            Assert.True(first.Hash() == second.Hash(), $"tick {i}: two worlds differ");
+            breathing += a.Crew.Heroes.Count(h => h.Out == 0 && a.Chips.KeystoneOf(h.Id) == C.OneBreath);
+        }
+        // One breath ran: heroes awake under it, tick after tick.
+        Assert.True(breathing > 100, $"{breathing} hero-ticks under One breath");
+
+        var c = new Registry();
+        var loaded = World.Load(first.Save(), c.All);
+        Assert.Equal(first.Save(), loaded.Save());
+        for (int i = 0; i < 300; i++)
+        {
+            var commands = ModulesTests.RandomCommands(first, rng);
+            first.Step(commands);
+            loaded.Step(commands);
+            Assert.True(first.Hash() == loaded.Hash(), $"tick {i} after the load: the loaded world differs");
+        }
+        Assert.Equal(first.Save(), loaded.Save());
+    }
+
     // Invariants.
 
     /// <summary>What must hold of the socket; null when it does, else what broke.</summary>
