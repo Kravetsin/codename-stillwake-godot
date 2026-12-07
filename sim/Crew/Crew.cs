@@ -132,7 +132,8 @@ public interface ICrewQueries
     int CapacityOf(int peer);
     /// <summary>
     /// The parts of hero <paramref name="peer"/>'s air in order (air-segments): <c>Crew.Lungs</c>, the chips' air past them
-    /// (chip-board), never below <c>Chips.AirFloor</c> in all; filled the first first, spent the last first. Dark lungs hold nothing.
+    /// (chip-board), never below <c>Chips.AirFloor</c> in all; filled the first first, spent the last first. Dark lungs hold nothing;
+    /// One breath (keystones), one unit whatever they are.
     /// </summary>
     IReadOnlyList<AirPart> PartsOf(int peer);
     /// <summary>Whether hero <paramref name="peer"/> is hungry: awake, its satiety at 0, not creative; its running costs <c>Diet.HungrySprint</c>.</summary>
@@ -158,7 +159,7 @@ public interface ICrewOps
     /// <summary>
     /// Hero <paramref name="peer"/>'s air pays <paramref name="units"/> at once, as the lava takes it:
     /// a ruin's resonator zapping it (0091). Air run dry starts its last breath, which the rest cuts; nothing in creative mode, nor for a hero out or none.
-    /// Counted as a hurt of <paramref name="harm"/> (2026-11-08-hurts-are-shown).
+    /// Counted as a hurt of <paramref name="harm"/> (2026-11-08-hurts-are-shown); under One breath (keystones) it passes the hero out at once.
     /// </summary>
     void Shock(int peer, int units, Harm harm);
 
@@ -323,6 +324,18 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
                     hero.Gasp = 0;
                     continue;
                 }
+                // One breath (keystones): air held whole, so no breath, thrust or sprint takes it and no room gives it, lungs or
+                // none; a last breath ends. The lava's burn is a hurt, and a hurt passes the hero out.
+                if (OneBreath(hero.Id))
+                {
+                    (hero.Air, hero.Gasp) = (capacity, 0);
+                    if (breath && Burns(hero.At))
+                    {
+                        Hurt(hero, Harm.Burn);
+                        PassOut(hero);
+                    }
+                    continue;
+                }
                 // Dark lungs (chip-board): no breath, the room's or the pod's, ends the last breath; run down, the hero passes out.
                 if (!_chips.On(hero.Id, Content.Organ.Lungs))
                 {
@@ -452,6 +465,12 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
     {
         if (HeroOf(peer) is not { Out: 0 } hero || _items.Creative(peer) || units <= 0) return;
         Hurt(hero, harm);
+        // One breath (keystones): any hurt passes the hero out at once, with no last breath.
+        if (OneBreath(peer))
+        {
+            PassOut(hero);
+            return;
+        }
         // The air pays what it holds; the last breath, what it falls short by.
         int beyond = units - hero.Air;
         hero.Air = Math.Max(0, hero.Air - units);
@@ -504,7 +523,8 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
     }
 
     /// <summary>
-    /// Why hero <paramref name="peer"/> could not breathe a canister now: none or passed out, its lungs dark (not creative), its air already full, the last
+    /// Why hero <paramref name="peer"/> could not breathe a canister now: none or passed out, its lungs dark (not creative, not One
+    /// breath), its air already full (One breath's always is), the last
     /// canister too recent (<c>crew.canisterCooling</c>), or no canister carried (<c>items.notEnough</c>); creative mode
     /// skips the last two. Null when it could.
     /// </summary>
@@ -512,7 +532,7 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
     {
         var hero = HeroOf(peer);
         if (hero is null or { Out: > 0 }) return "crew.noHero";
-        if (!_chips.On(peer, Content.Organ.Lungs) && !_items.Creative(peer)) return "crew.noLungs";
+        if (!_chips.On(peer, Content.Organ.Lungs) && !_items.Creative(peer) && !OneBreath(peer)) return "crew.noLungs";
         if (hero.Air >= CapacityOf(peer)) return "crew.suitFull";
         if (hero.CanisterIn > 0 && !_items.Creative(peer)) return "crew.canisterCooling";
         return _items.ShortOf(peer, Canister);
@@ -746,6 +766,8 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
 
     public IReadOnlyList<AirPart> PartsOf(int peer)
     {
+        // One breath (keystones): one unit, whatever the lungs and the chips.
+        if (OneBreath(peer)) return [new(AirPart.Lungs, Content.Keystones.OneBreathAir)];
         // Dark lungs hold nothing; creative mode breathes on whatever is dark (chip-board).
         if (!_chips.On(peer, Content.Organ.Lungs) && !_items.Creative(peer)) return [new(AirPart.Lungs, 0)];
         int capacity = Math.Max(Content.Chips.AirFloor, Content.Crew.Lungs + ChipsOf(peer).Air);
@@ -788,9 +810,13 @@ public sealed partial class CrewModule : Module<CrewState>, ICrewQueries, ICrewO
     public Situation SituationOf(int peer)
     {
         if (HeroOf(peer) is not { } hero) return default;
-        // Off the grid nothing is aired: it is vacuum.
-        return new(hero.Exerting, _grid.CellOf(hero.At) is not int cell || !_air.AiredAt(cell), Rules is Content.PlanetType, hero.Air < Content.Chips.LowAir, Hungry(peer));
+        // Off the grid nothing is aired: it is vacuum. Under One breath air is never low: its one unit is all there is.
+        bool low = hero.Air < Content.Chips.LowAir && !OneBreath(peer);
+        return new(hero.Exerting, _grid.CellOf(hero.At) is not int cell || !_air.AiredAt(cell), Rules is Content.PlanetType, low, Hungry(peer));
     }
+
+    /// <summary>Whether hero <paramref name="peer"/> has One breath seated (keystones): air held at one unit, any hurt passing it out.</summary>
+    private bool OneBreath(int peer) => _chips.KeystoneOf(peer) == Content.Chips.OneBreath;
 
     public Totals ChipsOf(int peer) => _chips.TotalsOf(peer, SituationOf(peer));
 

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Stillwake.Content;
 
 /// <summary>A branch of the hero's processor (chip-board): air, charge and satiety are the player's; the overseers' sits on top.</summary>
@@ -29,10 +31,13 @@ public sealed record Roll(ChipStat Stat, int PerTier, bool Fixed = false);
 
 /// <summary>
 /// A family of chips (chips.md): its branch, its rolls, the places it may give other chips (<paramref name="TipsLeast"/> to
-/// <paramref name="TipsMost"/>), and for a living one what it does.
+/// <paramref name="TipsMost"/>), and for a living one what it does. A <paramref name="Keystone"/> (keystones) sits only in the
+/// processor's socket, never on a branch: its rule, read by the module it bends, is all it does.
 /// </summary>
 public sealed record ChipFamily(string Id, Branch Branch, IReadOnlyList<Roll> Rolls, int TipsLeast = 0, int TipsMost = 0, Living Living = Living.None,
-    Organ Organ = Organ.None);
+    Organ Organ = Organ.None,
+    // A chip saves its family row whole (Chip.Kind): written only when set, so every save without a keystone stays as it was.
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Keystone = false);
 
 /// <summary>
 /// An overseer's chip (chip-board): fixed for every hero, never removed; <paramref name="Host"/> its keeper, null on a pin; a seal whose
@@ -106,7 +111,7 @@ public static class Chips
     /// <summary>The families, by id.</summary>
     public const string Lungs = "lungs", Battery = "battery", Stomach = "stomach", Keeper = "keeper", Seal = "seal",
         Tank = "tank", Alveoli = "alveoli", Nerve = "nerveNode", Adrenaline = "adrenaline", Metabolism = "metabolism", Regen = "regen",
-        Amplifier = "amplifier", Muffler = "muffler";
+        Amplifier = "amplifier", Muffler = "muffler", OneBreath = "oneBreath";
 
     /// <summary>
     /// Every family (chips.md): the organs, the overseers' two, the slot families stage 1 wires and the living ones. Every slot chip has
@@ -129,7 +134,12 @@ public static class Chips
         new(Metabolism, Branch.Satiety, [new(ChipStat.Run, 5), new(ChipStat.Hunger, 10)], 1, 1),
         new(Amplifier, Branch.Satiety, [], Living: Living.Amplifier),
         new(Muffler, Branch.Satiety, [], Living: Living.Muffler),
+        // Its branch only names the rule it bends: a keystone is never seated on one.
+        new(OneBreath, Branch.Air, [], Keystone: true),
     ];
+
+    /// <summary>The keystone families (keystones), in this order: what a keystone drop draws from.</summary>
+    public static readonly IReadOnlyList<string> KeystoneFamilies = [.. Families.Where(f => f.Keystone).Select(f => f.Id)];
 
     private static readonly Dictionary<string, ChipFamily> ById = Families.ToDictionary(f => f.Id, StringComparer.Ordinal);
 
@@ -178,7 +188,7 @@ public static class Chips
 
     /// <summary>
     /// What wreckage drops in each layer of space (space-layers, chips.md): <c>home</c> air only, no charge and no biohack (the user); the
-    /// layers above everything. Keystones will drop only in <c>frost</c> (the user), with the socket.
+    /// layers above everything. Keystones drop only in <see cref="Keystones.Layer"/>, on top of these (the user).
     /// </summary>
     private static readonly IReadOnlyList<(string Layer, IReadOnlyList<string> Pool, int Rolls)> ByLayer =
     [
