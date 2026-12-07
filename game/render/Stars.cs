@@ -48,6 +48,7 @@ public partial class Stars : CanvasLayer
         // After every node at the default priority, the camera among them: its centre is this frame's.
         ProcessPriority = 1;
         _sky = Sky();
+        ((ShaderMaterial)_glare.Material).SetShaderParameter(Noise, NoiseTile);
         AddChild(_space);
         AddChild(_sky);
         AddChild(_far);
@@ -99,31 +100,40 @@ public partial class Stars : CanvasLayer
 
     /// <summary>
     /// The glare over a screen (space-layers, «Блик»): <c>amount</c> of <c>colour</c> at the top, gone four fifths down, falling as a
-    /// power of 1.5, stirred ±15 % by a soft value noise that drifts with the far plane (<c>drift</c>, screen pixels).
+    /// power of 1.5, stirred ±15 % by a soft value noise (<see cref="GlareNoise"/>, a tile <see cref="NoiseScale"/> of its pixels a
+    /// screen pixel) that drifts with the far plane (<c>drift</c>, screen pixels, wrapped at the tile).
     /// </summary>
     private static readonly Shader GlareShader = new()
     {
-        Code = """
+        Code = $$"""
             shader_type canvas_item;
             uniform float amount = 0.0;
             uniform vec3 colour = vec3(1.0);
             uniform vec2 drift = vec2(0.0);
             uniform vec2 screen = vec2(1280.0, 720.0);
-            float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-            float value(vec2 p) {
-                vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
-                return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
-            }
+            uniform sampler2D noise : filter_linear, repeat_enable;
             void fragment() {
-                vec2 g = (UV * screen + drift) * (1.7 / 8.0);
-                float m = 0.5 * value(g / 32.0) + 0.3 * value(g / 16.0 + 17.0) + 0.2 * value(g / 8.0 + 41.0);
+                float m = texture(noise, (UV * screen + drift) * {{Num(NoiseScale / GlareNoise.Size)}}).r;
                 float v = clamp(1.0 - UV.y / 0.8, 0.0, 1.0);
                 COLOR = vec4(colour, amount * pow(v, 1.5) * (0.85 + 0.3 * m));
             }
             """,
     };
 
-    private static string Num(float v) => v.ToString("0.0000", System.Globalization.CultureInfo.InvariantCulture);
+    private static string Num(float v) => v.ToString("0.0000000", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>The glare's noise pixels a screen pixel, the page's; and the screen pixels its tile repeats after.</summary>
+    private const float NoiseScale = 1.7f / 8, NoisePeriod = GlareNoise.Size / NoiseScale;
+
+    private static readonly ImageTexture NoiseTile = MakeNoise();
+
+    private static ImageTexture MakeNoise()
+    {
+        var values = GlareNoise.Bake();
+        var bytes = new byte[values.Length];
+        for (int i = 0; i < values.Length; i++) bytes[i] = (byte)System.Math.Round(values[i] * 255);
+        return ImageTexture.CreateFromImage(Image.CreateFromData(GlareNoise.Size, GlareNoise.Size, false, Image.Format.L8, bytes));
+    }
 
     private static readonly ImageTexture TileOfStars = MakeTile();
 
@@ -249,30 +259,41 @@ public partial class Stars : CanvasLayer
         var look = _layering is { } layering && _grid is { } grid && _tops == null
             ? LayerLook.At(layering, grid.AltitudeOf(new Sim.Spot(0, 0)) - centre.Y / ShipCamera.Cell)
             : LayerLook.Today;
+        var glare = (ShaderMaterial)_glare.Material;
+        if (screen != _screen)
+        {
+            _screen = _space.Size = _glare.Size = screen;
+            glare.SetShaderParameter(ScreenSize, screen);
+        }
         if (look.Glare > 0.003f)
         {
-            _glare.Size = screen;
-            var drift = new Vector2(centre.X * zoom * WashParallax + WashDrift * (float)Seconds, centre.Y * zoom * WashParallax);
-            ((ShaderMaterial)_glare.Material).SetShaderParameter("drift", drift);
-            ((ShaderMaterial)_glare.Material).SetShaderParameter("screen", screen);
+            // Wrapped at the noise's tile, so the numbers stay small however far the camera and the time have gone.
+            var drift = new Vector2(
+                (float)Mathf.PosMod(centre.X * zoom * WashParallax + WashDrift * Seconds, NoisePeriod),
+                (float)Mathf.PosMod(centre.Y * zoom * WashParallax, NoisePeriod));
+            if (drift != _drift) glare.SetShaderParameter(Drift, _drift = drift);
         }
-        _space.Size = screen;
         if (look == _look) return;
         _look = look;
         bool today = look == LayerLook.Today;
         _space.Visible = !today;
         _space.Color = Colour(look.Space);
         var stars = (ShaderMaterial)_sky.Material;
-        stars.SetShaderParameter("tint", new Vector3(look.Star.R, look.Star.G, look.Star.B));
-        stars.SetShaderParameter("bright", look.StarBright);
-        stars.SetShaderParameter("share", look.StarShare);
-        _wrecks.Look(today ? null : (Colour(look.Space), Colour(look.Wreck)));
+        stars.SetShaderParameter(StarTint, new Vector3(look.Star.R, look.Star.G, look.Star.B));
+        stars.SetShaderParameter(Bright, look.StarBright);
+        stars.SetShaderParameter(Share, look.StarShare);
+        _wrecks.Look(Colour(look.Space), Colour(look.Wreck));
         _dustTint = new Color(look.DustColour.R / Backdrop.DustColour.R, look.DustColour.G / Backdrop.DustColour.G, look.DustColour.B / Backdrop.DustColour.B, look.Dust);
         _glare.Visible = look.Glare > 0.003f;
-        var glare = (ShaderMaterial)_glare.Material;
-        glare.SetShaderParameter("amount", look.Glare);
-        glare.SetShaderParameter("colour", new Vector3(look.GlareColour.R, look.GlareColour.G, look.GlareColour.B));
+        glare.SetShaderParameter(Amount, look.Glare);
+        glare.SetShaderParameter(GlareColour, new Vector3(look.GlareColour.R, look.GlareColour.G, look.GlareColour.B));
     }
+
+    private Vector2 _screen, _drift;
+
+    /// <summary>The shaders' parameters, named once: a string turned into a name each call costs an allocation a frame.</summary>
+    private static readonly StringName Noise = "noise", ScreenSize = "screen", Drift = "drift", StarTint = "tint", Bright = "bright",
+        Share = "share", Amount = "amount", GlareColour = "colour";
 
     /// <summary>The dust's colour and amount by the look, over its own (<see cref="Backdrop.DustColour"/>): white and whole at today's.</summary>
     private Color _dustTint = Colors.White;

@@ -29,6 +29,8 @@ public partial class FarWrecks : DriftLayer
         (_atlas, var regions) = Atlas(cores.Concat(pieces).ToList());
         _cores = regions[..cores.Count];
         _pieces = regions[cores.Count..];
+        Material = _colouring;
+        Look(Space, Tint);
     }
 
     /// <summary>The farthest a wreck reaches from its middle, in its plane's pixels: the largest core's half-diagonal and a piece's beyond it, at the largest.</summary>
@@ -44,18 +46,35 @@ public partial class FarWrecks : DriftLayer
     }
 
     private static readonly Color Tint = new(WreckTint.R, WreckTint.G, WreckTint.B);
-    private (Color Space, Color Tint) _look = (Space, Tint);
+    private static readonly StringName SpaceParam = "space", TintParam = "tint";
 
     /// <summary>
-    /// Space's colour and the wrecks' tint by a layer of space's look (space-layers, <c>LayerLook</c>), null for today's: drawn again
-    /// only when it changes.
+    /// Each wreck's colour, <c>mix(space, tint, k)</c>: <c>k</c> drawn into its vertices' red, so a new look of space (space-layers)
+    /// sets two parameters and never draws the wrecks again.
     /// </summary>
-    public void Look((Color Space, Color Tint)? look)
+    private static readonly Shader Colouring = new()
     {
-        var now = look ?? (Space, Tint);
-        if (now == _look) return;
-        _look = now;
-        QueueRedraw();
+        Code = """
+            shader_type canvas_item;
+            uniform vec3 space;
+            uniform vec3 tint;
+            void fragment() {
+                vec4 t = texture(TEXTURE, UV);
+                COLOR = vec4(t.rgb * mix(space, tint, COLOR.r), t.a * COLOR.a);
+            }
+            """,
+    };
+
+    private readonly ShaderMaterial _colouring = new() { Shader = Colouring };
+    private (Color Space, Color Tint) _look;
+
+    /// <summary>Space's colour and the wrecks' tint by a layer of space's look (space-layers, <c>LayerLook</c>): today's till set.</summary>
+    public void Look(Color space, Color tint)
+    {
+        if ((space, tint) == _look) return;
+        _look = (space, tint);
+        _colouring.SetShaderParameter(SpaceParam, new Vector3(space.R, space.G, space.B));
+        _colouring.SetShaderParameter(TintParam, new Vector3(tint.R, tint.G, tint.B));
     }
 
     protected override void DrawSpot(Vector2 at, uint hash)
@@ -65,7 +84,8 @@ public partial class FarWrecks : DriftLayer
         float turn = Scatter.Next(ref hash) * Mathf.Tau;
         bool flip = Scatter.Next(ref hash) < 0.5f;
         // The biggest are the nearest: a little lighter, standing out of space more.
-        var colour = _look.Space.Lerp(_look.Tint, Mathf.Lerp(WreckFar, WreckNear, big));
+        float k = Mathf.Lerp(WreckFar, WreckNear, big);
+        var colour = new Color(k, k, k);
         var whole = new Transform2D(turn, new Vector2(flip ? -scale : scale, scale), 0, at);
         var core = _cores[(int)(Scatter.Next(ref hash) * _cores.Length)];
         int count = (int)(Scatter.Next(ref hash) * (WreckPiecesMost + 1));
