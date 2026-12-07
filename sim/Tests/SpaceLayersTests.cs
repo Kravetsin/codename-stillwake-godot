@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using FsCheck;
 using FsCheck.Fluent;
 using FsCheck.Xunit;
@@ -204,6 +205,10 @@ public class SpaceLayersTests
         Assert.All(nearHome, p => Assert.Equal(Layers.Home, w.M.Debris.LayerOf(p)));
         Assert.All(nearRime, p => Assert.Equal(Layers.Rime, w.M.Debris.LayerOf(p)));
         Assert.DoesNotContain(nearHome, p => p.Item == "iceBlock");
+        // A home far piece saves as before layers, with no layer written; a rime one writes its own.
+        var saved = JsonNode.Parse(w.World.Save())!["slices"]!["debris"]!["pieces"]!.AsArray().ToDictionary(p => (int)p!["id"]!, p => p!["layer"]);
+        Assert.All(nearHome, p => Assert.Null(saved[p.Id]));
+        Assert.All(nearRime, p => Assert.Equal(Layers.Rime, (string?)saved[p.Id]));
     }
 
     [Fact]
@@ -211,7 +216,7 @@ public class SpaceLayersTests
     {
         var w = Out(100, Aloft(384), Aloft(32, aside: 3000));
         var prize = FarPieces(w).First(p => p.Layer == Layers.Rime);
-        var junk = FarPieces(w).First(p => p.Layer == Layers.Home);
+        var junk = FarPieces(w).First(p => w.M.Debris.LayerOf(p) == Layers.Home);
         w.Do(new Hook(prize.Id, 0, 0) { From = 0 }).Do(new Hook(junk.Id, 0, 0) { From = 1 }).Run();
         Assert.Empty(w.Refusals);
         // The host's physics carries them on their lines: the prize down into the zone's rows, the junk up into rime.

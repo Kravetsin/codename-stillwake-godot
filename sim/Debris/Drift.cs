@@ -512,7 +512,7 @@ public sealed partial class DebrisModule
             {
                 Id = s.NextId,
                 Zone = zone.Id,
-                Layer = layer,
+                Layer = layer == Content.SpaceLayers.Home ? null : layer,
                 Item = item,
                 X = start,
                 Y = y * Unit + Unit / 2,

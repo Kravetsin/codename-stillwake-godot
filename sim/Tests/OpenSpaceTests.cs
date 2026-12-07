@@ -82,7 +82,7 @@ public class OpenSpaceTests
             Assert.Equal((degrees, degrees), (w.M.Crew.TemperatureAt(edge), w.M.Crew.TemperatureAt(past)));
         var (topEdge, abovePast) = (new Spot(grid.Width / 2, 0), new Spot(grid.Width / 2, -1));
         Assert.Equal(top, w.M.Crew.TemperatureAt(topEdge));
-        Assert.True(w.M.Crew.TemperatureAt(abovePast) <= top);
+        Assert.Equal(Altitudes.DegreesAt(Content.SpaceLayers.Ship, grid.Zone.Top + 1), w.M.Crew.TemperatureAt(abovePast));
     }
 
     [Fact]

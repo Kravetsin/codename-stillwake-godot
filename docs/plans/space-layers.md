@@ -279,22 +279,24 @@ Stage A is done.
 ### B-1 — Layers in the sim (~350 lines)
 
 - `Content.SpaceLayers` on the ship's kind: each layer's id, its first altitude, its degrees and the altitude they are set
-  at; how fast the cold falls above the last anchor. A static `Layers.At(layers, altitude)` in Core, as `Terrain.BandOf` is,
+  at; how fast the cold falls above the last anchor. Statics `Altitudes.LayerAt` and `Altitudes.DegreesAt(layering, altitude)` in Core, as `Terrain.BandOf` is,
   and one place that turns a spot into its altitude (Grid's `AltitudeOf(spot)`: the zone's top minus the row). Every
   caller asks that one function, never the zone's top itself, so a climbing ship later changes it alone. Nothing saved: a
   ship's altitude in space comes with the mechanic that moves the ship, if it is ever built (idea only).
 - Crew's afloat degrees, any column: above the zone's top by the layers, straight between anchors, rounded toward the
   warmer; from the zone's top to its bottom `Temperature.Hull`; below it today's curve by depth. The field's line no longer
   matters afloat, so crossing it sideways has no step.
-- Debris: `Piece.Layer`, saved, added with `""` (read as `home`), stamped from the spawn row; the far field draws its kinds by
+- Debris: `Piece.Layer`, a `string?` saved only above `home` (null, unwritten, is `home`), stamped from the spawn row; the far field draws its kinds by
   the spawn point's layer, `home` keeping today's three tiers. The stream, the asteroid band, stretches and deliveries are
   `home`. A query `LayerOf(piece)` for whoever rolls a piece's loot; every roll site (grab, break, net catch, drone catch,
   `Found`) has the piece at hand.
-- Numbers (placeholders for play): `home` −100 at the zone's top, about −115 at its top line; `rime` −150 at its middle
+- Numbers (placeholders for play): `home` −100 at the zone's top, −116 at its top line; `rime` −150 at its middle
   (row 384); `frost` −220 at row 896; then about 10° colder every 64 rows. With them the basic pair (holds to −110, dies past
-  −155) is slowed from `rime`'s line and freezes a little past its middle; the heated helmet (−150, −195) holds `rime` and
-  some 70 rows of `frost`. `rime`'s far kinds: the far field's ≥512 tier plus `iceBlock` 4; `frost`'s: that with derelicts
-  and rich rock doubled, plain salvage halved, `iceBlock` 8.
+  −155) freezes from altitude 428, a little past `rime`'s middle; but `home` reads −116 at `rime`'s line, so it is slowed
+  from 85, some 43 rows before the line (to tune in play). The heated helmet (−150, −195) lives through `rime`, slowed past 392,
+  and freezes 81 rows into `frost`. `rime`'s far kinds: the far field's ≥512 tier plus `iceBlock` 4; `frost`'s: that with the
+  derelicts (`engineBlock`, `cargoHold`, `podCluster`) and the rich rock (`asteroidRich`) doubled, the plain salvage
+  (`scrapChunk`, `hullPlate`) halved, `iceBlock` 8.
 - Tests: degrees at each line and anchor, never warmer going up, the same in every column; a far piece spawned in `rime`
   carries `rime` and its kinds; a piece towed down keeps its layer; two heroes each 96 rows or more from a layer line (past
   the spawn ring's 84 and a report's lag) get only their own layer's pieces; stream and band pieces are `home`; the gear's

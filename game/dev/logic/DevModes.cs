@@ -61,7 +61,7 @@ public static class DevModes
         new("--manual", DevShape.Flag, "with a scripted demo, plays it by hand"),
         new("--caped", DevShape.Flag, "with --jetpack, the hero wears a cape"),
         new("--aside", DevShape.Flag, "steps the hero off the spawn, so another peer's window sees it whole there"),
-        new("--edge", DevShape.Equals, "the hero starts N cells past the field's left line on the middle row, to see the cold (0050)"),
+        new("--edge", DevShape.Equals, "the hero starts N rows above the build zone's top, to see that layer's cold: 400 rime's (space-layers)"),
         new("--far", DevShape.Equals, "with --fly, N pieces of the far field out round the start at once, to measure the view"),
         new("--bow", DevShape.Next, "with --fly, the start N columns ahead of the bow, in the stream (FarDemo.Bow)"),
         new("--pose-sheet", DevShape.Equals, "the hero's holds drawn alone and saved to that folder, nothing else made (PoseSheet)"),
