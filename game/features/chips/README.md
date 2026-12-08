@@ -12,6 +12,7 @@ board holds and does is the sim's ([`sim/Chips`](../../../sim/Chips/README.md));
 | --- | --- |
 | `ChipsWindow.cs` | the window: the processor, the branches' cores, seated chips and their traces, living chips and their roots, the tray, the drop toast, the refusals' words |
 | `logic/ChipBoard.cs` | what the window decides itself: where a dropped chip's trace leaves from, which stored chips are news for the toast, a new hero's air |
+| `logic/KeystoneSocket.cs` | the keystone socket as picked («Тень на лёгких»): its place, the seat, the light under the glass, the lungs going dark, the glow, the strikes |
 | `logic/Chips.En.cs` | its words, the sim's `chips.*` refusals, `crew.noLungs`, `crew.noStomach` |
 | `logic/Chips.Ru.cs` | the same in Russian |
 
@@ -28,6 +29,11 @@ board holds and does is the sim's ([`sim/Chips`](../../../sim/Chips/README.md));
 - **The merge place**, at the tray's right end: four slots and a button. A stored chip dragged in waits there, off the
   tray, until the button sends `Merge`; a slot takes only what `ChipBoard.FitsMerge` allows (no organ, living with
   living), outlined red else. No odds or preview: the four only. The new chip's toast shows over the merge place.
+- **The socket** (keystone-socket): a dotted diamond on the package's corner between charge and satiety, glowing blue while a keystone
+  waits in storage. A keystone shows only under the tray's "all" tab and goes only into the socket: dropped on it, `SetKeystone`;
+  pulled up and out, `SetKeystone(null)`. A full socket is never offered (one socket, no swap). Seated, One breath's light runs
+  under the glass to the lungs' pin and the lungs go dark (trace, chip, twig, their core) though the sim still feeds them; air
+  numbers are struck through while it sits. The HUD's air bar becomes one notch (`OneBreathBar`, read on the suit gauge's timer).
 - **The toast:** a chip in storage the window has not seen since the world loaded; a subtree back from the board or a load
   raises none.
 - **Cost:** the still board renders into a SubViewport only on a change; moving parts go in one triangle array a frame.

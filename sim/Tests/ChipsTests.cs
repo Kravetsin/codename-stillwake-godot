@@ -779,7 +779,7 @@ public class ChipsTests
 
     // Invariants.
 
-    private static readonly string[] Families = [C.Tank, C.Alveoli, C.Nerve, C.Regen, C.Adrenaline, C.Metabolism, C.Amplifier, C.Muffler];
+    private static readonly string[] Families = [C.Tank, C.Alveoli, C.Nerve, C.Regen, C.Adrenaline, C.Metabolism, C.Amplifier, C.Muffler, C.OneBreath];
 
     /// <summary>What must hold of a board after any edit; null when it does, else what broke.</summary>
     private static string? Broken(Scenario w)
@@ -793,7 +793,8 @@ public class ChipsTests
         }
         foreach (var s in board.Seated)
             if (s.Fed && s.Host is int h && !board.Seated.Single(x => x.Id == h).Fed) return $"chip {s.Id} fed, its host {h} dark";
-        var ids = board.Seated.Concat(board.Storage).Concat(board.Living).Select(c => c.Id).ToList();
+        if (KeystonesTests.SocketBroken(board) is string socket) return socket;
+        var ids = board.Seated.Concat(board.Storage).Concat(board.Living).Concat(board.Keystone is { } key ? [key] : []).Select(c => c.Id).ToList();
         if (ids.Distinct().Count() != ids.Count || ids.Any(id => id < 1 || id >= w.M.Chips.NextChip)) return $"ids {string.Join(",", ids)}";
         long reach = (long)C.Reach * C.Reach;
         foreach (var l in board.Living)
@@ -805,7 +806,7 @@ public class ChipsTests
         return null;
     }
 
-    private static int Count(Scenario w) => BoardOf(w).Seated.Count + BoardOf(w).Storage.Count + BoardOf(w).Living.Count;
+    private static int Count(Scenario w) => BoardOf(w).Seated.Count + BoardOf(w).Storage.Count + BoardOf(w).Living.Count + (BoardOf(w).Keystone == null ? 0 : 1);
 
     [Property(MaxTest = 80)]
     public Property AnyEditsKeepTheBoardWhole()

@@ -344,7 +344,8 @@ public partial class Main : Node2D, ITogether
             _items.Panel.CanisterIn = CanisterIn;
             // Its own layer, above the world: read from whatever registry the session runs now.
             var gauge = new SuitGauge(() => _session is Session s ? Danger.Read(_m.Crew, _m.Grid, _m.Atmosphere, s.Client.Id) : (1, 1, SuitDanger.None, true),
-                CanisterIn, () => _session is Session s ? _m.Crew.PartsOf(s.Client.Id) : [], _hands.Ui);
+                CanisterIn, () => _session is Session s ? _m.Crew.PartsOf(s.Client.Id) : [],
+                () => _session is Session s && _m.Chips.KeystoneOf(s.Client.Id) == Stillwake.Content.Chips.OneBreath, _hands.Ui);
             AddChild(gauge);
             // The hero's satiety, the vitals' third dial (satiety).
             AddChild(new SatietyDial(() => _session is Session s && _m.Crew.HeroOf(s.Client.Id) is { } fed
