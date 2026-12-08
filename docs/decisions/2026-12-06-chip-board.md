@@ -9,8 +9,8 @@
 The hero's body never changed: breaking wreckage gave materials only, and nothing found changed how far a hero went on a
 breath, how fast it ran or how soon it got hungry. A client toy (`toy/triangle`) tried a board of chips the user played and
 liked; the satiety bar ([satiety-bar](2026-12-05-satiety-bar.md)) had already cleared food's buffs for it. The user then
-moved air and the like off the gear: suits give only resistance to temperature. The design and its stages are in
-`docs/plans/board.md`, the chips themselves in `docs/plans/chips.md`; this is stage 1, the toy as played, for every hero, saved.
+moved air and the like off the gear: suits give only resistance to temperature. The chips themselves are in `docs/plans/chips.md`; this is the toy as played, for
+every hero, saved, built in three stages: the board, merging, then the socket ([keystone-socket](2026-12-08-keystone-socket.md)).
 
 ## Decision
 
@@ -54,6 +54,9 @@ moved air and the like off the gear: suits give only resistance to temperature. 
 - Air, speed and hunger now grow by finds, not gear; gear is chosen for the cold and heat alone.
 - A player can kill their own hero by taking the lungs' core: the processor shows why, and the window opens during the
   last breath.
-- Seals cannot break and keystones do not exist yet: stage 3 of `docs/plans/board.md`.
+- Seals cannot break until their source is designed: the toy's seal-break moment waits.
 - Storage has no cap; merging is the way to thin it. Boards are keyed by peer id, as heroes are.
+- Chips reorder only by pulling and reseating, the subtree coming out too: a fixed order reads easily.
+- A seated chip shows a few ticks after the drag, with no prediction (0002).
+- A dark battery refuses with the flat batteries' words; the processor, not the refusal, says why.
 - The regen suit's and heavy helmet's pictures stay unused in `game/art` until cleaned.

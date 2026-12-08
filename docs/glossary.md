@@ -140,7 +140,7 @@ Game words → code. One line a term: Russian / English → identifiers → modu
 
 ## World
 
-- место, точка в пространстве / spot **≠** → `Spot(X, Y)` in sim/Core `Spot.cs`: a place in the plane in whole cells, off the grid too (negative left and above), up to `Content.Space.Reach`; `Hero.At`, `Enter(X, Y)`; a cell is the grid's index, `IGridQueries.CellOf(spot)` / `SpotOf(cell)` (space-layers) → Grid, Crew
+- место, точка в пространстве / spot **≠** → `Spot(X, Y)` in sim/Core `Spot.cs`: a place in the plane in whole cells, off the grid too (negative left and above), up to `Content.Space.Reach`; `Hero.At`, `Enter(X, Y)`; a cell is the grid's index, `IGridQueries.CellOf(spot)` / `SpotOf(cell)` (open-space) → Grid, Crew
 - слой космоса, высота / layer of space, altitude → `Content.SpaceLayers` (`Layering`, `SpaceLayer`, the ship's kind `Layers`), `Altitudes.LayerAt`, `DegreesAt` (sim/Core), `IGridQueries.AltitudeOf(spot)`, `ICrewQueries.LayerAt`, `Piece.Layer`, `IDebrisQueries.LayerOf`, `DebrisZone.Layers`; its look `LayerLook`, `GlareNoise` (f/backdrop) → Core, Grid, Crew, Debris
 - Причал, Изморозь, Стужа / Berth, Rime, Frost **≠** → layer ids `home`, `rime`, `frost` (`SpaceLayers.Home`, `Rime`, `Frost`); `ember` reserved; names `layer.<id>` (f/crew) → Crew
 - обломок / debris piece **≠** → `Piece`, `Hit`, `Line` (sim/Debris); a wreck is debris of kind wreckage → Debris

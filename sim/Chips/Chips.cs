@@ -79,7 +79,7 @@ public interface IChipsOps
 }
 
 /// <summary>
-/// The hero's chip board (chip-board, docs/plans/board.md), one per peer, world-wide: the processor's cores fed to the air, charge and
+/// The hero's chip board (chip-board), one per peer, world-wide: the processor's cores fed to the air, charge and
 /// satiety branches, the slot chips seated on them, the living chips that grip them, the keystone's socket, and the storage where
 /// dropped chips land.
 /// Crew and Items read what it does; it reads nothing.

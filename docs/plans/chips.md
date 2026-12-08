@@ -1,7 +1,7 @@
 # Chips: the list and where they drop
 
 The content of the hero's build board: which chips exist, what they do, and where each comes from. The board itself, its
-branches, cores and commands, is designed in `docs/plans/board.md`; space layers in their own plan. This file is content
+branches, cores and commands, is in [chip-board](../decisions/2026-12-06-chip-board.md) and `sim/Chips/README.md`; space layers in their own plan. This file is content
 only: every number here is a first guess, data in `sim/Content`, tuned in playtests.
 
 Marks: **(u)** the user decided it, **(t)** it is in the toy (`toy/triangle`) already, **(c)** Claude's proposal, open to
@@ -151,6 +151,8 @@ Better layers add rarity rolls (u: the higher, the better the reward): one a lay
 
 ## Open
 
+- How a seal is broken (chip-board: seals never break yet).
+- The regen chip's minus and tiers (section 2).
 - How many tiers. Ships come about 20 hours in, and II–III are weak by then, so the scale is longer than IV.
 - What makes a chip junk: a low tier with a poor plus-to-minus ratio? (c)
 - The living chips' price (section 3).
