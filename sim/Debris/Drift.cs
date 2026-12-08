@@ -162,9 +162,8 @@ public sealed partial class DebrisModule
             pieces[kept++] = piece;
         }
         pieces.RemoveRange(kept, pieces.Count - kept);
-        // A planet has no debris drifting by (0076): no zone beats there, and no floating loot to let go.
+        // A planet has no debris drifting by (0076): no zone beats there.
         if (!Rules.Debris) return;
-        LetFloatingGo();
         // Before the zones' beats, so ids keep ascending in spawn order.
         SpawnDelivery();
         _running = _sky.Now.Stretch;
@@ -299,6 +298,8 @@ public sealed partial class DebrisModule
     /// </summary>
     private void LetFloatingGo()
     {
+        // An event, last in the tick: Creatures' bursts and shots may break a piece by a hard box's edge after the drift. A planet has none.
+        if (!Rules.Debris) return;
         var floor = _held.Floor;
         var seen = State.StacksSeen;
         if (floor.Count == 0 && seen.Count == 0) return;

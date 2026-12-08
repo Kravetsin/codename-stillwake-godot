@@ -236,6 +236,7 @@ public sealed partial class DebrisModule : Module<DebrisState>, IDebrisQueries, 
         Handles<Collect>(c => CollectProblem(c.From, c.Machine), Apply);
         // After derivation, like the air: the grid's size is that of this tick.
         System(Phase.Simulation, Drift);
+        System(Phase.Events, LetFloatingGo);
     }
 
     /// <summary>Every zone's first piece due on its own <c>Every</c>.</summary>

@@ -263,6 +263,7 @@ public class OpenSpaceDebrisTests
 
     // The invariant.
 
+
     private sealed record Step(int Kind, int Peer, int X, int Y, int Ticks);
 
     /// <summary>
@@ -271,7 +272,13 @@ public class OpenSpaceDebrisTests
     /// linger, near the ship, a body or towed. Seen is tracked here, by the boxes, not read from the module.
     /// </summary>
     [Property(MaxTest = 25)]
-    public Property EverythingFloatingOffTheGridIsSeenLatelyNearTheShipABodyOrTowed()
+    public Property EverythingFloatingOffTheGridIsSeenLatelyNearTheShipABodyOrTowed() => FloatingRule();
+
+    /// <summary>A drum burst broke a piece by a hard box's edge after the sweep, its loot left out of every box for a tick.</summary>
+    [Property(MaxTest = 6, Replay = "12334831352114008232,14333709427526963761")]
+    public Property LootABurstThrowsPastEveryHardBoxIsLostTheSameTick() => FloatingRule();
+
+    private static Property FloatingRule()
     {
         var spot = Gen.Frequency(
             (2, from x in Gen.Choose(-150, 470) from y in Gen.Choose(-100, 160) select (x, y)),
