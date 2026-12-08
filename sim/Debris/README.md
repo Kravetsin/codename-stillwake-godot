@@ -32,8 +32,8 @@ each stretch's (`ByHull`, stretches-of-space).
 ## Rules
 
 - Each tick: a gone net drops its catch; a line whose hero is gone, out or in a room goes; each piece moves by `Vx`,
-  `Vy` (`-Speed`, 0 as spawned), turning by `Spin`; gone by its zone's rule (despawn) or, unlined, past `Space.Reach` (a towed one held at it);
-  then the catch, floating loot, in id order; then each zone, in content order, on its beat.
+  `Vy` (`-Speed`, 0 as spawned), turning by `Spin`; gone by its zone's rule or, unlined, past `Space.Reach` (a towed one held at it);
+  then the catch, in id order; then each zone, in content order, on its beat.
 - **Tumble** (debris-tumble): `Angle`, `Spin` from the id (`TumbleOf`); a wreck is met by its turned box (`Shape`).
 - **No zone on a surface without debris** (`Surfaces.Kind.Debris`, 0076): nothing spawns.
 - **A hero's view** (`Debris.View`): no zone spawns or removes a piece in one.
@@ -47,7 +47,7 @@ each stretch's (`ByHull`, stretches-of-space).
 - **Despawn** (open-space): never on a line. Far: kept seen in a hero's `Keep` box, then while in a `Hard` box under
   `Linger`. Stream: unseen left of its box, or above or below it short of its lead; no hull, past `End`. Others: past `End`, unseen.
 - **Floating loot**: a floor stack, no body's, out of `NearShip` (the zone grown by `Keep`) goes by the far
-  rule (`StacksSeen`), through `Items.Lose`.
+  rule (`StacksSeen`), through `Items.Lose`, the tick's last event.
 - **First tick:** `Layout.DebrisAtStart` of the stream goes out (at most `Max`), spread along its way.
 - **`Grab(Piece)`** (0034): the sender gets the item, or a container's `Loot`, the rest at the
   hero (`GiveOrDrop`). Refused `debris.gone`, `debris.notOutside`, `debris.tooBig`.
