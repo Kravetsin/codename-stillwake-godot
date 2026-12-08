@@ -34,7 +34,7 @@ public sealed class Chip
     public ChipFamily Kind => Content.Chips.Of(Family);
 }
 
-/// <summary>A hero's board, by its peer (chip-board): cores, storage, seated chips and living chips.</summary>
+/// <summary>A hero's board, by its peer (chip-board): cores, storage, seated chips, living chips and the keystone's socket.</summary>
 public sealed class Board
 {
     /// <summary>The peer whose board it is.</summary>
@@ -47,6 +47,8 @@ public sealed class Board
     [JsonIgnore] public IReadOnlyList<Chip> Seated => SeatedList;
     /// <summary>Living chips lying on the board, in the order they were planted.</summary>
     [JsonIgnore] public IReadOnlyList<Chip> Living => LivingList;
+    /// <summary>The keystone seated in the processor's one socket (keystone-socket); null with none, so older saves load as they were.</summary>
+    [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Chip? Keystone { get; internal set; }
 
     /// <summary>Changes since the world loaded, for the client to redraw by. Derived.</summary>
     [JsonIgnore] public int Version { get; internal set; }

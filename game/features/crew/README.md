@@ -98,7 +98,7 @@ Client-authoritative (0002).
 | `logic/AirCues.cs` | |
 | `logic/CanistersSeen.cs` | tanks |
 | `AirSwirl.cs` | |
-| `SuitGauge.cs` | air |
+| `SuitGauge.cs` | air; One breath's notch |
 | `SatietyDial.cs` | |
 | `logic/SatietyTips.cs` | tips |
 | `Thermometer.cs` | degrees |

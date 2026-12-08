@@ -24,9 +24,15 @@ public sealed record Uproot(int Chip) : Command;
 /// <summary>
 /// The sender merges four chips of its storage, <c>A</c> to <c>D</c>, into one new chip (chips.md §5): its branch that of one of
 /// the four, drawn alike; its tier their average, a half rounding down, then half the time one up. Living chips only with
-/// living chips, into a living family.
+/// living chips, into a living family. Keystones never merge.
 /// </summary>
 public sealed record Merge(int A, int B, int C, int D) : Command;
+
+/// <summary>
+/// The sender seats keystone <c>Chip</c> from storage in its processor's one socket (keystone-socket), or with null takes the seated one
+/// back to storage. Any time, whatever the hero is doing.
+/// </summary>
+public sealed record SetKeystone(int? Chip) : Command;
 
 /// <summary>What the hero is doing, as Crew sees it: what a living chip's condition reads, and hunger, which puts them to sleep.</summary>
 public readonly record struct Situation(bool Running, bool Vacuum, bool Planet, bool LowAir, bool Hungry);
@@ -53,6 +59,11 @@ public interface IChipsQueries
     IReadOnlyList<Working> WorkingOf(int peer, Situation situation);
     /// <summary>Whether living chip <paramref name="chip"/> of peer <paramref name="peer"/>'s board acts in <paramref name="situation"/>.</summary>
     bool Acts(int peer, int chip, Situation situation);
+    /// <summary>
+    /// The family of the keystone seated in peer <paramref name="peer"/>'s socket, null with none (keystone-socket): the module whose rule it
+    /// bends reads it.
+    /// </summary>
+    string? KeystoneOf(int peer);
 }
 
 /// <summary>How another module may change the boards.</summary>
@@ -60,7 +71,8 @@ public interface IChipsOps
 {
     /// <summary>
     /// Peer <paramref name="peer"/> broke a piece of <paramref name="item"/> with <paramref name="hp"/> hit points in <paramref name="layer"/>
-    /// of space (null on a surface without layers): a chip may drop into its storage, from the layer's pool. No breaker
+    /// of space (null on a surface without layers): a chip may drop into its storage, from the layer's pool, in
+    /// <c>Keystones.Layer</c> now and then a keystone it has none of. No breaker
     /// (<c>FloorStack.Nobody</c>, -1) or no pool: nothing drawn from the world's Rng.
     /// </summary>
     void Drop(int peer, string item, int hp, string? layer);
@@ -68,7 +80,8 @@ public interface IChipsOps
 
 /// <summary>
 /// The hero's chip board (chip-board, docs/plans/board.md), one per peer, world-wide: the processor's cores fed to the air, charge and
-/// satiety branches, the slot chips seated on them, the living chips that grip them, and the storage where dropped chips land.
+/// satiety branches, the slot chips seated on them, the living chips that grip them, the keystone's socket, and the storage where
+/// dropped chips land.
 /// Crew and Items read what it does; it reads nothing.
 /// </summary>
 public sealed partial class ChipsModule : Module<ChipsState>, IChipsQueries, IChipsOps, IWorldWide
@@ -151,6 +164,22 @@ public sealed partial class ChipsModule : Module<ChipsState>, IChipsQueries, ICh
             Stored(board, chip);
             Changed(board);
         });
+        Handles<SetKeystone>(KeystoneProblem, c =>
+        {
+            var board = Write(c.From);
+            if (c.Chip is int id)
+            {
+                var chip = board.StorageList.Find(s => s.Id == id)!;
+                board.StorageList.Remove(chip);
+                board.Keystone = chip;
+            }
+            else
+            {
+                Stored(board, board.Keystone!);
+                board.Keystone = null;
+            }
+            Changed(board);
+        });
     }
 
     protected override ChipsState Init(Layout layout) => new();
@@ -173,7 +202,7 @@ public sealed partial class ChipsModule : Module<ChipsState>, IChipsQueries, ICh
     private string? InstallProblem(Install c)
     {
         var board = BoardOf(c.From);
-        if (board.Storage.FirstOrDefault(s => s.Id == c.Chip) is not { } chip || chip.Kind.Living != Living.None) return "chips.gone";
+        if (board.Storage.FirstOrDefault(s => s.Id == c.Chip) is not { } chip || chip.Kind.Living != Living.None || chip.Kind.Keystone) return "chips.gone";
         var branch = chip.Kind.Branch;
         if (c.Host is int hostId)
         {
@@ -210,9 +239,18 @@ public sealed partial class ChipsModule : Module<ChipsState>, IChipsQueries, ICh
             four.Add(chip);
         }
         // An organ is the body's, never material; living chips merge only with living chips (user, 2026-12-06).
-        if (four.Any(x => x.Kind.Organ != Organ.None)) return "chips.cannotMerge";
+        if (four.Any(x => x.Kind.Organ != Organ.None || x.Kind.Keystone)) return "chips.cannotMerge";
         bool living = four[0].Kind.Living != Living.None;
         return four.All(x => (x.Kind.Living != Living.None) == living) ? null : "chips.cannotMerge";
+    }
+
+    private string? KeystoneProblem(SetKeystone c)
+    {
+        var board = BoardOf(c.From);
+        if (c.Chip is not int id) return board.Keystone == null ? "chips.gone" : null;
+        // One socket: a swap ships with the second family.
+        if (board.Keystone != null) return "chips.gone";
+        return board.Storage.FirstOrDefault(s => s.Id == id) is { Kind.Keystone: true } ? null : "chips.gone";
     }
 
     // The board.
@@ -315,6 +353,8 @@ public sealed partial class ChipsModule : Module<ChipsState>, IChipsQueries, ICh
 
     // What the board does.
 
+    public string? KeystoneOf(int peer) => BoardOf(peer).Keystone?.Family;
+
     public bool On(int peer, Organ organ) => BoardOf(peer).Seated.Any(s => s.Fed && s.Kind.Organ == organ);
 
     public bool Acts(int peer, int chip, Situation situation)
@@ -398,11 +438,17 @@ public sealed partial class ChipsModule : Module<ChipsState>, IChipsQueries, ICh
         if (Random.Below(1000) >= Math.Min(1000, C.DropPerHp * hp)) return;
         int tier = 1;
         for (int i = 1 + hp / C.RollEveryHp + C.RollsIn(layer); i > 0; i--) tier = Math.Max(tier, RollTier());
-        var family = C.Of(pool[(int)Random.Below((ulong)pool.Count)]);
         var board = Write(peer);
-        Stored(board, Made(family, tier));
+        // A keystone: drawn after the tiers, and only in its layer, so every other layer's stream and a tier roll stay as they were.
+        if (string.Equals(layer, Keystones.Layer, StringComparison.Ordinal) && Random.Below(1000) < Keystones.PerDrop && Unfound(board) is { Count: > 0 } unfound)
+            Stored(board, new Chip { Id = State.NextChip++, Family = unfound[(int)Random.Below((ulong)unfound.Count)] });
+        else Stored(board, Made(C.Of(pool[(int)Random.Below((ulong)pool.Count)]), tier));
         Changed(board);
     }
+
+    /// <summary>The keystone families <paramref name="board"/>'s peer has none of, in storage or the socket, in Content's order.</summary>
+    private static List<string> Unfound(Board board) =>
+        C.KeystoneFamilies.Where(f => board.Keystone?.Family != f && !board.Storage.Any(s => s.Family == f)).ToList();
 
     /// <summary>A new chip of <paramref name="family"/> at <paramref name="tier"/>, its numbers, tips and condition rolled, with the next id.</summary>
     private Chip Made(ChipFamily family, int tier)

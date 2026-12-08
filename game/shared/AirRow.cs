@@ -13,7 +13,8 @@ namespace Stillwake.Game.Shared;
 /// strip laid whole, cut by a soft mask whose ends are rounded, its glow one smooth falloff. Low, it turns red and pulses, its last
 /// units shimmering; a hit's lost air stays lit white, a hurt's colour a moment, then drains back; a breath's refill runs a light
 /// along it and motes rise; a canister breathed sweeps it white; air breathed again sends a wave across; the edge glows while it
-/// moves. Every change eases in and out. The crew's suit gauge reads the sim on its own timer and hands the air here.
+/// moves. Every change eases in and out. Under One breath (keystone-socket) the bar greys and goes and one cold notch lights in its place
+/// (<see cref="OneBreathBar"/>). The crew's suit gauge reads the sim on its own timer and hands the air here.
 /// </summary>
 public partial class AirRow : Control
 {
@@ -32,7 +33,7 @@ public partial class AirRow : Control
     private readonly Texture2D _icon;
     private readonly Texture2D? _shortIcon;
     private readonly AirMotion _motion = new();
-    private readonly Bar _bar;
+    private readonly Bar _bar, _notch;
     private readonly Over _light;
     private readonly List<Control> _spots = [];
     private double _clock, _hurt = -1, _grey;
@@ -45,6 +46,7 @@ public partial class AirRow : Control
         (_icon, _shortIcon) = (icon, shortIcon);
         MouseFilter = MouseFilterEnum.Ignore;
         AddChild(_bar = new Bar());
+        AddChild(_notch = new Bar());
         // The light added over all: behind the sign, a hurt's or a canister's; the ring's.
         AddChild(_light = new Over(this));
     }
@@ -77,6 +79,14 @@ public partial class AirRow : Control
 
     /// <summary>How bright its sign and bar are.</summary>
     public float Bright { get; set; } = 1;
+
+    /// <summary>Under One breath (<see cref="OneBreathBar"/>): how visible the long bar is, how grey its light, how visible the notch.</summary>
+    public float LongAlpha { get; set; } = 1;
+    public float Grey { get; set; }
+    public float NotchAlpha { get; set; }
+
+    /// <summary>Forgets the air it showed: the next read lays the bar afresh (<see cref="AirMotion.Forget"/>).</summary>
+    public void Forget() => _motion.Forget();
 
     /// <summary>Whether its sign shows grey: a canister cooling (canister-mark).</summary>
     public bool Greyed { get; set; }
@@ -131,11 +141,12 @@ public partial class AirRow : Control
         foreach (var p in _motion.Parts)
         {
             if (!p.Present) continue;
-            if (k < _spots.Count) (_spots[k].Position, _spots[k].Size, _spots[k].Visible) = (new Vector2(p.X, Top), new Vector2(Math.Max(4, p.Length), Height), true);
+            if (k < _spots.Count) (_spots[k].Position, _spots[k].Size, _spots[k].Visible) = (new Vector2(p.X, Top), new Vector2(Math.Max(4, p.Length), Height), LongAlpha > 0.5f);
             k++;
         }
         for (; k < _spots.Count; k++) _spots[k].Visible = false;
-        _bar.Show(_motion, (float)_clock, LastDim, Bright, _hurtTint);
+        _bar.Show(_motion, (float)_clock, LastDim, Bright * LongAlpha, _hurtTint, Grey);
+        _notch.ShowNotch((float)_clock, NotchAlpha * Bright);
         QueueRedraw();
         _light.QueueRedraw();
     }
@@ -157,6 +168,7 @@ public partial class AirRow : Control
         var sign = SignAt.GetCenter();
         if (_hurt >= 0) Glow(on, sign, 24, _hurtTint with { A = 0.45f * (float)AirMotion.Env(_hurt, 0.06, 0, 0.55) * Bright });
         if (_motion.Canister is { } c) Glow(on, sign, 26, Sky with { A = 0.55f * (float)AirMotion.Env(c.Age, 0.08, 0.1, 1.1) * Bright });
+        if (NotchAlpha > 0.004f) Glow(on, new Vector2(Vitals.RowLeft + 7, Vitals.AirY), 14, Sky.Lightened(0.3f) with { A = 0.3f * NotchAlpha * Bright });
         LightMark?.Invoke(on);
     }
 
@@ -221,6 +233,8 @@ public partial class AirRow : Control
             // the motes: from, to, how many, how high; how bright
             uniform vec4 motes;
             uniform float mote_alpha;
+            // how far the lit run has greyed: One breath seated (keystone-socket)
+            uniform float grey;
 
             const float AIR_Y = {{F(Vitals.AirY)}};
             const float PIECE = {{F(Vitals.PieceHeight)}};
@@ -348,13 +362,16 @@ public partial class AirRow : Control
                     add += vec4(SKY200, 1.0) * inner0.w * clamp(min(q.x - inner1.z + 6.0, inner1.w + 6.0 - q.x) / ramp, 0.0, 1.0);
                 }
                 l = min(l + add, vec4(1.0));
+                if (grey > 0.004) {
+                    l = l * (1.0 - grey) + strip(white_strip, q, g, p.x, p.y) * 0.28 * grey;
+                }
                 if (dim.z > 0.004 && q.x >= dim.x && q.x <= dim.w) {
                     l *= 1.0 - dim.z * clamp((q.x - dim.x) / max(0.001, dim.y - dim.x), 0.0, 1.0);
                 }
                 l *= run_mask(q, p.x, p.y, 0.0, p.z, 7.0, false) * look.y;
                 d = over(l, d);
                 vec3 tone = mix(sky_mean.rgb, red_mean.rgb, red) + vec3(0.35 * inner0.x);
-                glow += tone * look.y * look.y * blurred(q, p.x, p.x + p.z);
+                glow += tone * look.y * look.y * (1.0 - grey) * blurred(q, p.x, p.x + p.z);
             }
 
             // A part's stretch of a hit's lost air onto d, its glow added to glow.
@@ -406,7 +423,7 @@ public partial class AirRow : Control
 
         private static readonly StringName[] PartNames = ["part0", "part1", "part2", "part3"], LostNames = ["lost0", "lost1", "lost2", "lost3"];
         private static readonly StringName LookName = "look", Dim = "dim", Inner0 = "inner0", Inner1 = "inner1", LostLook = "lost_look",
-            LostTint = "lost_tint", Edge = "edge", MotesName = "motes", MoteAlpha = "mote_alpha";
+            LostTint = "lost_tint", Edge = "edge", MotesName = "motes", MoteAlpha = "mote_alpha", GreyName = "grey";
 
         private readonly ShaderMaterial _material = new() { Shader = new Shader { Code = Code } };
         private float _end;
@@ -426,12 +443,13 @@ public partial class AirRow : Control
         /// <summary>The picture a shader samples: a hi-res picture's own pixels, past the canvas texture that sizes it.</summary>
         private static Texture2D Pixels(Texture2D texture) => texture is CanvasTexture { DiffuseTexture: { } pixels } ? pixels : texture;
 
-        /// <summary>What the bar shows this frame, as pick E draws it, handed to the shader.</summary>
-        public void Show(AirMotion m, float clock, float lastDim, float bright, Color hurtTint)
+        /// <summary>What the bar shows this frame, as pick E draws it, handed to the shader; its light <paramref name="grey"/> greyed.</summary>
+        public void Show(AirMotion m, float clock, float lastDim, float bright, Color hurtTint, float grey)
         {
             var parts = m.Parts;
-            Visible = parts.Count > 0;
+            Visible = parts.Count > 0 && bright > 0.004f;
             if (!Visible) return;
+            _material.SetShaderParameter(GreyName, grey);
             double red = m.Red, t = clock;
             float pulse = 1 + (Vitals.Pulse(t) - 1) * (float)red, start = Vitals.RowLeft, edge = m.EdgeX;
             var can = m.Canister;
@@ -483,6 +501,32 @@ public partial class AirRow : Control
                 start - 20 + (m.End - start + 40) * wave, wave >= 0 ? 0.4f * Mathf.Sin(Mathf.Pi * wave) : 0));
             if (m.End != _end) QueueRedraw();
             _end = m.End;
+        }
+
+        /// <summary>
+        /// One breath's notch (keystone-socket, «Тень на лёгких»): one short piece at the bar's start, its track and its light full, the
+        /// same strip as the bar's, never draining; at <paramref name="alpha"/>.
+        /// </summary>
+        public void ShowNotch(float clock, float alpha)
+        {
+            Visible = alpha > 0.004f;
+            if (!Visible) return;
+            const float length = OneBreathBar.NotchLength;
+            for (int i = 0; i < Most; i++)
+            {
+                _material.SetShaderParameter(PartNames[i], i == 0 ? new Vector4(Vitals.RowLeft, length, length, 0) : Vector4.Zero);
+                _material.SetShaderParameter(LostNames[i], Vector4.Zero);
+            }
+            _material.SetShaderParameter(LostLook, Vector4.Zero);
+            _material.SetShaderParameter(LookName, new Vector4(0, 0.95f, alpha, clock % 1000));
+            _material.SetShaderParameter(Dim, Vector4.Zero);
+            _material.SetShaderParameter(Inner0, Vector4.Zero);
+            _material.SetShaderParameter(Inner1, Vector4.Zero);
+            _material.SetShaderParameter(Edge, Vector4.Zero);
+            _material.SetShaderParameter(GreyName, 0f);
+            Motes(0, 0, 0, 0, 0);
+            if (_end != Vitals.RowLeft + length) QueueRedraw();
+            _end = Vitals.RowLeft + length;
         }
 
         private void Motes(float from, float to, int count, int rise, double alpha)

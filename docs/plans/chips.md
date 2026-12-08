@@ -97,7 +97,7 @@ immortal, so the socket allows one.
 
 | Keystone | Breaks | Cost |
 |---|---|---|
-| One breath (u) | breathe anywhere, forever | air is exactly 1 whatever else: any blow kills |
+| One breath (u; built, [keystone-socket](../decisions/2026-12-08-keystone-socket.md)) | breathe anywhere, forever | air is exactly 1 whatever else: any blow kills |
 | Bare hands (u) | strong melee | no charge branch (or a biohack chip instead) |
 | Infection (u) | a branch takes chips of two kinds; the chip says which | hunger for every foreign chip that works |
 | Donor (u) | every chip in the biohack branch, now a blank, raises pluses and minuses of the other two branches (c: +10% a chip) | biohack chips do nothing, living chips sleep, no stomach: never hungry, but food gives nothing |
