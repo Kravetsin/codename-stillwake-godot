@@ -632,6 +632,17 @@ public static class Migrations
             }
             return root;
         },
+        // 81 → 82 (chip-board): a chip no longer saves its family's whole row beside the family's id.
+        root =>
+        {
+            if (root["slices"]?["chips"]?["boards"] is not JsonArray boards) return root;
+            foreach (var board in boards.OfType<JsonObject>())
+            {
+                var chips = new[] { "storage", "seated", "living" }.SelectMany(k => board[k] as JsonArray ?? []).Append(board["keystone"]);
+                foreach (var chip in chips.OfType<JsonObject>()) chip.Remove("kind");
+            }
+            return root;
+        },
     ];
 
     /// <summary><paramref name="node"/> with every string value <paramref name="from"/> in it, however deep, made <paramref name="to"/>.</summary>

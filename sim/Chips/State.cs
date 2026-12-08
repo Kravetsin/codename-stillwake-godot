@@ -30,8 +30,8 @@ public sealed class Chip
     /// <summary>Living and lying: the seated chip its root grips, null asleep with none in reach. Derived.</summary>
     [JsonIgnore] public int? Grip { get; internal set; }
 
-    /// <summary>Its family's row.</summary>
-    public ChipFamily Kind => Content.Chips.Of(Family);
+    /// <summary>Its family's row, by <see cref="Family"/>; never saved.</summary>
+    [JsonIgnore] public ChipFamily Kind => Content.Chips.Of(Family);
 }
 
 /// <summary>A hero's board, by its peer (chip-board): cores, storage, seated chips, living chips and the keystone's socket.</summary>

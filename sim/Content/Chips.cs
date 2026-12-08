@@ -1,5 +1,3 @@
-using System.Text.Json.Serialization;
-
 namespace Stillwake.Content;
 
 /// <summary>A branch of the hero's processor (chip-board): air, charge and satiety are the player's; the overseers' sits on top.</summary>
@@ -35,9 +33,7 @@ public sealed record Roll(ChipStat Stat, int PerTier, bool Fixed = false);
 /// processor's socket, never on a branch: its rule, read by the module it bends, is all it does.
 /// </summary>
 public sealed record ChipFamily(string Id, Branch Branch, IReadOnlyList<Roll> Rolls, int TipsLeast = 0, int TipsMost = 0, Living Living = Living.None,
-    Organ Organ = Organ.None,
-    // A chip saves its family row whole (Chip.Kind): written only when set, so every save without a keystone stays as it was.
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Keystone = false);
+    Organ Organ = Organ.None, bool Keystone = false);
 
 /// <summary>
 /// An overseer's chip (chip-board): fixed for every hero, never removed; <paramref name="Host"/> its keeper, null on a pin; a seal whose
