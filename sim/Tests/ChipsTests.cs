@@ -13,7 +13,7 @@ using Hero = Stillwake.Sim.Crew.Hero;
 
 namespace Stillwake.Sim.Tests;
 
-/// <summary>The hero's chip board (chip-board, docs/plans/board.md): its commands, feeding, grips, living chips, organs and drops.</summary>
+/// <summary>The hero's chip board (chip-board): its commands, feeding, grips, living chips, organs and drops.</summary>
 public class ChipsTests
 {
     /// <summary>A pod in a vacuum room, never aired; the spawn right of it.</summary>

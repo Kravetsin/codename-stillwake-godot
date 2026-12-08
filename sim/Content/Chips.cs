@@ -45,7 +45,7 @@ public sealed record Overseer(int Id, string Family, int? Host, int X, int Y, IR
 public sealed record Starting(int Id, string Family, int X, int Y);
 
 /// <summary>
-/// The hero's chip board (chip-board, docs/plans/board.md): the processor's cores, its pins, the families of chips, the organs and
+/// The hero's chip board (chip-board): the processor's cores, its pins, the families of chips, the organs and
 /// overseers every board starts with, the living chips' strength, and where chips drop. The toy's numbers (toy/triangle).
 /// </summary>
 public static class Chips

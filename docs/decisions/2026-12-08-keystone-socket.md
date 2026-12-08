@@ -47,5 +47,3 @@ keystone, «Одно дыхание» (One breath), and its source. Marks: (u) t
 
 - The other five keystones of chips.md §4, keystones at the market, a second socket, a swap rule, selling or dismantling a
   keystone, seeing another player's socket.
-- Each saved chip still writes its whole family row (`Chip.Kind`): saves and hashes are larger than they need be. Dropping it
-  changes the save bytes, so it waits for a format bump.
