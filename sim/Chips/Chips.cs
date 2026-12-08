@@ -29,7 +29,7 @@ public sealed record Uproot(int Chip) : Command;
 public sealed record Merge(int A, int B, int C, int D) : Command;
 
 /// <summary>
-/// The sender seats keystone <c>Chip</c> from storage in its processor's one socket (keystones), or with null takes the seated one
+/// The sender seats keystone <c>Chip</c> from storage in its processor's one socket (keystone-socket), or with null takes the seated one
 /// back to storage. Any time, whatever the hero is doing.
 /// </summary>
 public sealed record SetKeystone(int? Chip) : Command;
@@ -60,7 +60,7 @@ public interface IChipsQueries
     /// <summary>Whether living chip <paramref name="chip"/> of peer <paramref name="peer"/>'s board acts in <paramref name="situation"/>.</summary>
     bool Acts(int peer, int chip, Situation situation);
     /// <summary>
-    /// The family of the keystone seated in peer <paramref name="peer"/>'s socket, null with none (keystones): the module whose rule it
+    /// The family of the keystone seated in peer <paramref name="peer"/>'s socket, null with none (keystone-socket): the module whose rule it
     /// bends reads it.
     /// </summary>
     string? KeystoneOf(int peer);

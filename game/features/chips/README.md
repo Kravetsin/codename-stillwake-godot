@@ -29,7 +29,7 @@ board holds and does is the sim's ([`sim/Chips`](../../../sim/Chips/README.md));
 - **The merge place**, at the tray's right end: four slots and a button. A stored chip dragged in waits there, off the
   tray, until the button sends `Merge`; a slot takes only what `ChipBoard.FitsMerge` allows (no organ, living with
   living), outlined red else. No odds or preview: the four only. The new chip's toast shows over the merge place.
-- **The socket** (keystones): a dotted diamond on the package's corner between charge and satiety, glowing blue while a keystone
+- **The socket** (keystone-socket): a dotted diamond on the package's corner between charge and satiety, glowing blue while a keystone
   waits in storage. A keystone shows only under the tray's "all" tab and goes only into the socket: dropped on it, `SetKeystone`;
   pulled up and out, `SetKeystone(null)`. A full socket is never offered (one socket, no swap). Seated, One breath's light runs
   under the glass to the lungs' pin and the lungs go dark (trace, chip, twig, their core) though the sim still feeds them; air

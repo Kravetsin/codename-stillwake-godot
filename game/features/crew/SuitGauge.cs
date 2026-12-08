@@ -20,7 +20,7 @@ namespace Stillwake.Game.Features.Crew;
 /// silent once passed out; out of danger the fog evaporates. Reads the sim four times a second, never every frame; the
 /// gauge moves smoothly between reads (<see cref="AirMotion"/>). Air coming back is felt (<see cref="AirCues"/>): a
 /// canister breathed surges the gauge; room air breathed again sends a wave across it and a soft inhale through the helmet.
-/// While the canister cools the sign greys and a ring sweeps round it (<see cref="DrawRing"/>). Under One breath (keystones) the
+/// While the canister cools the sign greys and a ring sweeps round it (<see cref="DrawRing"/>). Under One breath (keystone-socket) the
 /// long bar gives way to one cold notch that never drains (<see cref="OneBreathBar"/>), and air breathed again is no news.
 /// </summary>
 public partial class SuitGauge : CanvasLayer
@@ -53,7 +53,7 @@ public partial class SuitGauge : CanvasLayer
     /// <param name="read">This player's suit and its danger, as <see cref="Danger.Read"/> gives them.</param>
     /// <param name="canisterIn">This player's hero's ticks left before another canister, <c>CanisterIn</c>; none without a hero.</param>
     /// <param name="parts">This player's hero's air in its parts (air-segments): the piece's segments, each named on hover.</param>
-    /// <param name="oneBreath">Whether this player's board has One breath seated (keystones).</param>
+    /// <param name="oneBreath">Whether this player's board has One breath seated (keystone-socket).</param>
     /// <param name="ui">The slots' size, which the block's size follows (0058), and the one tooltip.</param>
     public SuitGauge(Func<(int Air, int Capacity, SuitDanger Danger, bool InAir)> read, Func<int> canisterIn, Func<IReadOnlyList<AirPart>> parts,
         Func<bool> oneBreath, Ui ui)

@@ -47,7 +47,7 @@ public sealed class Board
     [JsonIgnore] public IReadOnlyList<Chip> Seated => SeatedList;
     /// <summary>Living chips lying on the board, in the order they were planted.</summary>
     [JsonIgnore] public IReadOnlyList<Chip> Living => LivingList;
-    /// <summary>The keystone seated in the processor's one socket (keystones); null with none, so older saves load as they were.</summary>
+    /// <summary>The keystone seated in the processor's one socket (keystone-socket); null with none, so older saves load as they were.</summary>
     [JsonInclude, JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Chip? Keystone { get; internal set; }
 
     /// <summary>Changes since the world loaded, for the client to redraw by. Derived.</summary>

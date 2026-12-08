@@ -3,7 +3,7 @@ using System;
 namespace Stillwake.Game.Features.Chips;
 
 /// <summary>
-/// The keystone socket as picked («Тень на лёгких», keystones): where it sits on the processor's package, how a keystone sinks into
+/// The keystone socket as picked («Тень на лёгких», keystone-socket): where it sits on the processor's package, how a keystone sinks into
 /// it, its light running under the glass to the lungs' pin, the lungs going dark, the glow while one waits in storage, and when the
 /// seated chips' air numbers are struck. Plain C#: stepped by the board's window each frame from what its timer last read.
 /// </summary>

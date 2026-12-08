@@ -1,7 +1,7 @@
 namespace Stillwake.Content;
 
 /// <summary>
-/// The keystones (docs/plans/keystones.md): chips that bend a rule of the body, one seated in the processor's one socket. Their families
+/// The keystones (keystone-socket): chips that bend a rule of the body, one seated in the processor's one socket. Their families
 /// are in <see cref="Chips.Families"/>, flagged <see cref="ChipFamily.Keystone"/>.
 /// </summary>
 public static class Keystones

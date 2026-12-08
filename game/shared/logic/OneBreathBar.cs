@@ -3,7 +3,7 @@ using System;
 namespace Stillwake.Game.Shared;
 
 /// <summary>
-/// The air bar under One breath (keystones, the pick «Тень на лёгких»): seated, the long bar holds a moment, greys and goes, and one
+/// The air bar under One breath (keystone-socket, the pick «Тень на лёгких»): seated, the long bar holds a moment, greys and goes, and one
 /// cold notch lights at the bar's start; taken out, the notch goes and the long bar comes back. Plain C#: read with the suit gauge's
 /// timer, never every frame; stepped each frame.
 /// </summary>

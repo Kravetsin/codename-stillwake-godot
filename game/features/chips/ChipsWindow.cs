@@ -103,7 +103,7 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
     {
         var family = chip.Kind;
         int kind = (int)family.Branch;
-        // A keystone (keystones) says what it guarantees and what it costs; its mark is drawn, its rule is the sim's.
+        // A keystone (keystone-socket) says what it guarantees and what it costs; its mark is drawn, its rule is the sim's.
         if (family.Keystone)
             return new Mod(chip.Id, FamilyName(family.Id), "", kind, 0, false,
                 [new(T($"chips.does.{family.Id}"), true), new(T($"chips.costs.{family.Id}"), false)], Keystone: true);
@@ -434,7 +434,7 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
     /// <summary>How far the hand pulls a living chip before its tentacles tear.</summary>
     private const float LiveYank = 60;
     /// <summary>
-    /// The keystone socket (keystones, «Тень на лёгких»): the keystone the sim seats; one dropped on it, till the sim seats it or the
+    /// The keystone socket (keystone-socket, «Тень на лёгких»): the keystone the sim seats; one dropped on it, till the sim seats it or the
     /// wait runs out; till when one torn out is kept off it; whether one waits in storage; the hand pulling it; how it all moves.
     /// </summary>
     private Mod? _keystone;
@@ -2386,7 +2386,7 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
         var c = _c;
         float since = _now - s.SetAt;
         float light = s.Fed >= 1 ? Math.Clamp((since - SignalRun) / LightUp, 0, 1) : 0;
-        // Under One breath the lungs go dark (keystones): their chip, its glow and its twig, though the sim still feeds them.
+        // Under One breath the lungs go dark (keystone-socket): their chip, its glow and its twig, though the sim still feeds them.
         float dark = IsLungs(s) ? Dark : 0;
         var colour = (s.Awake ? Colours[s.Kind] : Asleep).Lerp(Asleep, dark);
         if (s.Kind == 3 && _shock is { } z && z.Slot == s) colour = colour.Lerp(Spark, Zap);
@@ -2945,7 +2945,7 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
     }
 
     /// <summary>
-    /// The keystone socket on the package's free corner (keystones, «Тень на лёгких»): a dotted diamond with gold pads, glowing blue
+    /// The keystone socket on the package's free corner (keystone-socket, «Тень на лёгких»): a dotted diamond with gold pads, glowing blue
     /// while a keystone waits in storage, a second dashed diamond round it while one is in the hand and it is empty. One seated sinks
     /// in, and its light runs under the glass to the lungs' pin and pulses along it. Drawn with what moves: it breathes.
     /// </summary>
@@ -2995,7 +2995,7 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
     }
 
     /// <summary>
-    /// The keystone One breath at the current transform's origin (keystones, «Тень на лёгких»): a diamond of black glass with a faint
+    /// The keystone One breath at the current transform's origin (keystone-socket, «Тень на лёгких»): a diamond of black glass with a faint
     /// sheen and one exhale stroke, a ring and a breath, lit blue by <paramref name="lit"/>; no tier marks.
     /// </summary>
     private void DrawKey(float lit)
@@ -3042,7 +3042,7 @@ public partial class ChipsWindow(Func<ChipsWorld?> world, Action<Command> send, 
         if (m == null) return;
         if (m.Keystone)
         {
-            // What it guarantees and what it costs, nothing else (keystones).
+            // What it guarantees and what it costs, nothing else (keystone-socket).
             DrawCard([(m.Name, 16, Text), (T("chips.card.keystone"), 12, KeyLight), (m.Effects[0].Text, 13, Bud), (m.Effects[1].Text, 13, Red),
                 (over == null ? T("chips.card.pullOut") : T("chips.card.toSocket"), 11, Dim)], over, m);
             return;

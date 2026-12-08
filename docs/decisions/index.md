@@ -451,3 +451,4 @@ stale. Read an ADR only when a README, plan or this list points you to it. A new
 | [chip-board](2026-12-06-chip-board.md) | The chip board: each hero's processor of chips | accepted |  |
 | [open-space](2026-12-07-open-space.md) | Open space | accepted | space-layers (in part) |
 | [space-layers](2026-12-07-space-layers.md) | Space layers | accepted |  |
+| [keystone-socket](2026-12-08-keystone-socket.md) | Keystones | accepted |  |

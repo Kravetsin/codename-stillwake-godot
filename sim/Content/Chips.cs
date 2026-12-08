@@ -31,7 +31,7 @@ public sealed record Roll(ChipStat Stat, int PerTier, bool Fixed = false);
 
 /// <summary>
 /// A family of chips (chips.md): its branch, its rolls, the places it may give other chips (<paramref name="TipsLeast"/> to
-/// <paramref name="TipsMost"/>), and for a living one what it does. A <paramref name="Keystone"/> (keystones) sits only in the
+/// <paramref name="TipsMost"/>), and for a living one what it does. A <paramref name="Keystone"/> (keystone-socket) sits only in the
 /// processor's socket, never on a branch: its rule, read by the module it bends, is all it does.
 /// </summary>
 public sealed record ChipFamily(string Id, Branch Branch, IReadOnlyList<Roll> Rolls, int TipsLeast = 0, int TipsMost = 0, Living Living = Living.None,
@@ -138,7 +138,7 @@ public static class Chips
         new(OneBreath, Branch.Air, [], Keystone: true),
     ];
 
-    /// <summary>The keystone families (keystones), in this order: what a keystone drop draws from.</summary>
+    /// <summary>The keystone families (keystone-socket), in this order: what a keystone drop draws from.</summary>
     public static readonly IReadOnlyList<string> KeystoneFamilies = [.. Families.Where(f => f.Keystone).Select(f => f.Id)];
 
     private static readonly Dictionary<string, ChipFamily> ById = Families.ToDictionary(f => f.Id, StringComparer.Ordinal);

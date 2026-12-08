@@ -13,7 +13,7 @@ namespace Stillwake.Game.Shared;
 /// strip laid whole, cut by a soft mask whose ends are rounded, its glow one smooth falloff. Low, it turns red and pulses, its last
 /// units shimmering; a hit's lost air stays lit white, a hurt's colour a moment, then drains back; a breath's refill runs a light
 /// along it and motes rise; a canister breathed sweeps it white; air breathed again sends a wave across; the edge glows while it
-/// moves. Every change eases in and out. Under One breath (keystones) the bar greys and goes and one cold notch lights in its place
+/// moves. Every change eases in and out. Under One breath (keystone-socket) the bar greys and goes and one cold notch lights in its place
 /// (<see cref="OneBreathBar"/>). The crew's suit gauge reads the sim on its own timer and hands the air here.
 /// </summary>
 public partial class AirRow : Control
@@ -233,7 +233,7 @@ public partial class AirRow : Control
             // the motes: from, to, how many, how high; how bright
             uniform vec4 motes;
             uniform float mote_alpha;
-            // how far the lit run has greyed: One breath seated (keystones)
+            // how far the lit run has greyed: One breath seated (keystone-socket)
             uniform float grey;
 
             const float AIR_Y = {{F(Vitals.AirY)}};
@@ -504,7 +504,7 @@ public partial class AirRow : Control
         }
 
         /// <summary>
-        /// One breath's notch (keystones, «Тень на лёгких»): one short piece at the bar's start, its track and its light full, the
+        /// One breath's notch (keystone-socket, «Тень на лёгких»): one short piece at the bar's start, its track and its light full, the
         /// same strip as the bar's, never draining; at <paramref name="alpha"/>.
         /// </summary>
         public void ShowNotch(float clock, float alpha)

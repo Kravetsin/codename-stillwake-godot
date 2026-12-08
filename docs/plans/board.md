@@ -211,11 +211,12 @@ Shipped 2026-12-06: what holds is in [chip-board](../decisions/2026-12-06-chip-b
 
 Shipped 2026-12-06: the rules are in `sim/Chips/README.md` and [chip-board](../decisions/2026-12-06-chip-board.md).
 
-### Stage 3: the processor's socket
+### Stage 3: the processor's socket (shipped)
 
-Starts only when the first keystone and its source are designed (keystones drop only in `frost`, the user, 2026-12-07).
-`SetKeystone`, the socket on the processor, and the hooks that keystone's rule needs. Until then nothing is built for it.
+Shipped 2026-12-08 with its first keystone, One breath, dropping in `frost`: the rules are in
+[keystone-socket](../decisions/2026-12-08-keystone-socket.md), `sim/Chips/README.md` and `sim/Crew/README.md`.
 
 ### Deleted when
 
-Stage 2 ships and stage 3 has its own plan: what stays true moves into the Chips README and the ADR.
+All three stages have shipped: once the board's open questions are settled, what stays true moves into the Chips README and
+the ADRs.

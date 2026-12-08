@@ -14,7 +14,7 @@ using Hero = Stillwake.Sim.Crew.Hero;
 
 namespace Stillwake.Sim.Tests;
 
-/// <summary>The keystone socket and One breath (docs/plans/keystones.md): the socket's command, the drop in frost, the rule in Crew.</summary>
+/// <summary>The keystone socket and One breath (keystone-socket): the socket's command, the drop in frost, the rule in Crew.</summary>
 public class KeystonesTests
 {
     /// <summary>A pod in a vacuum room, never aired; the spawn right of it.</summary>
